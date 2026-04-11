@@ -540,7 +540,8 @@ Tech showcase: hand tracking (AOI triangle interaction), behavior trees (NPC dem
 
 This module teaches the physical and verbal skills needed for Managing Unknown Contacts. It is one of two prerequisite modules (along with Module 1) that must be completed before the bus stop scenario becomes available. This is the most technically complex tutorial module, incorporating hand tracking, voice recognition, spatial awareness, and NPC interaction.
 
-Fence Position: the player learns to raise their hands into a defensive position (palms out, between chest and face height, elbows slightly bent). Because Quest 3 tracks hands relative to the headset (not the body), the fence detection uses a generous tolerance zone: hands within a defined volume in front of and slightly below the headset. Visual feedback is provided through hand outline colors: green (correct position), yellow (hands too low or too far to the side), red (hands at sides or not detected). The player practices maintaining the fence while an NPC approaches and while speaking.
+<!-- Issue #144: Bradley email 2026-04-11 - Updated fence position height specification -->
+Fence Position (Guard Position): the player learns to raise their hands into a defensive position at **head height, in line with the shoulders** — not too close in, not too far outside the shoulder line. Palms face outward, elbows are slightly bent. This positioning protects the face and enables quick defensive response while appearing conversational ("talking with hands"). Because Quest 3 tracks hands relative to the headset (not the body), the fence detection uses a generous tolerance zone: hands within a defined volume at approximately head height in front of the headset. Visual feedback is provided through hand outline colors: green (correct position — hands at head height, shoulder-width), yellow (hands too low, too high, or too far to the side), red (hands at sides or not detected). The player practices maintaining the fence while an NPC approaches and while speaking.
 
 Distance Management: emissive ground rings project around the training NPC, defining three zones:
 
@@ -568,11 +569,64 @@ Get Off the Line: the player practices lateral movement to avoid a direct approa
 
 - Advanced phase: player practices arcing movement toward the 3:00 (right) or 9:00 (left) position relative to the NPC's approach vector. This advanced footwork creates a flanking angle. Glowing footprints on the floor guide the arc movement pattern.
 
+<!-- Issue #145: Bradley email 2026-04-11 - Added lateral tracking exercise -->
+Lateral Tracking (Keeping Threat Centered): the player practices keeping the threat in the center of their vision while moving. This is distinct from "Get Off the Line" — lateral tracking focuses on continuous repositioning as the threat moves, not just evading a charge. Four components:
+
+- Side-to-side movement: the NPC circles the player slowly. The player must rotate and sidestep to keep the NPC centered in their field of view. Scored on how often the NPC drifts to peripheral vision (>30° off center triggers a warning indicator).
+
+- Feet and hips, not just head: the narrator emphasizes moving with feet and hips, not just turning the head. Head-only tracking leaves the body misaligned for defense. The system tracks both head rotation and play space position changes.
+
+- Continuous repositioning: the NPC moves unpredictably. The player must constantly adjust position rather than finding a "safe spot" and staying still.
+
+- Never let threat flank: if the NPC moves behind the player (>120° from forward), immediate feedback: "You lost visual contact. Reposition to keep all threats visible."
+
+<!-- Issue #146: Bradley email 2026-04-11 - Added multi-threat positioning -->
+Multi-Threat Positioning: the player learns positioning principles for scenarios with multiple potential threats. This is an advanced drill that introduces additional NPCs (within the 3-4 NPC performance budget). Key principles:
+
+- Stay on the OUTSIDE of groups, never in the middle. If multiple NPCs are present, the player should position so all NPCs are in front of them, not surrounding them.
+
+- Avoid getting boxed in between two or more potential threats. The system tracks player position relative to multiple NPCs and provides feedback if the player moves into an encircled position.
+
+- Keep all threats visible in peripheral vision. The player must manage their position so no NPC is behind them or outside their field of view.
+
+- Create escape routes by positioning near exits or open space. The tutorial environment includes marked exits. The player should maintain awareness of the nearest exit direction.
+
+- If surrounded, move decisively toward the weakest point. The narrator explains: "If you find yourself surrounded, identify the smallest gap or the person least focused on you, and move decisively toward that opening."
+
+<!-- Issue #149: Bradley email 2026-04-11 - Added movement toward exits/help -->
+Movement Toward Safety: the player practices physically moving toward help or exits as a defensive strategy, not just conceptually "delegating." This drill reinforces that physical positioning is part of intervention:
+
+- Exit awareness: at the start of each drill, the player must identify the nearest exit. A subtle floor indicator shows optimal movement direction toward safety.
+
+- Move toward witnesses: when other NPCs (potential helpers) are present, the player practices moving toward them while maintaining threat awareness. Moving toward a group of neutral bystanders or authority figures changes the threat's cost-benefit calculation.
+
+- Don't retreat into corners: the system tracks if the player backs away from a threat but moves toward a wall or corner. Feedback: "You're backing into a corner. Move laterally toward the exit instead."
+
+- Combine with delegation: the player practices physically moving toward the bus driver (or other authority) while calling out for assistance, demonstrating that delegation is both verbal (calling for help) and physical (moving toward help).
+
 Verbal Playlist: the full Verbal Playlist (all 27 phrases from Section 17) is presented as floating text panels organized by phase:
 
 The player practices using each phase against NPCs with varying intent levels. NPCs respond differently based on the phase used: if the player uses Tell on a benign NPC, the narrator corrects ("Start with Ask — you do not know this person's intent yet"). If the player uses Ask on a clearly threatening NPC, the narrator notes ("Ask is appropriate when intent is unclear. This person has already violated your boundary. Escalate to Tell.").
 
 Volume Without Anger: the player practices projecting volume without hostility. They deliver Tell-phase commands. Scoring is based on phrase selection combined with body language (fence maintained, appropriate follow-up de-escalation if the NPC responds). Amplitude scoring (measuring how loudly the player speaks) uses relative calibration: the system calibrates to the player's own baseline speaking volume and measures increase. If amplitude measurement is unreliable (Quest 3's automatic gain control can normalize audio levels), the system falls back to scoring only on phrase selection and posture.
+
+<!-- Issue #148: Bradley email 2026-04-11 - Added stance transition training -->
+Stance Transition (Relaxed to Guard): the player learns when and how to transition from a relaxed, hands-down public stance to the fence/guard position. This addresses the tactical shift when danger becomes imminent:
+
+- Behavioral triggers: the drill presents NPCs exhibiting escalating threat behaviors. The player must recognize when to raise their guard:
+  - Hostile movement (sudden approach, aggressive gestures)
+  - Weapon presence or weapon grooming (hand repeatedly going to pocket, waistband, or bag)
+  - Positioning attempts (NPC trying to flank or move behind the player)
+  - Verbal escalation (tone shift, direct threats)
+
+- Appropriately moving away, then switching to forward focus: the drill teaches the sequence of (1) creating distance when threat is developing, then (2) switching to forward-focused guard stance with verbal commands when danger becomes imminent and escape is not possible.
+
+- Timing feedback: switching to guard too early can escalate a benign situation. Switching too late leaves the player vulnerable. The system scores transition timing based on the NPC's exhibited threat level:
+  - Too early: "The person was asking for directions. Your defensive posture may have escalated the interaction."
+  - Too late: "The threat indicators were clear (weapon grooming, positioning). Your hands should have been up before they closed distance."
+  - Correct: "Good recognition. You transitioned to guard when the threat became clear but before they reached striking range."
+
+- Combined with verbal: the transition drill combines posture change with appropriate verbal commands. Raising guard silently is incomplete — the player should simultaneously issue a boundary command ("Stop right there").
 
 Authenticity requirement: the Verbal Playlist includes multiple phrasing options per escalation level. The player can choose whichever phrasing feels most natural to them. The goal is authentic verbal response, not rote recitation.
 
@@ -877,6 +931,26 @@ The game does NOT depict:
 - Drug or alcohol use
 
 - Dehumanizing stereotypes (the homeless NPC is portrayed as a person in crisis who needs help, not a villain or comic relief; the criminal NPC is not associated with any specific demographic, race, or socioeconomic group)
+
+<!-- Issue #147: Bradley email 2026-04-11 - Expanded NPC bias mitigation with behavioral focus -->
+**NPC Character Design Principles (Bias Mitigation):**
+
+There is no standard stereotypical "attacker" or "bad guy" or "assailant." Different types of desperation cause people to make unhealthy decisions and take harmful actions — this is not tied to any demographic group. The training must focus on **behavioral indicators rather than appearance**.
+
+Design requirements:
+- Threat identification is based on **actions, body language, and verbal cues** — NOT on demographic characteristics, clothing styles, or physical appearance
+- NPCs exhibiting threatening behavior should be diverse in age, gender, ethnicity, and presentation across scenarios and replays
+- Aggressor roles are not visually coded (no "criminal look" or demographic shorthand)
+- The training teaches players to recognize BEHAVIORAL warning signs:
+  - Hostile movement patterns (sudden approach, aggressive gestures, flanking)
+  - Weapon presence or grooming (hand in pocket, adjusting waistband)
+  - Positioning attempts (cornering, blocking exits)
+  - Verbal escalation patterns (tone shift, boundary violations, persistence)
+  - Pre-attack indicators (target glance, weight shift, fist clenching)
+- Include scenarios where initially suspicious-seeming NPCs are benign (to train against appearance-based prejudgment)
+- The homeless NPC in Phase 1 is explicitly portrayed as a person in crisis who needs help, not a villain — the debrief emphasizes this with 988 crisis resources
+
+Implementation note: if future versions include randomized NPC appearances, the aggressor role should rotate through varied character models to reinforce that threat comes from behavior, not appearance.
 
 Expected IARC rating: Teen (T) or equivalent. Content advisory for themes of racial harassment and physical assault.
 
