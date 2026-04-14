@@ -1,0 +1,492 @@
+using UnityEngine;
+using System.Collections.Generic;
+using System.Linq;
+
+/// <summary>
+/// Controls the scanning phase of the scenario where players identify
+/// key environmental features (exits, obstacles, witnesses, cover).
+///
+/// Per issue #90:
+/// "Implement the scanning phase early in the scenario where the player is
+/// prompted to look around and identify key environmental features.
+/// Use the Scanning Highlight Manager to glow and label scanned objects."
+/// </summary>
+public class ScanningPhaseController : MonoBehaviour
+{
+    private static ScanningPhaseController _instance;
+    public static ScanningPhaseController Instance
+    {
+        get
+        {
+            // Support EditMode tests where Awake isn't called
+            if (_instance == null)
+            {
+                _instance = FindAnyObjectByType<ScanningPhaseController>();
+            }
+            return _instance;
+        }
+        private set => _instance = value;
+    }
+
+    [Header("Scanning Configuration")]
+    [SerializeField] private float scanningPhaseDuration = 30f;
+    [SerializeField] private float minimumScanTime = 15f;
+    [SerializeField] private int minimumObjectsToScan = 3;
+    [SerializeField] private float gazeActivationTime = 0.5f;
+
+    [Header("UI References")]
+    [SerializeField] private GameObject scanningPromptUI;
+    [SerializeField] private TMPro.TextMeshProUGUI progressText;
+    [SerializeField] private TMPro.TextMeshProUGUI instructionText;
+
+    [Header("Audio")]
+    [SerializeField] private AudioSource audioSource;
+    [SerializeField] private AudioClip scanCompleteSound;
+    [SerializeField] private AudioClip allScannedSound;
+    [SerializeField] private AudioClip phaseCompleteSound;
+
+    [Header("State")]
+    [SerializeField] private bool isActive = false;
+    [SerializeField] private float phaseStartTime = 0f;
+    [SerializeField] private int objectsScanned = 0;
+    [SerializeField] private List<string> scannedObjectIds = new List<string>();
+
+    // Scannable objects in scene
+    private List<ScanHighlightData> scannableObjects = new List<ScanHighlightData>();
+    private ScanHighlightData currentGazedObject = null;
+    private float gazeTimer = 0f;
+
+    // Events
+    public event System.Action<ScanHighlightData> OnObjectScanned;
+    public event System.Action<int, int> OnProgressUpdated;
+    public event System.Action<float> OnPhaseComplete;
+
+    private void Awake()
+    {
+        if (_instance != null && _instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        _instance = this;
+    }
+
+    private void Start()
+    {
+        EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
+
+        // Find all scannable objects in scene
+        RefreshScannableObjects();
+
+        // Initially hide UI
+        if (scanningPromptUI != null)
+        {
+            scanningPromptUI.SetActive(false);
+        }
+    }
+
+    private void OnDestroy()
+    {
+        EventBus.Unsubscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
+    }
+
+    private void Update()
+    {
+        if (!isActive) return;
+
+        UpdateGazeDetection();
+        UpdateProgress();
+        CheckPhaseCompletion();
+    }
+
+    #region Event Handlers
+
+    private void OnScenarioStateChanged(ScenarioStateChangedEvent e)
+    {
+        if (e.NewState == ScenarioState.Scanning)
+        {
+            StartScanningPhase();
+        }
+        else if (e.PreviousState == ScenarioState.Scanning)
+        {
+            EndScanningPhase();
+        }
+    }
+
+    #endregion
+
+    #region Phase Control
+
+    /// <summary>
+    /// Starts the scanning phase.
+    /// </summary>
+    public void StartScanningPhase()
+    {
+        isActive = true;
+        phaseStartTime = Time.time;
+        objectsScanned = 0;
+        scannedObjectIds.Clear();
+        gazeTimer = 0f;
+        currentGazedObject = null;
+
+        // Refresh scannable objects
+        RefreshScannableObjects();
+
+        // Activate scanning highlight manager
+        if (ScanningHighlightManager.Instance != null)
+        {
+            ScanningHighlightManager.Instance.Activate();
+        }
+
+        // Show UI
+        if (scanningPromptUI != null)
+        {
+            scanningPromptUI.SetActive(true);
+        }
+
+        UpdateInstructionText("Look around and identify key features of your environment.");
+        UpdateProgressDisplay();
+
+        // Log start
+        LogScanningEvent("ScanningPhaseStarted", "");
+
+        Debug.Log("[ScanningPhase] Phase started");
+    }
+
+    /// <summary>
+    /// Ends the scanning phase.
+    /// </summary>
+    public void EndScanningPhase()
+    {
+        if (!isActive) return;
+
+        isActive = false;
+
+        // Calculate score
+        float awarenessScore = CalculateAwarenessScore();
+
+        // Deactivate scanning highlight manager
+        if (ScanningHighlightManager.Instance != null)
+        {
+            ScanningHighlightManager.Instance.Deactivate();
+        }
+
+        // Hide UI
+        if (scanningPromptUI != null)
+        {
+            scanningPromptUI.SetActive(false);
+        }
+
+        // Play completion sound
+        PlaySound(phaseCompleteSound);
+
+        // Log completion
+        LogScanningEvent("ScanningPhaseCompleted", $"Score:{awarenessScore:F0}");
+
+        // Fire event
+        OnPhaseComplete?.Invoke(awarenessScore);
+
+        Debug.Log($"[ScanningPhase] Phase ended. Score: {awarenessScore}");
+    }
+
+    #endregion
+
+    #region Gaze Detection
+
+    private void UpdateGazeDetection()
+    {
+        // Get player head transform
+        Transform headTransform = GetPlayerHeadTransform();
+        if (headTransform == null) return;
+
+        // Raycast from head
+        Ray gazeRay = new Ray(headTransform.position, headTransform.forward);
+        RaycastHit hit;
+
+        if (Physics.Raycast(gazeRay, out hit, 20f))
+        {
+            // Check if hit object has ScanHighlightData
+            var scanData = hit.collider.GetComponent<ScanHighlightData>();
+            if (scanData == null)
+            {
+                scanData = hit.collider.GetComponentInParent<ScanHighlightData>();
+            }
+
+            if (scanData != null && !IsObjectScanned(scanData))
+            {
+                if (currentGazedObject == scanData)
+                {
+                    // Continue gazing at same object
+                    gazeTimer += Time.deltaTime;
+
+                    // Check if gaze time threshold met
+                    if (gazeTimer >= gazeActivationTime)
+                    {
+                        ScanObject(scanData);
+                    }
+                }
+                else
+                {
+                    // Started gazing at new object
+                    currentGazedObject = scanData;
+                    gazeTimer = 0f;
+
+                    // Highlight the object being gazed at
+                    if (ScanningHighlightManager.Instance != null)
+                    {
+                        ScanningHighlightManager.Instance.HighlightObject(scanData.gameObject);
+                    }
+                }
+            }
+            else
+            {
+                ClearGaze();
+            }
+        }
+        else
+        {
+            ClearGaze();
+        }
+    }
+
+    private void ClearGaze()
+    {
+        if (currentGazedObject != null)
+        {
+            currentGazedObject = null;
+            gazeTimer = 0f;
+        }
+    }
+
+    private bool IsObjectScanned(ScanHighlightData obj)
+    {
+        return scannedObjectIds.Contains(obj.GetInstanceID().ToString());
+    }
+
+    private void ScanObject(ScanHighlightData obj)
+    {
+        if (IsObjectScanned(obj)) return;
+
+        // Mark as scanned
+        string objId = obj.GetInstanceID().ToString();
+        scannedObjectIds.Add(objId);
+        objectsScanned++;
+
+        // Trigger highlight effect
+        if (ScanningHighlightManager.Instance != null)
+        {
+            ScanningHighlightManager.Instance.MarkAsScanned(obj);
+        }
+
+        // Play sound
+        PlaySound(scanCompleteSound);
+
+        // Log scan
+        LogScanningEvent("ObjectScanned", obj.Label);
+
+        // Fire event
+        OnObjectScanned?.Invoke(obj);
+
+        // Update progress
+        UpdateProgressDisplay();
+
+        // Check if all objects scanned
+        if (objectsScanned >= scannableObjects.Count)
+        {
+            PlaySound(allScannedSound);
+            UpdateInstructionText("Excellent! You've identified all key features.");
+        }
+
+        Debug.Log($"[ScanningPhase] Scanned: {obj.Label}");
+
+        // Clear gaze for next object
+        ClearGaze();
+    }
+
+    #endregion
+
+    #region Progress & Scoring
+
+    private void UpdateProgress()
+    {
+        OnProgressUpdated?.Invoke(objectsScanned, scannableObjects.Count);
+    }
+
+    private void UpdateProgressDisplay()
+    {
+        if (progressText != null)
+        {
+            progressText.text = $"Scanned: {objectsScanned} / {scannableObjects.Count}";
+        }
+    }
+
+    private void UpdateInstructionText(string text)
+    {
+        if (instructionText != null)
+        {
+            instructionText.text = text;
+        }
+
+        // Also show via subtitle manager
+        if (SubtitleManager.Instance != null)
+        {
+            SubtitleManager.Instance.ShowSubtitle("Narrator", "Narrator", text, 4f);
+        }
+    }
+
+    private void CheckPhaseCompletion()
+    {
+        float elapsed = Time.time - phaseStartTime;
+
+        // Phase can complete if:
+        // 1. Minimum time has passed AND minimum objects scanned
+        // 2. OR maximum duration reached
+        bool minRequirementsMet = elapsed >= minimumScanTime && objectsScanned >= minimumObjectsToScan;
+        bool maxTimeReached = elapsed >= scanningPhaseDuration;
+
+        if (minRequirementsMet || maxTimeReached)
+        {
+            // Signal state machine to advance
+            if (ScenarioStateMachine.Instance != null)
+            {
+                ScenarioStateMachine.Instance.SignalStateComplete();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Calculates the awareness score based on scanning performance.
+    /// </summary>
+    public float CalculateAwarenessScore()
+    {
+        if (scannableObjects.Count == 0) return 100f;
+
+        // Base score from percentage of objects scanned
+        float completionScore = (float)objectsScanned / scannableObjects.Count * 100f;
+
+        // Bonus for scanning critical objects
+        float criticalBonus = 0f;
+        foreach (var id in scannedObjectIds)
+        {
+            var obj = scannableObjects.Find(s => s.GetInstanceID().ToString() == id);
+            if (obj != null && IsCriticalObject(obj))
+            {
+                criticalBonus += 5f;
+            }
+        }
+
+        // Time penalty if took too long
+        float elapsed = Time.time - phaseStartTime;
+        float timePenalty = elapsed > scanningPhaseDuration ? 10f : 0f;
+
+        return Mathf.Clamp(completionScore + criticalBonus - timePenalty, 0f, 100f);
+    }
+
+    private bool IsCriticalObject(ScanHighlightData obj)
+    {
+        // Critical objects: exits, threats, witnesses
+        string label = obj.Label.ToLower();
+        return label.Contains("exit") || label.Contains("threat") ||
+               label.Contains("witness") || label.Contains("escape");
+    }
+
+    #endregion
+
+    #region Helpers
+
+    private void RefreshScannableObjects()
+    {
+        scannableObjects.Clear();
+        var allScannable = FindObjectsByType<ScanHighlightData>(FindObjectsSortMode.None);
+        scannableObjects.AddRange(allScannable);
+
+        Debug.Log($"[ScanningPhase] Found {scannableObjects.Count} scannable objects");
+    }
+
+    private Transform GetPlayerHeadTransform()
+    {
+        if (PlayerController.Instance != null)
+        {
+            return PlayerController.Instance.transform;
+        }
+
+        if (HandTrackingState.Instance?.HeadTransform != null)
+        {
+            return HandTrackingState.Instance.HeadTransform;
+        }
+
+        return Camera.main?.transform;
+    }
+
+    private void PlaySound(AudioClip clip)
+    {
+        if (audioSource != null && clip != null)
+        {
+            audioSource.PlayOneShot(clip);
+        }
+    }
+
+    private void LogScanningEvent(string eventType, string details)
+    {
+        if (EventLogger.Instance != null)
+        {
+            EventLogger.Instance.LogEvent(PlayerEventType.Custom, $"Scanning: {eventType}",
+                new Dictionary<string, string>
+                {
+                    { "EventType", eventType },
+                    { "Details", details },
+                    { "ObjectsScanned", objectsScanned.ToString() },
+                    { "ElapsedTime", (Time.time - phaseStartTime).ToString("F1") }
+                });
+        }
+    }
+
+    #endregion
+
+    #region Public API
+
+    /// <summary>
+    /// Gets the number of objects scanned.
+    /// </summary>
+    public int ObjectsScanned => objectsScanned;
+
+    /// <summary>
+    /// Gets the total number of scannable objects.
+    /// </summary>
+    public int TotalScannableObjects => scannableObjects.Count;
+
+    /// <summary>
+    /// Gets whether the scanning phase is active.
+    /// </summary>
+    public bool IsActive => isActive;
+
+    /// <summary>
+    /// Gets the list of scanned object labels.
+    /// </summary>
+    public List<string> GetScannedObjectLabels()
+    {
+        var labels = new List<string>();
+        foreach (var id in scannedObjectIds)
+        {
+            var obj = scannableObjects.Find(s => s.GetInstanceID().ToString() == id);
+            if (obj != null)
+            {
+                labels.Add(obj.Label);
+            }
+        }
+        return labels;
+    }
+
+    /// <summary>
+    /// Manually registers a scanned object (for testing or alternative input).
+    /// </summary>
+    public void RegisterScannedObject(ScanHighlightData obj)
+    {
+        if (obj != null && !IsObjectScanned(obj))
+        {
+            ScanObject(obj);
+        }
+    }
+
+    #endregion
+}
