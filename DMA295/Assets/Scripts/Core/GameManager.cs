@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.XR.Management;
 using System;
 using System.Collections;
 
@@ -91,8 +92,8 @@ public class GameManager : MonoBehaviour
 
     private IEnumerator ConfigureVRTrackingCoroutine()
     {
-        // Wait a frame for OVRManager to initialize
-        yield return null;
+        // Wait for XR to be fully initialized
+        yield return WaitForXRInitialization();
 
         // Try multiple times in case OVRManager isn't ready yet
         int maxAttempts = 10;
@@ -100,28 +101,48 @@ public class GameManager : MonoBehaviour
         {
             if (OVRManager.instance != null)
             {
-                // Set tracking origin to Floor Level so user height is accurate
-                OVRManager.TrackingOrigin currentOrigin = OVRManager.instance.trackingOriginType;
-                if (currentOrigin != OVRManager.TrackingOrigin.FloorLevel)
+                // Wait an additional frame for OVRManager's own initialization
+                yield return null;
+
+                bool configSuccess = false;
+                try
                 {
-                    OVRManager.instance.trackingOriginType = OVRManager.TrackingOrigin.FloorLevel;
-                    Debug.Log($"[GameManager] Set tracking origin to FloorLevel (was: {currentOrigin}) on attempt {attempt + 1}");
+                    // Set tracking origin to Floor Level so user height is accurate
+                    OVRManager.TrackingOrigin currentOrigin = OVRManager.instance.trackingOriginType;
+                    if (currentOrigin != OVRManager.TrackingOrigin.FloorLevel)
+                    {
+                        OVRManager.instance.trackingOriginType = OVRManager.TrackingOrigin.FloorLevel;
+                        Debug.Log($"[GameManager] Set tracking origin to FloorLevel (was: {currentOrigin}) on attempt {attempt + 1}");
+                    }
+                    else
+                    {
+                        Debug.Log($"[GameManager] Tracking origin already FloorLevel on attempt {attempt + 1}");
+                    }
+
+                    // Also try to recenter
+                    #if UNITY_ANDROID && !UNITY_EDITOR
+                    if (OVRManager.display != null)
+                    {
+                        OVRManager.display.RecenterPose();
+                        Debug.Log("[GameManager] Recentered tracking pose");
+                    }
+                    #endif
+
+                    configSuccess = true;
                 }
-                else
+                catch (System.Exception e)
                 {
-                    Debug.Log($"[GameManager] Tracking origin already FloorLevel on attempt {attempt + 1}");
+                    Debug.LogWarning($"[GameManager] Error configuring VR tracking (attempt {attempt + 1}): {e.Message}");
                 }
 
-                // Also try to recenter
-                #if UNITY_ANDROID && !UNITY_EDITOR
-                if (OVRManager.display != null)
+                if (configSuccess)
                 {
-                    OVRManager.display.RecenterPose();
-                    Debug.Log("[GameManager] Recentered tracking pose");
+                    yield break; // Success, exit coroutine
                 }
-                #endif
 
-                yield break; // Success, exit coroutine
+                // Failed - wait and retry
+                yield return new WaitForSeconds(0.2f);
+                continue;
             }
 
             Debug.Log($"[GameManager] OVRManager.instance is null, attempt {attempt + 1}/{maxAttempts}");
@@ -129,6 +150,55 @@ public class GameManager : MonoBehaviour
         }
 
         Debug.LogWarning("[GameManager] Failed to configure VR tracking - OVRManager not found after multiple attempts");
+    }
+
+    /// <summary>
+    /// Waits for the XR subsystems to be fully initialized before proceeding.
+    /// This prevents "Call to StopSubsystems without an initialized manager" errors.
+    /// </summary>
+    private IEnumerator WaitForXRInitialization()
+    {
+        // Wait at least 2 frames for Unity's XR initialization
+        yield return null;
+        yield return null;
+
+        #if UNITY_ANDROID && !UNITY_EDITOR
+        // Wait for XR General Settings to be ready
+        var xrSettings = UnityEngine.XR.Management.XRGeneralSettings.Instance;
+        if (xrSettings != null)
+        {
+            int waitAttempts = 0;
+            int maxWaitAttempts = 30; // 3 seconds max wait
+
+            while (waitAttempts < maxWaitAttempts)
+            {
+                var manager = xrSettings.Manager;
+                if (manager != null && manager.isInitializationComplete)
+                {
+                    Debug.Log("[GameManager] XR initialization complete");
+                    // Wait one more frame after initialization is complete
+                    yield return null;
+                    break;
+                }
+
+                waitAttempts++;
+                yield return new WaitForSeconds(0.1f);
+            }
+
+            if (waitAttempts >= maxWaitAttempts)
+            {
+                Debug.LogWarning("[GameManager] XR initialization timed out, proceeding anyway");
+            }
+        }
+        else
+        {
+            // No XR settings, wait a bit for potential late initialization
+            yield return new WaitForSeconds(0.5f);
+        }
+        #else
+        // In editor, just wait a moment
+        yield return new WaitForSeconds(0.1f);
+        #endif
     }
 
     private void InitializeCoreServices()
@@ -173,8 +243,13 @@ public class GameManager : MonoBehaviour
         if (FindAnyObjectByType<HandControllerVisualizer>() == null)
         {
             GameObject vizObj = new GameObject("HandControllerVisualizer");
+            vizObj.transform.SetParent(transform);
             vizObj.AddComponent<HandControllerVisualizer>();
             Debug.Log("[GameManager] Added HandControllerVisualizer.");
+        }
+        else
+        {
+            Debug.Log("[GameManager] HandControllerVisualizer already exists in scene.");
         }
 
         // Add guardian boundary visualizer
@@ -183,6 +258,15 @@ public class GameManager : MonoBehaviour
             GameObject guardianObj = new GameObject("GuardianBoundaryVisualizer");
             guardianObj.AddComponent<GuardianBoundaryVisualizer>();
             Debug.Log("[GameManager] Added GuardianBoundaryVisualizer.");
+        }
+
+        // Add voice input manager for verbal commands
+        if (VoiceInputManager.Instance == null)
+        {
+            GameObject voiceObj = new GameObject("VoiceInputManager");
+            voiceObj.transform.SetParent(transform);
+            var voiceManager = voiceObj.AddComponent<VoiceInputManager>();
+            Debug.Log("[GameManager] Added VoiceInputManager for voice commands.");
         }
 
         Debug.Log("[GameManager] Core services initialized.");

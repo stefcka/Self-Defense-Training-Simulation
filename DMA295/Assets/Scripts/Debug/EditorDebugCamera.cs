@@ -128,6 +128,23 @@ public class EditorDebugCamera : MonoBehaviour
                 listener.enabled = false;
             }
         }
+
+        // Also check for Building Blocks Camera Rig
+        var bbRig = GameObject.Find("[BuildingBlock] Camera Rig");
+        if (bbRig != null)
+        {
+            var cameras = bbRig.GetComponentsInChildren<Camera>();
+            foreach (var cam in cameras)
+            {
+                cam.enabled = false;
+            }
+
+            var listeners = bbRig.GetComponentsInChildren<AudioListener>();
+            foreach (var listener in listeners)
+            {
+                listener.enabled = false;
+            }
+        }
     }
 
     private void Update()

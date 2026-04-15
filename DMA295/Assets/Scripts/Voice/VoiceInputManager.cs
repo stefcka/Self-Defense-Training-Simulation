@@ -13,7 +13,7 @@ public class VoiceInputManager : MonoBehaviour
     public static VoiceInputManager Instance { get; private set; }
 
     [Header("Configuration")]
-    [SerializeField] private VoiceBackend activeBackend = VoiceBackend.UnityKeyword;
+    [SerializeField] private VoiceBackend activeBackend = VoiceBackend.MetaDictation;
     [SerializeField] private float activationPointTime = 0.5f;
     [SerializeField] private bool requirePointingGesture = true;
 
@@ -51,6 +51,13 @@ public class VoiceInputManager : MonoBehaviour
             return;
         }
         Instance = this;
+
+        // Create default playlist config if not assigned
+        if (playlistConfig == null)
+        {
+            playlistConfig = ScriptableObject.CreateInstance<VerbalPlaylistConfig>();
+            Debug.Log("[VoiceInput] Created default VerbalPlaylistConfig");
+        }
 
         InitializeBackend();
     }
@@ -100,6 +107,11 @@ public class VoiceInputManager : MonoBehaviour
 
             case VoiceBackend.WitAI:
                 currentBackend = gameObject.AddComponent<WitAIVoiceBackend>();
+                break;
+
+            case VoiceBackend.MetaDictation:
+                currentBackend = gameObject.AddComponent<MetaDictationBackend>();
+                Debug.Log("[VoiceInput] Using Meta Dictation backend - ensure [BuildingBlock] Dictation is in scene");
                 break;
 
             case VoiceBackend.UnityKeyword:
@@ -259,9 +271,10 @@ public class VoiceInputManager : MonoBehaviour
 /// </summary>
 public enum VoiceBackend
 {
-    UnityKeyword,  // Built-in Unity keyword recognizer
-    Porcupine,     // Picovoice Porcupine wake word
-    WitAI          // Meta Wit.ai NLU
+    UnityKeyword,   // Built-in Unity keyword recognizer
+    Porcupine,      // Picovoice Porcupine wake word
+    WitAI,          // Meta Wit.ai NLU (requires server token)
+    MetaDictation   // Meta Quest on-device dictation (recommended for Quest)
 }
 
 

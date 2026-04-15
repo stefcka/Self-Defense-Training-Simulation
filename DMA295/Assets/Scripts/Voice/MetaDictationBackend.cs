@@ -1,0 +1,306 @@
+using UnityEngine;
+using System;
+using Meta.WitAi.Dictation;
+
+/// <summary>
+/// Voice backend using Meta's Dictation BuildingBlock for speech-to-text.
+///
+/// This backend uses the on-device dictation capabilities of the Meta Quest,
+/// which provides real-time transcription without requiring a Wit.ai server token.
+///
+/// Usage:
+/// 1. Add the [BuildingBlock] Dictation to your scene via the Meta Building Blocks menu
+/// 2. Set VoiceInputManager's activeBackend to MetaDictation
+/// 3. The backend will auto-find the DictationService or you can assign it manually
+/// </summary>
+public class MetaDictationBackend : MonoBehaviour, IVoiceBackend
+{
+    [Header("Dictation Service Reference")]
+    [SerializeField] private DictationService dictationService;
+
+    [Header("Settings")]
+    [Tooltip("Minimum confidence threshold for phrase matching (0-1)")]
+    [SerializeField] private float confidenceThreshold = 0.5f;
+
+    [Tooltip("Use partial transcriptions for faster response (may be less accurate)")]
+    [SerializeField] private bool usePartialTranscriptions = true;
+
+    [Header("Debug")]
+    [SerializeField] private bool enableDebugLogging = true;
+    [SerializeField] private string lastTranscription = "";
+
+    public event Action<string> OnPhraseDetected;
+
+    private string[] keywords;
+    private bool isListening = false;
+    private bool isSubscribed = false;
+    private bool initializedKeywords = false;
+
+    public void Initialize(string[] keywords)
+    {
+        this.keywords = keywords;
+        this.initializedKeywords = true;
+
+        // Try to find and setup DictationService
+        TryFindDictationService();
+    }
+
+    /// <summary>
+    /// Attempts to find and connect to a DictationService.
+    /// Can be called multiple times (e.g., after scene changes).
+    /// </summary>
+    private bool TryFindDictationService()
+    {
+        // Already have a valid service
+        if (dictationService != null && isSubscribed)
+        {
+            return true;
+        }
+
+        // Try to find one
+        if (dictationService == null)
+        {
+            dictationService = FindObjectOfType<DictationService>();
+        }
+
+        if (dictationService == null)
+        {
+            if (enableDebugLogging)
+            {
+                Debug.LogWarning("[MetaDictationBackend] No DictationService found in scene. " +
+                    "Voice commands will be available when a scene with [BuildingBlock] Dictation is loaded.");
+            }
+            return false;
+        }
+
+        // Make the DictationService persist across scenes
+        if (dictationService.transform.parent == null)
+        {
+            DontDestroyOnLoad(dictationService.gameObject);
+            if (enableDebugLogging)
+            {
+                Debug.Log("[MetaDictationBackend] Made DictationService persistent across scenes.");
+            }
+        }
+
+        // Subscribe to dictation events
+        SubscribeToDictationEvents();
+
+        if (enableDebugLogging)
+        {
+            Debug.Log($"[MetaDictationBackend] Connected to DictationService: {dictationService.name}. " +
+                $"Keywords: {keywords?.Length ?? 0}");
+        }
+
+        return true;
+    }
+
+    private void SubscribeToDictationEvents()
+    {
+        if (dictationService == null || isSubscribed) return;
+
+        if (dictationService.DictationEvents != null)
+        {
+            dictationService.DictationEvents.OnFullTranscription.AddListener(OnFullTranscription);
+
+            if (usePartialTranscriptions)
+            {
+                dictationService.DictationEvents.OnPartialTranscription.AddListener(OnPartialTranscription);
+            }
+
+            isSubscribed = true;
+        }
+    }
+
+    private void UnsubscribeFromDictationEvents()
+    {
+        if (dictationService == null || !isSubscribed) return;
+
+        if (dictationService.DictationEvents != null)
+        {
+            dictationService.DictationEvents.OnFullTranscription.RemoveListener(OnFullTranscription);
+            dictationService.DictationEvents.OnPartialTranscription.RemoveListener(OnPartialTranscription);
+        }
+
+        isSubscribed = false;
+    }
+
+    public void StartListening()
+    {
+        // Try to find DictationService if we don't have one (e.g., scene changed)
+        if (dictationService == null)
+        {
+            if (!TryFindDictationService())
+            {
+                Debug.LogWarning("[MetaDictationBackend] Cannot start - no DictationService found. " +
+                    "Voice commands will be available when a scene with [BuildingBlock] Dictation is loaded.");
+                return;
+            }
+        }
+
+        if (isListening)
+        {
+            return;
+        }
+
+        isListening = true;
+        dictationService.Activate();
+
+        if (enableDebugLogging)
+        {
+            Debug.Log("[MetaDictationBackend] Started listening");
+        }
+    }
+
+    public void StopListening()
+    {
+        if (dictationService == null || !isListening)
+        {
+            return;
+        }
+
+        isListening = false;
+        dictationService.Deactivate();
+
+        if (enableDebugLogging)
+        {
+            Debug.Log("[MetaDictationBackend] Stopped listening");
+        }
+    }
+
+    public void Shutdown()
+    {
+        StopListening();
+
+        if (dictationService != null && dictationService.DictationEvents != null)
+        {
+            dictationService.DictationEvents.OnFullTranscription.RemoveListener(OnFullTranscription);
+            dictationService.DictationEvents.OnPartialTranscription.RemoveListener(OnPartialTranscription);
+        }
+
+        if (enableDebugLogging)
+        {
+            Debug.Log("[MetaDictationBackend] Shutdown complete");
+        }
+    }
+
+    private void OnPartialTranscription(string transcription)
+    {
+        if (!isListening || string.IsNullOrEmpty(transcription))
+        {
+            return;
+        }
+
+        lastTranscription = transcription;
+
+        if (enableDebugLogging)
+        {
+            Debug.Log($"[MetaDictationBackend] Partial: \"{transcription}\"");
+        }
+
+        // Check for keyword matches in partial transcription
+        string matchedPhrase = FindMatchingKeyword(transcription);
+        if (!string.IsNullOrEmpty(matchedPhrase))
+        {
+            if (enableDebugLogging)
+            {
+                Debug.Log($"[MetaDictationBackend] Partial match found: \"{matchedPhrase}\"");
+            }
+
+            OnPhraseDetected?.Invoke(matchedPhrase);
+        }
+    }
+
+    private void OnFullTranscription(string transcription)
+    {
+        if (string.IsNullOrEmpty(transcription))
+        {
+            return;
+        }
+
+        lastTranscription = transcription;
+
+        if (enableDebugLogging)
+        {
+            Debug.Log($"[MetaDictationBackend] Full transcription: \"{transcription}\"");
+        }
+
+        // Check for keyword matches
+        string matchedPhrase = FindMatchingKeyword(transcription);
+        if (!string.IsNullOrEmpty(matchedPhrase))
+        {
+            if (enableDebugLogging)
+            {
+                Debug.Log($"[MetaDictationBackend] Match found: \"{matchedPhrase}\"");
+            }
+
+            OnPhraseDetected?.Invoke(matchedPhrase);
+        }
+        else
+        {
+            // Even if no keyword match, still fire the event with the raw transcription
+            // This allows for more flexible phrase handling
+            OnPhraseDetected?.Invoke(transcription);
+        }
+    }
+
+    /// <summary>
+    /// Finds a matching keyword in the transcription using fuzzy matching.
+    /// </summary>
+    private string FindMatchingKeyword(string transcription)
+    {
+        if (keywords == null || keywords.Length == 0)
+        {
+            return null;
+        }
+
+        string lowerTranscription = transcription.ToLower().Trim();
+
+        // First, check for exact contains matches
+        foreach (var keyword in keywords)
+        {
+            if (string.IsNullOrEmpty(keyword)) continue;
+
+            string lowerKeyword = keyword.ToLower();
+
+            // Check if the transcription contains the keyword
+            if (lowerTranscription.Contains(lowerKeyword))
+            {
+                return keyword; // Return original casing
+            }
+        }
+
+        // Second pass: check for partial word matches (for robustness against transcription errors)
+        foreach (var keyword in keywords)
+        {
+            if (string.IsNullOrEmpty(keyword)) continue;
+
+            string[] keywordWords = keyword.ToLower().Split(' ');
+            int matchedWords = 0;
+
+            foreach (var word in keywordWords)
+            {
+                if (word.Length < 3) continue; // Skip short words
+
+                if (lowerTranscription.Contains(word))
+                {
+                    matchedWords++;
+                }
+            }
+
+            // If most of the keyword words are present, consider it a match
+            float matchRatio = keywordWords.Length > 0 ? (float)matchedWords / keywordWords.Length : 0;
+            if (matchRatio >= confidenceThreshold)
+            {
+                return keyword;
+            }
+        }
+
+        return null;
+    }
+
+    private void OnDestroy()
+    {
+        Shutdown();
+    }
+}

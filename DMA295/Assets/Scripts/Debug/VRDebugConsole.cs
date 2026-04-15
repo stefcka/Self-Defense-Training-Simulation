@@ -118,6 +118,27 @@ public class VRDebugConsole : MonoBehaviour
             return;
         }
 
+        // Try Building Blocks Camera Rig
+        var bbRig = GameObject.Find("[BuildingBlock] Camera Rig");
+        if (bbRig != null)
+        {
+            // Find CenterEyeAnchor within Building Blocks hierarchy
+            var centerEye = bbRig.transform.Find("TrackingSpace/CenterEyeAnchor");
+            if (centerEye != null)
+            {
+                cameraTransform = centerEye;
+                return;
+            }
+
+            // Fallback: find camera within the rig
+            var cam = bbRig.GetComponentInChildren<Camera>();
+            if (cam != null)
+            {
+                cameraTransform = cam.transform;
+                return;
+            }
+        }
+
         // Try main camera
         if (Camera.main != null)
         {
@@ -126,10 +147,10 @@ public class VRDebugConsole : MonoBehaviour
         }
 
         // Fallback - find any camera
-        var cam = FindAnyObjectByType<Camera>();
-        if (cam != null)
+        var anyCam = FindAnyObjectByType<Camera>();
+        if (anyCam != null)
         {
-            cameraTransform = cam.transform;
+            cameraTransform = anyCam.transform;
         }
     }
 

@@ -22,6 +22,7 @@ public class HandControllerVisualizer : MonoBehaviour
     [SerializeField] private bool preferControllers = false;
 
     private OVRCameraRig cameraRig;
+    private Transform trackingSpaceTransform;
     private OVRHand leftOVRHand;
     private OVRHand rightOVRHand;
     private bool initialized = false;
@@ -38,6 +39,7 @@ public class HandControllerVisualizer : MonoBehaviour
 
     private void Start()
     {
+        Debug.Log("[HandControllerVisualizer] Start() called");
         preferControllers = PlayerPrefs.GetInt("PreferControllers", 0) == 1;
         Initialize();
     }
@@ -45,13 +47,26 @@ public class HandControllerVisualizer : MonoBehaviour
     private void Initialize()
     {
         cameraRig = FindAnyObjectByType<OVRCameraRig>();
-        if (cameraRig == null)
+
+        if (cameraRig != null)
+        {
+            trackingSpaceTransform = cameraRig.transform.Find("TrackingSpace");
+            Debug.Log("[HandControllerVisualizer] Found OVRCameraRig.");
+        }
+        else
         {
             // Try to find Building Blocks camera rig
             var bbRig = GameObject.Find("[BuildingBlock] Camera Rig");
             if (bbRig != null)
             {
-                Debug.Log("[HandControllerVisualizer] Found Building Blocks Camera Rig.");
+                // Building Blocks uses a different hierarchy - find TrackingSpace
+                trackingSpaceTransform = bbRig.transform.Find("TrackingSpace");
+                if (trackingSpaceTransform == null)
+                {
+                    // Try to find it as a child anywhere in the hierarchy
+                    trackingSpaceTransform = bbRig.GetComponentInChildren<Transform>()?.Find("TrackingSpace");
+                }
+                Debug.Log($"[HandControllerVisualizer] Found Building Blocks Camera Rig. TrackingSpace: {trackingSpaceTransform != null}");
             }
             else
             {
@@ -65,12 +80,26 @@ public class HandControllerVisualizer : MonoBehaviour
         if (handPrefab == null)
         {
             handPrefab = Resources.Load<GameObject>("Prefabs/OVRHandPrefab");
-            Debug.Log($"[HandControllerVisualizer] Hand prefab loaded: {handPrefab != null}");
+            if (handPrefab == null)
+            {
+                Debug.LogWarning("[HandControllerVisualizer] Failed to load hand prefab from Resources/Prefabs/OVRHandPrefab");
+            }
+            else
+            {
+                Debug.Log("[HandControllerVisualizer] Hand prefab loaded successfully");
+            }
         }
         if (controllerPrefab == null)
         {
             controllerPrefab = Resources.Load<GameObject>("Prefabs/OVRControllerPrefab");
-            Debug.Log($"[HandControllerVisualizer] Controller prefab loaded: {controllerPrefab != null}");
+            if (controllerPrefab == null)
+            {
+                Debug.LogWarning("[HandControllerVisualizer] Failed to load controller prefab from Resources/Prefabs/OVRControllerPrefab");
+            }
+            else
+            {
+                Debug.Log("[HandControllerVisualizer] Controller prefab loaded successfully");
+            }
         }
 
         SetupHands();
@@ -86,14 +115,10 @@ public class HandControllerVisualizer : MonoBehaviour
         Transform leftAnchor = null;
         Transform rightAnchor = null;
 
-        if (cameraRig != null)
+        if (trackingSpaceTransform != null)
         {
-            Transform trackingSpace = cameraRig.transform.Find("TrackingSpace");
-            if (trackingSpace != null)
-            {
-                leftAnchor = trackingSpace.Find("LeftHandAnchor");
-                rightAnchor = trackingSpace.Find("RightHandAnchor");
-            }
+            leftAnchor = trackingSpaceTransform.Find("LeftHandAnchor");
+            rightAnchor = trackingSpaceTransform.Find("RightHandAnchor");
         }
 
         // Fallback: search entire scene for hand anchors
@@ -185,12 +210,19 @@ public class HandControllerVisualizer : MonoBehaviour
 
     private void SetupControllers()
     {
-        Transform trackingSpace = cameraRig.transform.Find("TrackingSpace");
-        if (trackingSpace == null) return;
+        Debug.Log("[HandControllerVisualizer] SetupControllers() called");
+
+        if (trackingSpaceTransform == null)
+        {
+            Debug.LogWarning("[HandControllerVisualizer] No tracking space found, cannot setup controllers.");
+            return;
+        }
 
         // Find or create controller anchors
-        Transform leftControllerAnchor = FindControllerAnchor(trackingSpace, "Left");
-        Transform rightControllerAnchor = FindControllerAnchor(trackingSpace, "Right");
+        Transform leftControllerAnchor = FindControllerAnchor(trackingSpaceTransform, "Left");
+        Transform rightControllerAnchor = FindControllerAnchor(trackingSpaceTransform, "Right");
+
+        Debug.Log($"[HandControllerVisualizer] Controller anchors - Left: {leftControllerAnchor?.name ?? "null"}, Right: {rightControllerAnchor?.name ?? "null"}");
 
         if (leftControllerAnchor != null)
         {
@@ -268,6 +300,32 @@ public class HandControllerVisualizer : MonoBehaviour
         bool leftControllerConnected = OVRInput.IsControllerConnected(OVRInput.Controller.LTouch);
         bool rightControllerConnected = OVRInput.IsControllerConnected(OVRInput.Controller.RTouch);
         bool controllersConnected = leftControllerConnected || rightControllerConnected;
+
+        // In Editor without Link, show controllers as fallback for testing
+        #if UNITY_EDITOR
+        bool inEditorWithoutTracking = !handsTracked && !controllersConnected;
+        if (inEditorWithoutTracking)
+        {
+            // Show controllers in Editor when nothing is tracked (for testing UI)
+            if (leftControllerInstance != null)
+            {
+                if (!leftControllerInstance.activeSelf)
+                    Debug.Log("[HandControllerVisualizer] Editor fallback: Activating left controller");
+                leftControllerInstance.SetActive(true);
+            }
+            if (rightControllerInstance != null)
+            {
+                if (!rightControllerInstance.activeSelf)
+                    Debug.Log("[HandControllerVisualizer] Editor fallback: Activating right controller");
+                rightControllerInstance.SetActive(true);
+            }
+            if (leftHandInstance != null)
+                leftHandInstance.SetActive(false);
+            if (rightHandInstance != null)
+                rightHandInstance.SetActive(false);
+            return;
+        }
+        #endif
 
         bool showHands = handsTracked && !preferControllers;
         bool showControllers = controllersConnected && (preferControllers || !handsTracked);

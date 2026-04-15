@@ -4,7 +4,10 @@
     "references": [
         "Unity.TextMeshPro",
         "Oculus.VR",
-        "Unity.RenderPipelines.Universal.Runtime"
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.XR.Management",
+        "Meta.Wit.Dictation",
+        "Meta.WitAi"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
