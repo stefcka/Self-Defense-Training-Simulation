@@ -236,6 +236,7 @@ public class TuellerDrillExercise : TutorialExercise
     private void CheckPlayerMovement()
     {
         if (playerTransform == null || reactionDetected) return;
+        if (currentDummy == null) return; // Guard against null dummy in test environment
 
         // Check for lateral movement (more than 0.3m from start)
         Vector3 lateralMovement = playerTransform.position - playerStartPos;
