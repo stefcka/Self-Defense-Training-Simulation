@@ -14,6 +14,10 @@ public class ScenarioStateMachine : MonoBehaviour
 {
     public static ScenarioStateMachine Instance { get; private set; }
 
+    [Header("Startup")]
+    [SerializeField] private bool autoStartOnSceneLoad = true;
+    [SerializeField] private float autoStartDelay = 2f;
+
     [Header("Current State")]
     [SerializeField] private ScenarioState currentState = ScenarioState.None;
     [SerializeField] private float stateStartTime = 0f;
@@ -64,6 +68,21 @@ public class ScenarioStateMachine : MonoBehaviour
         Instance = this;
 
         InitializeTransitions();
+    }
+
+    private void Start()
+    {
+        if (autoStartOnSceneLoad && currentState == ScenarioState.None)
+        {
+            StartCoroutine(AutoStartCoroutine());
+        }
+    }
+
+    private System.Collections.IEnumerator AutoStartCoroutine()
+    {
+        Debug.Log($"[ScenarioStateMachine] Auto-starting scenario in {autoStartDelay} seconds...");
+        yield return new WaitForSeconds(autoStartDelay);
+        StartScenario();
     }
 
     private void InitializeTransitions()

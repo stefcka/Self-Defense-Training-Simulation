@@ -161,7 +161,7 @@ namespace StandGuard.Tests.PlayMode
             // Arrange
             var testObj = new GameObject("HighlightableObject");
             testObj.transform.SetParent(managerContainer.transform);
-            testObj.tag = "ScanHighlight";
+            // Note: ScanHighlight tag may not exist in test environment, skip setting it
 
             // Act
             var highlightData = testObj.AddComponent<ScanHighlightData>();

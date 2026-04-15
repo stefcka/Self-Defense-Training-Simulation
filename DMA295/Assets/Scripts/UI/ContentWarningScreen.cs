@@ -56,6 +56,9 @@ public class ContentWarningScreen : MonoBehaviour
 
     private void Start()
     {
+        // Auto-find UI components if not assigned
+        FindUIComponentsIfNeeded();
+
         SetupButtons();
         SetupToggles();
         SetupWarningText();
@@ -72,6 +75,66 @@ public class ContentWarningScreen : MonoBehaviour
         {
             warningPanel.SetActive(false);
         }
+    }
+
+    private void FindUIComponentsIfNeeded()
+    {
+        // Find warning panel
+        if (warningPanel == null)
+        {
+            warningPanel = FindChildByName("WarningPanel") ?? FindChildByName("ContentWarningPanel");
+        }
+
+        // Find text components
+        var allText = GetComponentsInChildren<TextMeshProUGUI>(true);
+        foreach (var txt in allText)
+        {
+            string name = txt.gameObject.name.ToLower();
+            if (titleText == null && name.Contains("title"))
+                titleText = txt;
+            else if (warningBodyText == null && (name.Contains("body") || name.Contains("warning") && name.Contains("text")))
+                warningBodyText = txt;
+            else if (tipsText == null && name.Contains("tip"))
+                tipsText = txt;
+        }
+
+        // Find buttons
+        var allButtons = GetComponentsInChildren<Button>(true);
+        foreach (var btn in allButtons)
+        {
+            string name = btn.gameObject.name.ToLower();
+            if (continueButton == null && name.Contains("continue"))
+                continueButton = btn;
+            else if (adjustSettingsButton == null && (name.Contains("setting") || name.Contains("adjust")))
+                adjustSettingsButton = btn;
+            else if (exitButton == null && (name.Contains("exit") || name.Contains("back") || name.Contains("cancel")))
+                exitButton = btn;
+        }
+
+        // Find toggles
+        var allToggles = GetComponentsInChildren<Toggle>(true);
+        foreach (var toggle in allToggles)
+        {
+            string name = toggle.gameObject.name.ToLower();
+            if (dontShowAgainToggle == null && (name.Contains("dont") || name.Contains("show")))
+                dontShowAgainToggle = toggle;
+            else if (racialContentToggle == null && name.Contains("racial"))
+                racialContentToggle = toggle;
+        }
+
+        Debug.Log($"[ContentWarningScreen] Auto-find complete - Panel: {warningPanel != null}, " +
+                  $"Continue: {continueButton != null}, Exit: {exitButton != null}");
+    }
+
+    private GameObject FindChildByName(string name)
+    {
+        var transforms = GetComponentsInChildren<Transform>(true);
+        foreach (var t in transforms)
+        {
+            if (t.gameObject.name == name)
+                return t.gameObject;
+        }
+        return GameObject.Find(name);
     }
 
     private void SetupButtons()

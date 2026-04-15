@@ -203,13 +203,10 @@ public class TutorialHubSetup : MonoBehaviour
         frame.transform.localPosition = Vector3.zero;
         frame.transform.localScale = new Vector3(1.2f, 2.2f, 0.1f);
 
-        // Apply frame material
+        // Apply frame material (use sharedMaterial to avoid edit mode leaks)
         Renderer frameRenderer = frame.GetComponent<Renderer>();
-        if (frameMaterial != null)
-        {
-            frameRenderer.material = new Material(frameMaterial);
-        }
-        frameRenderer.material.color = data.Color * 0.7f;
+        Material frameMat = CreateRuntimeMaterial(frameMaterial, data.Color * 0.7f);
+        SetRendererMaterial(frameRenderer, frameMat);
 
         // Create door panel (inner rectangle)
         GameObject door = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -218,15 +215,10 @@ public class TutorialHubSetup : MonoBehaviour
         door.transform.localPosition = new Vector3(0, 0, 0.02f);
         door.transform.localScale = new Vector3(1f, 2f, 0.08f);
 
-        // Apply door material
+        // Apply door material (use sharedMaterial to avoid edit mode leaks)
         Renderer doorRenderer = door.GetComponent<Renderer>();
-        if (doorMaterial != null)
-        {
-            doorRenderer.material = new Material(doorMaterial);
-        }
-        doorRenderer.material.color = data.Color;
-        doorRenderer.material.EnableKeyword("_EMISSION");
-        doorRenderer.material.SetColor("_EmissionColor", data.Color * 0.3f);
+        Material doorMat = CreateRuntimeMaterial(doorMaterial, data.Color, true, data.Color * 0.3f);
+        SetRendererMaterial(doorRenderer, doorMat);
 
         // Create title text
         GameObject titleObj = new GameObject("TitleText");
@@ -258,7 +250,7 @@ public class TutorialHubSetup : MonoBehaviour
         lockIcon.transform.SetParent(doorObj.transform);
         lockIcon.transform.localPosition = new Vector3(0, 0.8f, 0.1f);
         lockIcon.transform.localScale = Vector3.one * 0.15f;
-        lockIcon.GetComponent<Renderer>().material.color = Color.red;
+        SetRendererMaterial(lockIcon.GetComponent<Renderer>(), CreateRuntimeMaterial(null, Color.red));
         lockIcon.SetActive(false);
 
         // Create checkmark icon placeholder
@@ -267,7 +259,7 @@ public class TutorialHubSetup : MonoBehaviour
         checkIcon.transform.SetParent(doorObj.transform);
         checkIcon.transform.localPosition = new Vector3(0.4f, 1.5f, 0.1f);
         checkIcon.transform.localScale = Vector3.one * 0.1f;
-        checkIcon.GetComponent<Renderer>().material.color = Color.green;
+        SetRendererMaterial(checkIcon.GetComponent<Renderer>(), CreateRuntimeMaterial(null, Color.green));
         checkIcon.SetActive(false);
 
         // Create star icons
@@ -278,7 +270,7 @@ public class TutorialHubSetup : MonoBehaviour
             starIcon.transform.SetParent(doorObj.transform);
             starIcon.transform.localPosition = new Vector3(-0.3f + (s * 0.3f), -0.3f, 0.1f);
             starIcon.transform.localScale = Vector3.one * 0.08f;
-            starIcon.GetComponent<Renderer>().material.color = Color.yellow;
+            SetRendererMaterial(starIcon.GetComponent<Renderer>(), CreateRuntimeMaterial(null, Color.yellow));
             starIcon.SetActive(false);
         }
 
@@ -292,8 +284,16 @@ public class TutorialHubSetup : MonoBehaviour
 
     /// <summary>
     /// Gets all created doors.
+    /// If doors haven't been created, this will set them up first.
     /// </summary>
-    public TutorialDoor[] GetDoors() => createdDoors;
+    public TutorialDoor[] GetDoors()
+    {
+        if (createdDoors == null || createdDoors.Length == 0)
+        {
+            SetupDoors();
+        }
+        return createdDoors;
+    }
 
     /// <summary>
     /// Gets a specific door by module index.
@@ -321,4 +321,46 @@ public class TutorialHubSetup : MonoBehaviour
         Gizmos.color = Color.gray;
         Gizmos.DrawWireSphere(Vector3.zero, doorArcRadius);
     }
+
+    #region Material Helpers
+
+    /// <summary>
+    /// Creates a runtime material with the specified color.
+    /// Works in both edit mode and play mode.
+    /// </summary>
+    private Material CreateRuntimeMaterial(Material baseMaterial, Color color, bool enableEmission = false, Color? emissionColor = null)
+    {
+        Material mat;
+        if (baseMaterial != null)
+        {
+            mat = new Material(baseMaterial);
+        }
+        else
+        {
+            mat = new Material(Shader.Find("Standard"));
+        }
+
+        mat.color = color;
+
+        if (enableEmission)
+        {
+            mat.EnableKeyword("_EMISSION");
+            mat.SetColor("_EmissionColor", emissionColor ?? color * 0.3f);
+        }
+
+        return mat;
+    }
+
+    /// <summary>
+    /// Sets the renderer material in a way that works in edit mode without leaking.
+    /// </summary>
+    private void SetRendererMaterial(Renderer renderer, Material material)
+    {
+        if (renderer == null || material == null) return;
+
+        // Use sharedMaterial to avoid edit mode leak warnings
+        renderer.sharedMaterial = material;
+    }
+
+    #endregion
 }

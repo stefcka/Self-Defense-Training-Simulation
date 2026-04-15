@@ -1,0 +1,12 @@
+<linker>
+  <!-- Preserve all types in the main Assembly-CSharp -->
+  <assembly fullname="Assembly-CSharp" preserve="all"/>
+
+  <!-- Explicitly preserve RuntimeDebugLogger -->
+  <assembly fullname="Assembly-CSharp">
+    <type fullname="RuntimeDebugLogger" preserve="all"/>
+    <type fullname="MainMenuManager" preserve="all"/>
+    <type fullname="FirstGazeAudioTrigger" preserve="all"/>
+    <type fullname="HandPointerUI" preserve="all"/>
+  </assembly>
+</linker>

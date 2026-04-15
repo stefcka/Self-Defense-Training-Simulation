@@ -544,8 +544,27 @@ public class DeBeckerSignalsExercise : TutorialExercise
 
     /// <summary>
     /// Gets the total number of signals.
+    /// Ensures default content is initialized if needed (for testing).
     /// </summary>
-    public int SignalCount => signals.Count;
+    public int SignalCount
+    {
+        get
+        {
+            EnsureDefaultContent();
+            return signals.Count;
+        }
+    }
+
+    /// <summary>
+    /// Ensures default content is initialized. Safe to call multiple times.
+    /// </summary>
+    private void EnsureDefaultContent()
+    {
+        if (signals.Count == 0)
+        {
+            InitializeDefaultContent();
+        }
+    }
 
     #endregion
 }

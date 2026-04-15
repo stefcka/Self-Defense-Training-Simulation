@@ -4959,7 +4959,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1563122882}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5178bc8574ce2bf4388e787a2e2af326, type: 3}
   m_Name: 
@@ -4991,7 +4991,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _monoscopic: 0
   _sharpenType: 0
-  _enableDynamicResolution: 0
+  _enableDynamicResolution: 1
   minDynamicResolutionScale: 1
   maxDynamicResolutionScale: 1
   quest2MinDynamicResolutionScale: 0.7
@@ -5159,23 +5159,26 @@ MonoBehaviour:
   mainPanel: {fileID: 2047684492}
   settingsPanel: {fileID: 475840208}
   playSpaceWarningPanel: {fileID: 2075838401}
-  startScenarioButton: {fileID: 0}
-  tutorialsButton: {fileID: 0}
-  settingsButton: {fileID: 0}
-  quitButton: {fileID: 0}
-  warningText: {fileID: 0}
-  continueAnywayButton: {fileID: 0}
-  dismissWarningButton: {fileID: 0}
-  masterVolumeSlider: {fileID: 0}
-  narratorVolumeSlider: {fileID: 0}
-  subtitlesToggle: {fileID: 0}
-  racialContentToggle: {fileID: 0}
-  handDominanceDropdown: {fileID: 0}
-  backButton: {fileID: 0}
+  startScenarioButton: {fileID: 1469999828}
+  tutorialsButton: {fileID: 840853621}
+  settingsButton: {fileID: 1750121560}
+  quitButton: {fileID: 1816011382}
+  warningText: {fileID: 105071920}
+  continueAnywayButton: {fileID: 1150669387}
+  dismissWarningButton: {fileID: 1494889785}
+  masterVolumeSlider: {fileID: 773084632}
+  narratorVolumeSlider: {fileID: 1708729579}
+  subtitlesToggle: {fileID: 923573746}
+  racialContentToggle: {fileID: 616577144}
+  handDominanceDropdown: {fileID: 1831332731}
+  backButton: {fileID: 228659296}
   minPlaySpaceWidth: 3
   minPlaySpaceDepth: 3
   playSpaceValid: 0
   warningDismissed: 0
+  canvasDistance: 2
+  canvasHeight: 1.5
+  alignCanvasToPlayer: 1
 --- !u!1 &1591806718
 GameObject:
   m_ObjectHideFlags: 0
@@ -5256,7 +5259,7 @@ MonoBehaviour:
   m_FallbackScreenDPI: 96
   m_DefaultSpriteDPI: 96
   m_DynamicPixelsPerUnit: 100
-  m_PresetInfoIsWorld: 0
+  m_PresetInfoIsWorld: 1
 --- !u!223 &1591806722
 Canvas:
   m_ObjectHideFlags: 0

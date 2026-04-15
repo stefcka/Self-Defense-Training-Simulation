@@ -176,7 +176,15 @@ public class ObjectPool<T> where T : MonoBehaviour
             onDestroy?.Invoke(obj);
             if (obj != null && obj.gameObject != null)
             {
-                UnityEngine.Object.Destroy(obj.gameObject);
+                // Use DestroyImmediate in edit mode, Destroy in play mode
+                if (Application.isPlaying)
+                {
+                    UnityEngine.Object.Destroy(obj.gameObject);
+                }
+                else
+                {
+                    UnityEngine.Object.DestroyImmediate(obj.gameObject);
+                }
             }
         }
 

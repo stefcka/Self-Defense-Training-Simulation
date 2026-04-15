@@ -46,14 +46,23 @@ public class MainMenuManager : MonoBehaviour
     [SerializeField] private bool playSpaceValid = false;
     [SerializeField] private bool warningDismissed = false;
 
+    [Header("Canvas Alignment")]
+    [SerializeField] private float canvasDistance = 2f;
+    [SerializeField] private float canvasHeight = 1.5f;
+    [SerializeField] private bool alignCanvasToPlayer = true;
+
     private void Awake()
     {
+        Debug.Log("======== [MainMenuManager] AWAKE CALLED ========");
+        Debug.Log($"[MainMenuManager] Time: {System.DateTime.Now}");
+
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
             return;
         }
         Instance = this;
+        Debug.Log("[MainMenuManager] Instance set successfully");
     }
 
     private void FindButtonsIfNeeded()
@@ -296,6 +305,12 @@ public class MainMenuManager : MonoBehaviour
 
     private void Start()
     {
+        // Align canvas to face the player
+        if (alignCanvasToPlayer)
+        {
+            AlignCanvasToPlayer();
+        }
+
         // Auto-find buttons if not assigned
         FindButtonsIfNeeded();
 
@@ -746,6 +761,93 @@ public class MainMenuManager : MonoBehaviour
     private void OnMasterVolumeChanged(float value)
     {
         AudioListener.volume = value;
+    }
+
+    #endregion
+
+    #region Canvas Alignment
+
+    /// <summary>
+    /// Rotates the camera rig/tracking origin to face the canvas.
+    /// This is preferred over moving the canvas because it respects the designed scene layout.
+    /// </summary>
+    private void AlignCanvasToPlayer()
+    {
+        // Find the canvas
+        Canvas canvas = GetComponentInChildren<Canvas>();
+        if (canvas == null)
+        {
+            canvas = FindAnyObjectByType<Canvas>();
+        }
+
+        if (canvas == null)
+        {
+            Debug.LogWarning("[MainMenuManager] No canvas found for alignment");
+            return;
+        }
+
+        // Find the camera rig (OVRCameraRig or XR Origin)
+        Transform cameraRig = null;
+
+        // Try to find OVRCameraRig
+        var ovrRig = FindAnyObjectByType<OVRCameraRig>();
+        if (ovrRig != null)
+        {
+            cameraRig = ovrRig.transform;
+            Debug.Log("[MainMenuManager] Found OVRCameraRig for alignment");
+        }
+
+        // Fallback: look for a parent of Camera.main that's at the scene root
+        if (cameraRig == null && Camera.main != null)
+        {
+            Transform t = Camera.main.transform;
+            while (t.parent != null)
+            {
+                t = t.parent;
+            }
+            cameraRig = t;
+            Debug.Log($"[MainMenuManager] Using {cameraRig.name} as camera rig");
+        }
+
+        if (cameraRig == null)
+        {
+            Debug.LogWarning("[MainMenuManager] No camera rig found for alignment");
+            return;
+        }
+
+        // Log actual positions for debugging
+        Debug.Log($"[MainMenuManager] Canvas world position: {canvas.transform.position}");
+        Debug.Log($"[MainMenuManager] Camera rig position: {cameraRig.position}");
+
+        // Calculate direction from rig to canvas (horizontal only)
+        Vector3 toCanvas = canvas.transform.position - cameraRig.position;
+        Debug.Log($"[MainMenuManager] Direction to canvas (before y=0): {toCanvas}");
+        toCanvas.y = 0;
+        Debug.Log($"[MainMenuManager] Direction to canvas (after y=0): {toCanvas}, sqrMag: {toCanvas.sqrMagnitude}");
+
+        if (toCanvas.sqrMagnitude < 0.01f)
+        {
+            // Canvas is directly above/below or at same position as rig
+            // Use scene design default: canvas is at +Z, so face forward
+            Debug.LogWarning("[MainMenuManager] Canvas too close to rig horizontally - using default forward (+Z) direction");
+            toCanvas = Vector3.forward;
+        }
+
+        // Calculate the rotation needed to face the canvas
+        Quaternion targetRotation = Quaternion.LookRotation(toCanvas.normalized);
+
+        // Apply rotation to the rig
+        cameraRig.rotation = targetRotation;
+
+        Debug.Log($"[MainMenuManager] Camera rig rotated to face canvas. New rotation: {cameraRig.rotation.eulerAngles}");
+    }
+
+    /// <summary>
+    /// Call this to re-align the player to face the canvas.
+    /// </summary>
+    public void RecenterToCanvas()
+    {
+        AlignCanvasToPlayer();
     }
 
     #endregion

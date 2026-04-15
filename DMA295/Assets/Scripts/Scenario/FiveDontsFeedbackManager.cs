@@ -540,6 +540,12 @@ public class FiveDontsFeedbackManager : MonoBehaviour
     /// </summary>
     public Dictionary<DontType, (int count, string description)> GetViolationSummary()
     {
+        // Ensure tracking is initialized (for EditMode tests)
+        if (violationCounts.Count == 0)
+        {
+            InitializeTracking();
+        }
+
         var summary = new Dictionary<DontType, (int count, string description)>();
 
         summary[DontType.DontBePredictable] = (

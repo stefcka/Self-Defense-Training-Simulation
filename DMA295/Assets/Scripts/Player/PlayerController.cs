@@ -86,9 +86,32 @@ public class PlayerController : MonoBehaviour
         ? rightHandAnchor
         : leftHandAnchor;
 
-    public bool HasGuardianData => hasGuardianData;
-    public Vector3[] GuardianBoundary => guardianBoundary;
-    public Vector2 PlayAreaDimensions => playAreaDimensions;
+    public bool HasGuardianData
+    {
+        get
+        {
+            EnsureInitialized();
+            return hasGuardianData;
+        }
+    }
+
+    public Vector3[] GuardianBoundary
+    {
+        get
+        {
+            EnsureInitialized();
+            return guardianBoundary;
+        }
+    }
+
+    public Vector2 PlayAreaDimensions
+    {
+        get
+        {
+            EnsureInitialized();
+            return playAreaDimensions;
+        }
+    }
 
     private float boundaryWarningDistance = 0.5f;
     private bool wasNearBoundary = false;
@@ -104,8 +127,8 @@ public class PlayerController : MonoBehaviour
         }
         _instance = this;
 
-        // Initialize boundary data immediately for tests
-        InitializeGuardianData();
+        // Initialize boundary data immediately
+        EnsureInitialized();
     }
 
     private void Start()
@@ -298,6 +321,8 @@ public class PlayerController : MonoBehaviour
     /// </summary>
     public float GetDistanceToBoundary(Vector3 point)
     {
+        EnsureInitialized();
+
         if (guardianBoundary == null || guardianBoundary.Length < 3)
             return float.MaxValue;
 
@@ -332,6 +357,8 @@ public class PlayerController : MonoBehaviour
     /// </summary>
     public bool IsPointInPlayArea(Vector3 point)
     {
+        EnsureInitialized();
+
         if (guardianBoundary == null || guardianBoundary.Length < 3)
             return true; // Default to inside if no boundary
 

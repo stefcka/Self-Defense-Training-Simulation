@@ -109,7 +109,8 @@ public class BuildScript
         buildOptions.scenes = validScenes.ToArray();
         buildOptions.locationPathName = "DMA295.apk";
         buildOptions.target = BuildTarget.Android;
-        buildOptions.options = BuildOptions.None;
+        // Enable Development build for logging to logcat
+        buildOptions.options = BuildOptions.Development | BuildOptions.AllowDebugging;
 
         // Set Android settings for Quest
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;

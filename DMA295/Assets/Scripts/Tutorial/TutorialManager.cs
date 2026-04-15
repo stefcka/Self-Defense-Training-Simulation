@@ -112,6 +112,7 @@ public class TutorialManager : MonoBehaviour
         if (!IsModuleUnlocked(moduleIndex))
         {
             Debug.LogWarning($"[TutorialManager] Module {moduleIndex + 1} is locked");
+            EventBus.Publish(new TutorialDoorLockedEvent { ModuleIndex = moduleIndex });
             return;
         }
 
@@ -120,12 +121,82 @@ public class TutorialManager : MonoBehaviour
 
         OnModuleStarted?.Invoke(moduleIndex);
 
-        // Load module scene
+        // Try to load module scene if it exists
         string sceneName = GetModuleSceneName(moduleIndex);
         if (!string.IsNullOrEmpty(sceneName))
         {
-            GameManager.Instance?.LoadScene(sceneName);
+            // Check if scene exists in build settings
+            if (IsSceneInBuild(sceneName))
+            {
+                GameManager.Instance?.LoadScene(sceneName);
+            }
+            else
+            {
+                // Scene doesn't exist - use in-hub module display
+                Debug.Log($"[TutorialManager] Module scene '{sceneName}' not found, using in-hub display");
+                StartModuleInHub(moduleIndex);
+            }
         }
+    }
+
+    /// <summary>
+    /// Checks if a scene exists in the build settings.
+    /// </summary>
+    private bool IsSceneInBuild(string sceneName)
+    {
+        for (int i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCountInBuildSettings; i++)
+        {
+            string path = UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(i);
+            string name = System.IO.Path.GetFileNameWithoutExtension(path);
+            if (name == sceneName)
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Starts a module using in-hub display (for when scene files don't exist).
+    /// </summary>
+    private void StartModuleInHub(int moduleIndex)
+    {
+        // Find or create the module component in the current scene
+        TutorialModuleBase module = FindModuleComponent(moduleIndex);
+        if (module != null)
+        {
+            module.StartModule();
+        }
+        else
+        {
+            Debug.LogWarning($"[TutorialManager] No module component found for module {moduleIndex + 1}");
+        }
+    }
+
+    /// <summary>
+    /// Finds the appropriate module component for the given index.
+    /// </summary>
+    private TutorialModuleBase FindModuleComponent(int moduleIndex)
+    {
+        // Try to find existing module in scene
+        TutorialModuleBase[] modules = FindObjectsByType<TutorialModuleBase>(FindObjectsSortMode.None);
+        foreach (var m in modules)
+        {
+            if (m.ModuleIndex == moduleIndex)
+                return m;
+        }
+
+        // Create module component if not found
+        GameObject moduleObj = new GameObject($"Module{moduleIndex + 1}_Runtime");
+        TutorialModuleBase newModule = moduleIndex switch
+        {
+            0 => moduleObj.AddComponent<Module1SituationalAwareness>(),
+            1 => moduleObj.AddComponent<Module2CriminalPsychology>(),
+            2 => moduleObj.AddComponent<Module3VerbalPhysical>(),
+            3 => moduleObj.AddComponent<Module4PhysicalDefense>(),
+            4 => moduleObj.AddComponent<Module5MentalPreparedness>(),
+            _ => null
+        };
+
+        return newModule;
     }
 
     public void CompleteModule(int moduleIndex, float score)

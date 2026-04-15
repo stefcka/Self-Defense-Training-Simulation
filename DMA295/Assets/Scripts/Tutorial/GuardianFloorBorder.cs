@@ -143,6 +143,12 @@ public class GuardianFloorBorder : MonoBehaviour
     /// </summary>
     public void RefreshBoundary()
     {
+        // Ensure renderer exists
+        if (lineRenderer == null)
+        {
+            CreateBorderRenderer();
+        }
+
         boundaryPoints = GetGuardianBoundary();
 
         if (boundaryPoints != null && boundaryPoints.Length >= 3)
@@ -168,7 +174,10 @@ public class GuardianFloorBorder : MonoBehaviour
         }
 
         isActive = true;
-        lineRenderer.enabled = true;
+        if (lineRenderer != null)
+        {
+            lineRenderer.enabled = true;
+        }
     }
 
     private Vector3[] GetGuardianBoundary()
@@ -298,11 +307,17 @@ public class GuardianFloorBorder : MonoBehaviour
     /// </summary>
     public void Show()
     {
+        // Ensure renderer is created
+        if (lineRenderer == null)
+        {
+            CreateBorderRenderer();
+        }
+
         if (!isActive)
         {
             RefreshBoundary();
         }
-        else
+        else if (lineRenderer != null)
         {
             lineRenderer.enabled = true;
         }
@@ -313,7 +328,10 @@ public class GuardianFloorBorder : MonoBehaviour
     /// </summary>
     public void Hide()
     {
-        lineRenderer.enabled = false;
+        if (lineRenderer != null)
+        {
+            lineRenderer.enabled = false;
+        }
     }
 
     /// <summary>
@@ -370,6 +388,8 @@ public class GuardianFloorBorder : MonoBehaviour
     /// </summary>
     public bool IsPointInBoundary(Vector3 worldPosition)
     {
+        EnsureInitialized();
+
         if (floorProjectedPoints == null || floorProjectedPoints.Length < 3)
             return true; // No boundary = everything is valid
 

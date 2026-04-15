@@ -26,6 +26,16 @@ namespace StandGuard.Tests.EditMode
 
             settingsManagerObject = new GameObject("SettingsManager");
             settingsManager = settingsManagerObject.AddComponent<SettingsManager>();
+
+            // In EditMode, Awake() is not automatically called, so we need to manually initialize
+            // Use reflection to reset the _initialized flag and call Initialize()
+            var initializedField = typeof(SettingsManager).GetField("_initialized",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            if (initializedField != null)
+            {
+                initializedField.SetValue(settingsManager, false);
+            }
+            settingsManager.Initialize();
         }
 
         [TearDown]

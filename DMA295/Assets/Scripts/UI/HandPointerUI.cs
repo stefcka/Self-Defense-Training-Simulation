@@ -52,6 +52,13 @@ public class HandPointerUI : MonoBehaviour
         cameraRig = FindAnyObjectByType<OVRCameraRig>();
 
         Debug.Log("[HandPointerUI] Initialized. Controller support enabled.");
+        Debug.Log($"[HandPointerUI] CameraRig found: {cameraRig != null}");
+        if (cameraRig != null)
+        {
+            Debug.Log($"[HandPointerUI] CameraRig position: {cameraRig.transform.position}");
+            Debug.Log($"[HandPointerUI] LeftControllerAnchor: {(cameraRig.leftControllerAnchor != null ? cameraRig.leftControllerAnchor.name : "null")}");
+            Debug.Log($"[HandPointerUI] RightControllerAnchor: {(cameraRig.rightControllerAnchor != null ? cameraRig.rightControllerAnchor.name : "null")}");
+        }
     }
 
     private void SetupLineRenderer()
@@ -170,24 +177,32 @@ public class HandPointerUI : MonoBehaviour
         GameObject hitObjectRight = null;
         GameObject hitObjectLeft = null;
 
-        // Process RIGHT controller
+        // Process RIGHT controller - use anchor transform for proper world space position
         if (rightConnected)
         {
-            Vector3 rayOrigin = OVRInput.GetLocalControllerPosition(OVRInput.Controller.RTouch);
-            Quaternion rayRotation = OVRInput.GetLocalControllerRotation(OVRInput.Controller.RTouch);
+            Vector3 rayOrigin;
+            Vector3 rayDirection;
 
-            // Transform to world space
-            if (cameraRig != null)
+            // Use the actual controller anchor from OVRCameraRig for accurate world position
+            if (cameraRig != null && cameraRig.rightControllerAnchor != null)
             {
-                Transform trackingSpace = cameraRig.transform.Find("TrackingSpace");
-                if (trackingSpace != null)
+                rayOrigin = cameraRig.rightControllerAnchor.position;
+                rayDirection = cameraRig.rightControllerAnchor.forward;
+            }
+            else
+            {
+                // Fallback to OVRInput with manual transform
+                rayOrigin = OVRInput.GetLocalControllerPosition(OVRInput.Controller.RTouch);
+                Quaternion rayRotation = OVRInput.GetLocalControllerRotation(OVRInput.Controller.RTouch);
+
+                if (cameraRig != null)
                 {
-                    rayOrigin = trackingSpace.TransformPoint(rayOrigin);
-                    rayRotation = trackingSpace.rotation * rayRotation;
+                    rayOrigin = cameraRig.transform.TransformPoint(rayOrigin);
+                    rayRotation = cameraRig.transform.rotation * rayRotation;
                 }
+                rayDirection = rayRotation * Vector3.forward;
             }
 
-            Vector3 rayDirection = rayRotation * Vector3.forward;
             UpdatePointerRay(rightLineRenderer, rayOrigin, rayDirection, raycastDistance);
             hitObjectRight = RaycastUIForController(rightLineRenderer, rayOrigin, rayDirection);
         }
@@ -196,24 +211,32 @@ public class HandPointerUI : MonoBehaviour
             if (rightLineRenderer != null) rightLineRenderer.enabled = false;
         }
 
-        // Process LEFT controller
+        // Process LEFT controller - use anchor transform for proper world space position
         if (leftConnected)
         {
-            Vector3 rayOrigin = OVRInput.GetLocalControllerPosition(OVRInput.Controller.LTouch);
-            Quaternion rayRotation = OVRInput.GetLocalControllerRotation(OVRInput.Controller.LTouch);
+            Vector3 rayOrigin;
+            Vector3 rayDirection;
 
-            // Transform to world space
-            if (cameraRig != null)
+            // Use the actual controller anchor from OVRCameraRig for accurate world position
+            if (cameraRig != null && cameraRig.leftControllerAnchor != null)
             {
-                Transform trackingSpace = cameraRig.transform.Find("TrackingSpace");
-                if (trackingSpace != null)
+                rayOrigin = cameraRig.leftControllerAnchor.position;
+                rayDirection = cameraRig.leftControllerAnchor.forward;
+            }
+            else
+            {
+                // Fallback to OVRInput with manual transform
+                rayOrigin = OVRInput.GetLocalControllerPosition(OVRInput.Controller.LTouch);
+                Quaternion rayRotation = OVRInput.GetLocalControllerRotation(OVRInput.Controller.LTouch);
+
+                if (cameraRig != null)
                 {
-                    rayOrigin = trackingSpace.TransformPoint(rayOrigin);
-                    rayRotation = trackingSpace.rotation * rayRotation;
+                    rayOrigin = cameraRig.transform.TransformPoint(rayOrigin);
+                    rayRotation = cameraRig.transform.rotation * rayRotation;
                 }
+                rayDirection = rayRotation * Vector3.forward;
             }
 
-            Vector3 rayDirection = rayRotation * Vector3.forward;
             UpdatePointerRay(leftLineRenderer, rayOrigin, rayDirection, raycastDistance);
             hitObjectLeft = RaycastUIForController(leftLineRenderer, rayOrigin, rayDirection);
         }

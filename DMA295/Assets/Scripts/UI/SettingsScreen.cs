@@ -51,7 +51,93 @@ public class SettingsScreen : MonoBehaviour
 
     private void Start()
     {
+        // Auto-find UI components if not assigned
+        FindUIComponentsIfNeeded();
         InitializeUI();
+    }
+
+    private void FindUIComponentsIfNeeded()
+    {
+        // Find sliders
+        var allSliders = GetComponentsInChildren<Slider>(true);
+        foreach (var slider in allSliders)
+        {
+            string name = slider.gameObject.name.ToLower();
+            if (masterVolumeSlider == null && name.Contains("master"))
+                masterVolumeSlider = slider;
+            else if (dialogueVolumeSlider == null && (name.Contains("dialogue") || name.Contains("narrator")))
+                dialogueVolumeSlider = slider;
+            else if (ambientVolumeSlider == null && name.Contains("ambient"))
+                ambientVolumeSlider = slider;
+        }
+
+        // Find volume labels (next to sliders)
+        var allText = GetComponentsInChildren<TextMeshProUGUI>(true);
+        foreach (var txt in allText)
+        {
+            string name = txt.gameObject.name.ToLower();
+            if (masterVolumeLabel == null && name.Contains("master") && name.Contains("label"))
+                masterVolumeLabel = txt;
+            else if (dialogueVolumeLabel == null && (name.Contains("dialogue") || name.Contains("narrator")) && name.Contains("label"))
+                dialogueVolumeLabel = txt;
+            else if (ambientVolumeLabel == null && name.Contains("ambient") && name.Contains("label"))
+                ambientVolumeLabel = txt;
+            else if (racialContentExplanationText == null && name.Contains("racial") && name.Contains("explanation"))
+                racialContentExplanationText = txt;
+        }
+
+        // Find toggles
+        var allToggles = GetComponentsInChildren<Toggle>(true);
+        foreach (var toggle in allToggles)
+        {
+            string name = toggle.gameObject.name.ToLower();
+            if (subtitlesToggle == null && name.Contains("subtitle"))
+                subtitlesToggle = toggle;
+            else if (comfortVignetteToggle == null && (name.Contains("comfort") || name.Contains("vignette")))
+                comfortVignetteToggle = toggle;
+            else if (racialContentToggle == null && name.Contains("racial"))
+                racialContentToggle = toggle;
+        }
+
+        // Find dropdowns
+        var allDropdowns = GetComponentsInChildren<TMP_Dropdown>(true);
+        foreach (var dropdown in allDropdowns)
+        {
+            string name = dropdown.gameObject.name.ToLower();
+            if (subtitleSizeDropdown == null && name.Contains("subtitle") && name.Contains("size"))
+                subtitleSizeDropdown = dropdown;
+            else if (handDominanceDropdown == null && (name.Contains("hand") || name.Contains("dominance")))
+                handDominanceDropdown = dropdown;
+        }
+
+        // Find buttons
+        var allButtons = GetComponentsInChildren<Button>(true);
+        foreach (var btn in allButtons)
+        {
+            string name = btn.gameObject.name.ToLower();
+            if (backButton == null && (name.Contains("back") || name.Contains("close")))
+                backButton = btn;
+            else if (resetDefaultsButton == null && (name.Contains("reset") || name.Contains("default")))
+                resetDefaultsButton = btn;
+            else if (racialContentInfoButton == null && name.Contains("info") && name.Contains("racial"))
+                racialContentInfoButton = btn;
+            else if (closeInfoPanelButton == null && name.Contains("close") && name.Contains("info"))
+                closeInfoPanelButton = btn;
+        }
+
+        // Find panels/containers
+        var allTransforms = GetComponentsInChildren<Transform>(true);
+        foreach (var t in allTransforms)
+        {
+            string name = t.gameObject.name.ToLower();
+            if (subtitleSizeContainer == null && name.Contains("subtitle") && name.Contains("container"))
+                subtitleSizeContainer = t.gameObject;
+            else if (racialContentInfoPanel == null && name.Contains("racial") && name.Contains("info") && name.Contains("panel"))
+                racialContentInfoPanel = t.gameObject;
+        }
+
+        Debug.Log($"[SettingsScreen] Auto-find complete - MasterSlider: {masterVolumeSlider != null}, " +
+                  $"SubtitlesToggle: {subtitlesToggle != null}, BackButton: {backButton != null}");
     }
 
     private void OnEnable()

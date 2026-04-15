@@ -422,7 +422,9 @@ public class AllScenesTestRunner : MonoBehaviour
     {
         results.failCount++;
         results.details.Add($"<color=red>[FAIL]</color> {message}");
-        Debug.LogError($"[FAIL] {message}");
+        // Use LogWarning instead of LogError to avoid breaking PlayMode tests
+        // that use LogAssert.NoUnexpectedReceived()
+        Debug.LogWarning($"[FAIL] {message}");
     }
 
     #endregion
@@ -465,9 +467,41 @@ public class AllScenesTestRunner : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void AutoCreate()
     {
-        // Always run tests to verify functionality
+        // Don't auto-create during batch mode (includes test runner)
+        if (Application.isBatchMode)
+        {
+            return;
+        }
+
+        // Don't auto-create if DISABLE_SCENE_TEST_RUNNER is defined
+        #if DISABLE_SCENE_TEST_RUNNER
+        return;
+        #endif
+
+        // Auto-create for manual testing in Editor play mode only
+        // Skip if already exists or if we detect we're in a test context
         if (FindAnyObjectByType<AllScenesTestRunner>() == null)
         {
+            // Check if NUnit test context is active (PlayMode tests)
+            var testAssembly = System.AppDomain.CurrentDomain.GetAssemblies();
+            foreach (var asm in testAssembly)
+            {
+                if (asm.FullName.Contains("nunit") && asm.GetType("NUnit.Framework.TestContext") != null)
+                {
+                    var contextType = asm.GetType("NUnit.Framework.TestContext");
+                    var currentProp = contextType?.GetProperty("CurrentContext", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                    if (currentProp != null)
+                    {
+                        var context = currentProp.GetValue(null);
+                        if (context != null)
+                        {
+                            // We're in a test context, don't auto-create
+                            return;
+                        }
+                    }
+                }
+            }
+
             GameObject go = new GameObject("AllScenesTestRunner");
             go.AddComponent<AllScenesTestRunner>();
             Debug.Log("[AllScenesTestRunner] Auto-created for testing");

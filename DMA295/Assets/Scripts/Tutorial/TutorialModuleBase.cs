@@ -11,6 +11,11 @@ public abstract class TutorialModuleBase : MonoBehaviour
     [SerializeField] protected int moduleIndex;
     [SerializeField] protected string moduleName;
 
+    /// <summary>
+    /// Gets the module index (0-4).
+    /// </summary>
+    public int ModuleIndex => moduleIndex;
+
     [Header("Exercises")]
     [SerializeField] protected List<TutorialExercise> exercises = new List<TutorialExercise>();
     [SerializeField] protected int currentExerciseIndex = 0;

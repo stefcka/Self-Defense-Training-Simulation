@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 /// <summary>
 /// Pause menu activated by looking at open palm for 2 seconds.
@@ -53,6 +54,9 @@ public class PauseMenu : MonoBehaviour
 
     private void Start()
     {
+        // Auto-find UI components if not assigned
+        FindUIComponentsIfNeeded();
+
         // Setup button listeners
         if (resumeButton != null) resumeButton.onClick.AddListener(Resume);
         if (restartButton != null) restartButton.onClick.AddListener(Restart);
@@ -65,6 +69,141 @@ public class PauseMenu : MonoBehaviour
 
         // Initially hidden
         HideMenu();
+    }
+
+    private void FindUIComponentsIfNeeded()
+    {
+        // Find the canvas first
+        if (pauseMenuCanvas == null)
+        {
+            pauseMenuCanvas = GetComponentInChildren<Canvas>(true);
+            if (pauseMenuCanvas == null)
+            {
+                pauseMenuCanvas = GetComponent<Canvas>();
+            }
+        }
+
+        // Find panels by searching children or by name
+        if (menuPanel == null)
+        {
+            menuPanel = FindChildByName("MenuPanel") ?? FindChildByName("PauseMenuPanel");
+        }
+
+        if (settingsPanel == null)
+        {
+            settingsPanel = FindChildByName("SettingsPanel") ?? FindChildByName("PauseSettingsPanel");
+        }
+
+        // Find progress ring
+        if (progressRing == null)
+        {
+            var images = GetComponentsInChildren<Image>(true);
+            foreach (var img in images)
+            {
+                if (img.gameObject.name.Contains("Progress") || img.gameObject.name.Contains("Ring"))
+                {
+                    if (img.type == Image.Type.Filled)
+                    {
+                        progressRing = img;
+                        break;
+                    }
+                }
+            }
+        }
+
+        // Find menu buttons
+        FindButtonsInPanel(menuPanel);
+
+        // Find settings panel components
+        FindSettingsComponents();
+
+        // Log warning if critical elements are missing
+        if (pauseMenuCanvas == null || menuPanel == null || resumeButton == null)
+        {
+            Debug.LogWarning("[PauseMenu] UI elements not found! Run 'Tools > StandGuard > Generate Pause Menu UI' in the Editor to create them.");
+        }
+
+        Debug.Log($"[PauseMenu] Auto-find complete - Canvas: {pauseMenuCanvas != null}, MenuPanel: {menuPanel != null}, " +
+                  $"SettingsPanel: {settingsPanel != null}, Resume: {resumeButton != null}, Settings: {settingsButton != null}");
+    }
+
+    private GameObject FindChildByName(string name)
+    {
+        // Search in children first (includes inactive)
+        var transforms = GetComponentsInChildren<Transform>(true);
+        foreach (var t in transforms)
+        {
+            if (t.gameObject.name == name)
+            {
+                return t.gameObject;
+            }
+        }
+
+        // Fallback to GameObject.Find (active only)
+        return GameObject.Find(name);
+    }
+
+    private void FindButtonsInPanel(GameObject panel)
+    {
+        if (panel == null)
+        {
+            // Search all buttons in this object's hierarchy
+            var allButtons = GetComponentsInChildren<Button>(true);
+            foreach (var btn in allButtons)
+            {
+                AssignButtonByName(btn);
+            }
+            return;
+        }
+
+        var buttons = panel.GetComponentsInChildren<Button>(true);
+        foreach (var btn in buttons)
+        {
+            AssignButtonByName(btn);
+        }
+    }
+
+    private void AssignButtonByName(Button btn)
+    {
+        string name = btn.gameObject.name;
+
+        if (resumeButton == null && (name.Contains("Resume") || name == "ResumeButton"))
+            resumeButton = btn;
+        else if (restartButton == null && (name.Contains("Restart") || name == "RestartButton"))
+            restartButton = btn;
+        else if (tutorialsButton == null && (name.Contains("Tutorial") || name == "TutorialsButton"))
+            tutorialsButton = btn;
+        else if (settingsButton == null && (name.Contains("Settings") || name == "SettingsButton"))
+            settingsButton = btn;
+        else if (quitButton == null && (name.Contains("Quit") || name.Contains("Exit") || name == "QuitButton"))
+            quitButton = btn;
+    }
+
+    private void FindSettingsComponents()
+    {
+        GameObject searchRoot = settingsPanel != null ? settingsPanel : gameObject;
+
+        // Find sliders
+        var sliders = searchRoot.GetComponentsInChildren<Slider>(true);
+        foreach (var slider in sliders)
+        {
+            string name = slider.gameObject.name;
+            if (masterVolumeSlider == null && (name.Contains("Master") || name.Contains("Volume")))
+                masterVolumeSlider = slider;
+            else if (narratorVolumeSlider == null && (name.Contains("Narrator") || name.Contains("Dialogue")))
+                narratorVolumeSlider = slider;
+        }
+
+        // Find toggles
+        var toggles = searchRoot.GetComponentsInChildren<Toggle>(true);
+        foreach (var toggle in toggles)
+        {
+            string name = toggle.gameObject.name;
+            if (subtitlesToggle == null && name.Contains("Subtitle"))
+                subtitlesToggle = toggle;
+            else if (racialContentToggle == null && (name.Contains("Racial") || name.Contains("Content")))
+                racialContentToggle = toggle;
+        }
     }
 
     private void Update()

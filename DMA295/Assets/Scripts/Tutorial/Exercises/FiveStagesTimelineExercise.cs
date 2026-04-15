@@ -70,7 +70,31 @@ public class FiveStagesTimelineExercise : TutorialExercise
     // Public accessors
     public int CurrentStageIndex => currentStageIndex;
     public int VisitedStageCount => visitedStages.Count;
-    public bool AllStagesVisited => visitedStages.Count >= stages.Count;
+
+    /// <summary>
+    /// Returns true if all stages have been visited.
+    /// Note: Returns false if stages haven't been initialized yet.
+    /// </summary>
+    public bool AllStagesVisited
+    {
+        get
+        {
+            EnsureDefaultStages();
+            // Only return true if we have stages AND all are visited
+            return stages.Count > 0 && visitedStages.Count >= stages.Count;
+        }
+    }
+
+    /// <summary>
+    /// Ensures default stages are initialized. Safe to call multiple times.
+    /// </summary>
+    private void EnsureDefaultStages()
+    {
+        if (stages.Count == 0)
+        {
+            InitializeDefaultStages();
+        }
+    }
 
     protected override void OnExerciseStart()
     {

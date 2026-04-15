@@ -56,6 +56,9 @@ public class DebriefManager : MonoBehaviour
 
     private void Start()
     {
+        // Auto-find UI components if not assigned
+        FindUIComponentsIfNeeded();
+
         // Setup navigation
         if (overviewButton != null) overviewButton.onClick.AddListener(ShowOverview);
         if (categoryButton != null) categoryButton.onClick.AddListener(ShowCategories);
@@ -66,6 +69,84 @@ public class DebriefManager : MonoBehaviour
 
         // Compute scores
         ComputeAndDisplayScores();
+    }
+
+    private void FindUIComponentsIfNeeded()
+    {
+        // Find panels
+        if (overviewPanel == null)
+            overviewPanel = FindChildByName("OverviewPanel");
+        if (categoryPanel == null)
+            categoryPanel = FindChildByName("CategoryPanel") ?? FindChildByName("CategoriesPanel");
+        if (timelinePanel == null)
+            timelinePanel = FindChildByName("TimelinePanel");
+        if (comparisonPanel == null)
+            comparisonPanel = FindChildByName("ComparisonPanel");
+
+        // Find overview text components
+        var allText = GetComponentsInChildren<TextMeshProUGUI>(true);
+        foreach (var txt in allText)
+        {
+            string name = txt.gameObject.name;
+            if (totalScoreText == null && (name.Contains("TotalScore") || name.Contains("Score") && name.Contains("Total")))
+                totalScoreText = txt;
+            else if (tierText == null && name.Contains("Tier") && !name.Contains("Category"))
+                tierText = txt;
+            else if (primaryStrategyText == null && name.Contains("Primary") && name.Contains("Strategy"))
+                primaryStrategyText = txt;
+            else if (supplementaryStrategiesText == null && name.Contains("Supplementary"))
+                supplementaryStrategiesText = txt;
+        }
+
+        // Find containers
+        var allTransforms = GetComponentsInChildren<Transform>(true);
+        foreach (var t in allTransforms)
+        {
+            string name = t.gameObject.name;
+            if (categoryContainer == null && name.Contains("Category") && name.Contains("Container"))
+                categoryContainer = t;
+            else if (timelineContainer == null && name.Contains("Timeline") && name.Contains("Container"))
+                timelineContainer = t;
+        }
+
+        // Find buttons
+        var allButtons = GetComponentsInChildren<Button>(true);
+        foreach (var btn in allButtons)
+        {
+            string name = btn.gameObject.name;
+            if (overviewButton == null && name.Contains("Overview"))
+                overviewButton = btn;
+            else if (categoryButton == null && (name.Contains("Category") || name.Contains("Categories")))
+                categoryButton = btn;
+            else if (timelineButton == null && name.Contains("Timeline"))
+                timelineButton = btn;
+            else if (comparisonButton == null && name.Contains("Comparison"))
+                comparisonButton = btn;
+            else if (returnToMenuButton == null && (name.Contains("Menu") || name.Contains("Return") || name.Contains("Back")))
+                returnToMenuButton = btn;
+            else if (replayButton == null && (name.Contains("Replay") || name.Contains("Restart")))
+                replayButton = btn;
+        }
+
+        // Log warning if critical elements are missing
+        if (overviewPanel == null || returnToMenuButton == null)
+        {
+            Debug.LogWarning("[DebriefManager] UI elements not found! Run 'Tools > StandGuard > Generate Debrief UI' in the Editor to create them.");
+        }
+
+        Debug.Log($"[DebriefManager] Auto-find complete - Overview: {overviewPanel != null}, Categories: {categoryPanel != null}, " +
+                  $"Timeline: {timelinePanel != null}, ReturnButton: {returnToMenuButton != null}");
+    }
+
+    private GameObject FindChildByName(string name)
+    {
+        var transforms = GetComponentsInChildren<Transform>(true);
+        foreach (var t in transforms)
+        {
+            if (t.gameObject.name == name)
+                return t.gameObject;
+        }
+        return GameObject.Find(name);
     }
 
     private void ComputeAndDisplayScores()
