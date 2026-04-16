@@ -23,7 +23,7 @@ public class CooperIndicator : MonoBehaviour
     }
 
     [Header("Colors")]
-    [SerializeField] private Color whiteColor = new Color(0.8f, 0.8f, 0.8f, 0.5f);
+    [SerializeField] private Color whiteColor = new Color(0.9f, 0.9f, 0.9f, 1f);
     [SerializeField] private Color yellowColor = new Color(1f, 0.9f, 0.2f, 0.8f);
     [SerializeField] private Color orangeColor = new Color(1f, 0.5f, 0.1f, 0.9f);
     [SerializeField] private Color redColor = new Color(1f, 0.1f, 0.1f, 1f);
@@ -138,10 +138,11 @@ public class CooperIndicator : MonoBehaviour
         scaler.dynamicPixelsPerUnit = 100f;
 
         // Position canvas in front of camera, offset to lower left
+        // Must be beyond camera near clip plane (0.01m for Quest)
         RectTransform canvasRect = overlayCanvas.GetComponent<RectTransform>();
         canvasRect.sizeDelta = new Vector2(200, 200);
-        canvasRect.localScale = Vector3.one * 0.0005f; // Slightly larger scale
-        canvasRect.localPosition = new Vector3(-0.08f, -0.06f, 0.3f); // Closer and more visible
+        canvasRect.localScale = Vector3.one * 0.002f; // Larger scale for visibility
+        canvasRect.localPosition = new Vector3(-0.25f, -0.20f, 0.8f); // Lower left, 0.8m in front
         canvasRect.localRotation = Quaternion.identity;
 
         Debug.Log($"[CooperIndicator] Canvas created at local position {canvasRect.localPosition}, parented to {cameraTransform.name}");
@@ -182,6 +183,19 @@ public class CooperIndicator : MonoBehaviour
         }
         circleTexture.Apply();
 
+        // Create background panel for visibility
+        GameObject bgObj = new GameObject("Background");
+        bgObj.transform.SetParent(parent);
+        var bgImage = bgObj.AddComponent<UnityEngine.UI.Image>();
+        bgImage.color = new Color(0.1f, 0.1f, 0.1f, 0.8f);
+        bgImage.raycastTarget = false;
+
+        RectTransform bgRect = bgObj.GetComponent<RectTransform>();
+        bgRect.anchorMin = Vector2.zero;
+        bgRect.anchorMax = Vector2.one;
+        bgRect.offsetMin = Vector2.zero;
+        bgRect.offsetMax = Vector2.zero;
+
         // Create circle indicator image
         GameObject circleObj = new GameObject("CooperCircle");
         circleObj.transform.SetParent(parent);
@@ -191,12 +205,12 @@ public class CooperIndicator : MonoBehaviour
         circleIndicator.color = whiteColor;
         circleIndicator.raycastTarget = false;
 
-        // Center the circle in the small canvas
-        float circleSize = 120f;
+        // Center the circle in the canvas
+        float circleSize = 100f;
 
         RectTransform rect = circleIndicator.rectTransform;
-        rect.anchorMin = new Vector2(0.5f, 0.6f);
-        rect.anchorMax = new Vector2(0.5f, 0.6f);
+        rect.anchorMin = new Vector2(0.5f, 0.55f);
+        rect.anchorMax = new Vector2(0.5f, 0.55f);
         rect.pivot = new Vector2(0.5f, 0.5f);
         rect.sizeDelta = new Vector2(circleSize, circleSize);
         rect.anchoredPosition = Vector2.zero;

@@ -522,7 +522,13 @@ public class InstructionalPauseManager : MonoBehaviour
 
     private IEnumerator FadeIn()
     {
-        if (canvasGroup == null) yield break;
+        if (canvasGroup == null)
+        {
+            Debug.LogError("[InstructionalPause] FadeIn: canvasGroup is null!");
+            yield break;
+        }
+
+        Debug.Log($"[InstructionalPause] FadeIn starting, duration={fadeInDuration}s");
 
         float elapsed = 0f;
         while (elapsed < fadeInDuration)
@@ -532,6 +538,8 @@ public class InstructionalPauseManager : MonoBehaviour
             yield return null;
         }
         canvasGroup.alpha = 1f;
+
+        Debug.Log($"[InstructionalPause] FadeIn complete, alpha={canvasGroup.alpha}");
     }
 
     private IEnumerator FadeOut()
