@@ -408,7 +408,7 @@ public class InstructionalPauseManager : MonoBehaviour
         bgObj.transform.SetParent(canvasObj.transform);
 
         backgroundPanel = bgObj.AddComponent<Image>();
-        backgroundPanel.color = new Color(0.05f, 0.05f, 0.1f, 0.95f);
+        backgroundPanel.color = Color.red; // Bright red for visibility testing
 
         var bgRect = bgObj.GetComponent<RectTransform>();
         bgRect.anchorMin = Vector2.zero;
@@ -513,7 +513,7 @@ public class InstructionalPauseManager : MonoBehaviour
 
         pauseCanvas.gameObject.SetActive(true);
         // Canvas is child of camera, no need to reposition - it headtracks automatically
-        Debug.Log("[InstructionalPause] Canvas shown (headtracking enabled)");
+        Debug.Log($"[InstructionalPause] Canvas shown - world pos: {pauseCanvas.transform.position}, local pos: {pauseCanvas.transform.localPosition}, scale: {pauseCanvas.transform.localScale}, active: {pauseCanvas.gameObject.activeInHierarchy}");
 
         if (titleText != null)
             titleText.text = pause.Title;

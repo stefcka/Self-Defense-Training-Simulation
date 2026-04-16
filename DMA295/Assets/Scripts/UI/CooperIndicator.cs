@@ -145,7 +145,7 @@ public class CooperIndicator : MonoBehaviour
         canvasRect.localPosition = new Vector3(-0.25f, -0.20f, 0.8f); // Lower left, 0.8m in front
         canvasRect.localRotation = Quaternion.identity;
 
-        Debug.Log($"[CooperIndicator] Canvas created at local position {canvasRect.localPosition}, parented to {cameraTransform.name}");
+        Debug.Log($"[CooperIndicator] Canvas created - local pos: {canvasRect.localPosition}, world pos: {canvasRect.position}, scale: {canvasRect.localScale}, parented to: {cameraTransform.name}");
 
         // Create circle indicator
         CreateCircleIndicator(canvasObj.transform);
@@ -187,7 +187,7 @@ public class CooperIndicator : MonoBehaviour
         GameObject bgObj = new GameObject("Background");
         bgObj.transform.SetParent(parent);
         var bgImage = bgObj.AddComponent<UnityEngine.UI.Image>();
-        bgImage.color = new Color(0.1f, 0.1f, 0.1f, 0.8f);
+        bgImage.color = Color.blue; // Bright blue for visibility testing
         bgImage.raycastTarget = false;
 
         RectTransform bgRect = bgObj.GetComponent<RectTransform>();
