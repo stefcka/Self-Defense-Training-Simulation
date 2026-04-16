@@ -60,12 +60,13 @@ public class CooperIndicator : MonoBehaviour
             return;
         }
         _instance = this;
-
-        CreateIndicatorCanvas();
     }
 
     private void Start()
     {
+        // Create canvas in Start so VR camera is ready
+        CreateIndicatorCanvas();
+
         // Subscribe to Cooper state changes
         if (CooperStateTracker.Instance != null)
         {
@@ -93,38 +94,57 @@ public class CooperIndicator : MonoBehaviour
 
     private void CreateIndicatorCanvas()
     {
-        // Find VR camera
+        // Find VR camera - try multiple methods
         var cameraRig = FindAnyObjectByType<OVRCameraRig>();
         if (cameraRig != null)
         {
             cameraTransform = cameraRig.centerEyeAnchor;
+            Debug.Log($"[CooperIndicator] Found OVRCameraRig, using centerEyeAnchor: {cameraTransform?.name}");
         }
-        else
+
+        if (cameraTransform == null)
+        {
+            var centerEye = GameObject.Find("CenterEyeAnchor");
+            if (centerEye != null)
+            {
+                cameraTransform = centerEye.transform;
+                Debug.Log("[CooperIndicator] Found CenterEyeAnchor by name");
+            }
+        }
+
+        if (cameraTransform == null)
         {
             cameraTransform = Camera.main?.transform;
+            Debug.Log($"[CooperIndicator] Using Camera.main: {cameraTransform?.name}");
+        }
+
+        if (cameraTransform == null)
+        {
+            Debug.LogWarning("[CooperIndicator] No camera found! Canvas will not be visible.");
+            return;
         }
 
         // Create canvas as child of camera so it moves with head
         GameObject canvasObj = new GameObject("CooperIndicatorCanvas");
-        if (cameraTransform != null)
-        {
-            canvasObj.transform.SetParent(cameraTransform);
-        }
-        else
-        {
-            canvasObj.transform.SetParent(transform);
-        }
+        canvasObj.transform.SetParent(cameraTransform);
+        canvasObj.layer = LayerMask.NameToLayer("UI");
 
         overlayCanvas = canvasObj.AddComponent<Canvas>();
         overlayCanvas.renderMode = RenderMode.WorldSpace;
         overlayCanvas.sortingOrder = 1000;
 
+        // Add CanvasScaler for proper VR rendering
+        var scaler = canvasObj.AddComponent<CanvasScaler>();
+        scaler.dynamicPixelsPerUnit = 100f;
+
         // Position canvas in front of camera, offset to lower left
         RectTransform canvasRect = overlayCanvas.GetComponent<RectTransform>();
         canvasRect.sizeDelta = new Vector2(200, 200);
-        canvasRect.localScale = Vector3.one * 0.001f;
-        canvasRect.localPosition = new Vector3(-0.15f, -0.12f, 0.5f); // Lower left, 0.5m in front
+        canvasRect.localScale = Vector3.one * 0.0005f; // Slightly larger scale
+        canvasRect.localPosition = new Vector3(-0.08f, -0.06f, 0.3f); // Closer and more visible
         canvasRect.localRotation = Quaternion.identity;
+
+        Debug.Log($"[CooperIndicator] Canvas created at local position {canvasRect.localPosition}, parented to {cameraTransform.name}");
 
         // Create circle indicator
         CreateCircleIndicator(canvasObj.transform);

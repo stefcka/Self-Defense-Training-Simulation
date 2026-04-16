@@ -354,6 +354,7 @@ public class InstructionalPauseManager : MonoBehaviour
         // Create canvas
         GameObject canvasObj = new GameObject("InstructionalPauseCanvas");
         canvasObj.transform.SetParent(transform);
+        canvasObj.layer = LayerMask.NameToLayer("UI");
 
         pauseCanvas = canvasObj.AddComponent<Canvas>();
         pauseCanvas.renderMode = RenderMode.WorldSpace;
@@ -370,7 +371,9 @@ public class InstructionalPauseManager : MonoBehaviour
         // Set canvas size for VR (will be positioned by ShowPauseUI)
         var canvasRect = canvasObj.GetComponent<RectTransform>();
         canvasRect.sizeDelta = new Vector2(800, 500);
-        canvasRect.localScale = Vector3.one * 0.001f;
+        canvasRect.localScale = Vector3.one * 0.0008f; // Slightly larger for readability
+
+        Debug.Log("[InstructionalPause] Canvas created with size 800x500, scale 0.0008");
 
         // Background panel - fill the canvas
         GameObject bgObj = new GameObject("Background");
@@ -474,24 +477,37 @@ public class InstructionalPauseManager : MonoBehaviour
 
     private void ShowPauseUI(InstructionalPause pause)
     {
-        if (pauseCanvas != null)
+        if (pauseCanvas == null)
         {
-            pauseCanvas.gameObject.SetActive(true);
+            Debug.LogError("[InstructionalPause] pauseCanvas is null!");
+            return;
+        }
 
-            // Position in front of player
-            Transform playerHead = GetPlayerHeadTransform();
-            if (playerHead != null)
-            {
-                Vector3 forward = playerHead.forward;
-                forward.y = 0;
-                forward.Normalize();
+        pauseCanvas.gameObject.SetActive(true);
 
-                Vector3 pos = playerHead.position + forward * 1.2f;
-                pos.y = playerHead.position.y;
+        // Position in front of player
+        Transform playerHead = GetPlayerHeadTransform();
+        if (playerHead != null)
+        {
+            Vector3 forward = playerHead.forward;
+            forward.y = 0;
+            if (forward.magnitude < 0.1f) forward = Vector3.forward;
+            forward.Normalize();
 
-                pauseCanvas.transform.position = pos;
-                pauseCanvas.transform.rotation = Quaternion.LookRotation(forward);
-            }
+            Vector3 pos = playerHead.position + forward * 1.0f; // 1m in front
+            pos.y = playerHead.position.y - 0.1f; // Slightly below eye level
+
+            pauseCanvas.transform.position = pos;
+            pauseCanvas.transform.rotation = Quaternion.LookRotation(forward);
+
+            Debug.Log($"[InstructionalPause] Canvas positioned at {pos}, facing {forward}, head at {playerHead.position}");
+        }
+        else
+        {
+            Debug.LogWarning("[InstructionalPause] Could not find player head transform!");
+            // Fallback position
+            pauseCanvas.transform.position = new Vector3(0, 1.5f, 1.5f);
+            pauseCanvas.transform.rotation = Quaternion.identity;
         }
 
         if (titleText != null)
