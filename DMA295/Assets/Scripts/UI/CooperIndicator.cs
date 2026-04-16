@@ -44,6 +44,7 @@ public class CooperIndicator : MonoBehaviour
 
     // Canvas components
     private Canvas overlayCanvas;
+    private Transform cameraTransform;
     private float targetIntensity = 0f;
 
     // Circle indicator
@@ -92,18 +93,38 @@ public class CooperIndicator : MonoBehaviour
 
     private void CreateIndicatorCanvas()
     {
-        // Create canvas
+        // Find VR camera
+        var cameraRig = FindAnyObjectByType<OVRCameraRig>();
+        if (cameraRig != null)
+        {
+            cameraTransform = cameraRig.centerEyeAnchor;
+        }
+        else
+        {
+            cameraTransform = Camera.main?.transform;
+        }
+
+        // Create canvas as child of camera so it moves with head
         GameObject canvasObj = new GameObject("CooperIndicatorCanvas");
-        canvasObj.transform.SetParent(transform);
+        if (cameraTransform != null)
+        {
+            canvasObj.transform.SetParent(cameraTransform);
+        }
+        else
+        {
+            canvasObj.transform.SetParent(transform);
+        }
 
         overlayCanvas = canvasObj.AddComponent<Canvas>();
-        overlayCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        overlayCanvas.renderMode = RenderMode.WorldSpace;
         overlayCanvas.sortingOrder = 1000;
 
-        var scaler = canvasObj.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = 0.5f;
+        // Position canvas in front of camera, offset to lower left
+        RectTransform canvasRect = overlayCanvas.GetComponent<RectTransform>();
+        canvasRect.sizeDelta = new Vector2(200, 200);
+        canvasRect.localScale = Vector3.one * 0.001f;
+        canvasRect.localPosition = new Vector3(-0.15f, -0.12f, 0.5f); // Lower left, 0.5m in front
+        canvasRect.localRotation = Quaternion.identity;
 
         // Create circle indicator
         CreateCircleIndicator(canvasObj.transform);
@@ -150,18 +171,15 @@ public class CooperIndicator : MonoBehaviour
         circleIndicator.color = whiteColor;
         circleIndicator.raycastTarget = false;
 
-        // Position in lower left corner at 5% of screen size
-        float canvasWidth = 1920f;
-        float canvasHeight = 1080f;
-        float circleSize = Mathf.Min(canvasWidth, canvasHeight) * 0.05f;
-        float margin = circleSize * 0.3f;
+        // Center the circle in the small canvas
+        float circleSize = 120f;
 
         RectTransform rect = circleIndicator.rectTransform;
-        rect.anchorMin = new Vector2(0, 0);
-        rect.anchorMax = new Vector2(0, 0);
-        rect.pivot = new Vector2(0.5f, 0);
+        rect.anchorMin = new Vector2(0.5f, 0.6f);
+        rect.anchorMax = new Vector2(0.5f, 0.6f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
         rect.sizeDelta = new Vector2(circleSize, circleSize);
-        rect.anchoredPosition = new Vector2(margin + circleSize / 2f, margin + circleSize * 0.3f);
+        rect.anchoredPosition = Vector2.zero;
 
         // Create caption text below the circle
         GameObject textObj = new GameObject("CooperCaption");
@@ -169,17 +187,17 @@ public class CooperIndicator : MonoBehaviour
 
         captionText = textObj.AddComponent<TextMeshProUGUI>();
         captionText.text = "Cooper Code";
-        captionText.fontSize = circleSize * 0.25f;
+        captionText.fontSize = 24;
         captionText.color = Color.white;
         captionText.alignment = TextAlignmentOptions.Center;
         captionText.raycastTarget = false;
 
         RectTransform textRect = captionText.rectTransform;
-        textRect.anchorMin = new Vector2(0, 0);
-        textRect.anchorMax = new Vector2(0, 0);
-        textRect.pivot = new Vector2(0.5f, 1);
-        textRect.sizeDelta = new Vector2(circleSize * 2f, circleSize * 0.3f);
-        textRect.anchoredPosition = new Vector2(margin + circleSize / 2f, margin);
+        textRect.anchorMin = new Vector2(0.5f, 0.2f);
+        textRect.anchorMax = new Vector2(0.5f, 0.2f);
+        textRect.pivot = new Vector2(0.5f, 0.5f);
+        textRect.sizeDelta = new Vector2(180f, 30f);
+        textRect.anchoredPosition = Vector2.zero;
 
         Debug.Log("[CooperIndicator] Created indicator in lower left corner");
     }

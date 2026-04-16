@@ -356,20 +356,23 @@ public class InstructionalPauseManager : MonoBehaviour
         canvasObj.transform.SetParent(transform);
 
         pauseCanvas = canvasObj.AddComponent<Canvas>();
-        pauseCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        pauseCanvas.sortingOrder = 100; // On top of most UI
+        pauseCanvas.renderMode = RenderMode.WorldSpace;
+        pauseCanvas.sortingOrder = 100;
 
         var scaler = canvasObj.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.dynamicPixelsPerUnit = 100f;
 
         canvasObj.AddComponent<GraphicRaycaster>();
 
         canvasGroup = canvasObj.AddComponent<CanvasGroup>();
         canvasGroup.alpha = 0f;
 
-        // Background panel - centered on screen, 60% width, 50% height
+        // Set canvas size for VR (will be positioned by ShowPauseUI)
+        var canvasRect = canvasObj.GetComponent<RectTransform>();
+        canvasRect.sizeDelta = new Vector2(800, 500);
+        canvasRect.localScale = Vector3.one * 0.001f;
+
+        // Background panel - fill the canvas
         GameObject bgObj = new GameObject("Background");
         bgObj.transform.SetParent(canvasObj.transform);
 
@@ -377,8 +380,8 @@ public class InstructionalPauseManager : MonoBehaviour
         backgroundPanel.color = new Color(0.05f, 0.05f, 0.1f, 0.95f);
 
         var bgRect = bgObj.GetComponent<RectTransform>();
-        bgRect.anchorMin = new Vector2(0.2f, 0.25f);
-        bgRect.anchorMax = new Vector2(0.8f, 0.75f);
+        bgRect.anchorMin = Vector2.zero;
+        bgRect.anchorMax = Vector2.one;
         bgRect.offsetMin = Vector2.zero;
         bgRect.offsetMax = Vector2.zero;
 
@@ -474,7 +477,21 @@ public class InstructionalPauseManager : MonoBehaviour
         if (pauseCanvas != null)
         {
             pauseCanvas.gameObject.SetActive(true);
-            // Screen space overlay - no positioning needed
+
+            // Position in front of player
+            Transform playerHead = GetPlayerHeadTransform();
+            if (playerHead != null)
+            {
+                Vector3 forward = playerHead.forward;
+                forward.y = 0;
+                forward.Normalize();
+
+                Vector3 pos = playerHead.position + forward * 1.2f;
+                pos.y = playerHead.position.y;
+
+                pauseCanvas.transform.position = pos;
+                pauseCanvas.transform.rotation = Quaternion.LookRotation(forward);
+            }
         }
 
         if (titleText != null)
