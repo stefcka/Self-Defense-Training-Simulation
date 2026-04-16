@@ -44,7 +44,7 @@ public class CooperIndicator : MonoBehaviour
 
     [Header("Position Settings")]
     [SerializeField] private float distanceFromCamera = 0.6f;
-    [SerializeField] private Vector2 offsetFromCenter = new Vector2(-0.25f, -0.15f); // Lower left
+    [SerializeField] private Vector2 offsetFromCenter = new Vector2(-0.25f, 0.15f); // Upper left
 
     // Canvas components
     private Canvas overlayCanvas;
@@ -108,7 +108,7 @@ public class CooperIndicator : MonoBehaviour
 
         // Create canvas as child of THIS object (not the camera) - positioning happens in Update
         GameObject canvasObj = new GameObject("CooperIndicatorCanvas");
-        canvasObj.transform.SetParent(transform);
+        canvasObj.transform.SetParent(transform, false);
         canvasObj.layer = LayerMask.NameToLayer("UI");
 
         overlayCanvas = canvasObj.AddComponent<Canvas>();
@@ -122,9 +122,9 @@ public class CooperIndicator : MonoBehaviour
         // Add graphic raycaster for interaction support
         canvasObj.AddComponent<GraphicRaycaster>();
 
-        // Set canvas size - will be positioned in Update
+        // Set canvas size - will be positioned in Update (half size for less intrusion)
         RectTransform canvasRect = overlayCanvas.GetComponent<RectTransform>();
-        canvasRect.sizeDelta = new Vector2(200, 200);
+        canvasRect.sizeDelta = new Vector2(100, 100);  // Half size
         canvasRect.localScale = Vector3.one * 0.001f; // Scale down to meters
 
         Debug.Log($"[CooperIndicator] Canvas created - will be positioned relative to camera: {cameraTransform.name}");
@@ -235,7 +235,7 @@ public class CooperIndicator : MonoBehaviour
 
         // Create semi-transparent dark background for contrast
         GameObject bgObj = new GameObject("Background");
-        bgObj.transform.SetParent(parent);
+        bgObj.transform.SetParent(parent, false);
         var bgImage = bgObj.AddComponent<Image>();
         bgImage.color = new Color(0.1f, 0.1f, 0.1f, 0.7f);
         bgImage.raycastTarget = false;
@@ -248,15 +248,15 @@ public class CooperIndicator : MonoBehaviour
 
         // Create circle indicator image
         GameObject circleObj = new GameObject("CooperCircle");
-        circleObj.transform.SetParent(parent);
+        circleObj.transform.SetParent(parent, false);
 
         circleIndicator = circleObj.AddComponent<RawImage>();
         circleIndicator.texture = circleTexture;
         circleIndicator.color = whiteColor;
         circleIndicator.raycastTarget = false;
 
-        // Center the circle in the canvas
-        float circleSize = 120f;
+        // Center the circle in the canvas (scaled for half-size canvas)
+        float circleSize = 60f;
 
         RectTransform rect = circleIndicator.rectTransform;
         rect.anchorMin = new Vector2(0.5f, 0.55f);
@@ -267,11 +267,11 @@ public class CooperIndicator : MonoBehaviour
 
         // Create caption text below the circle
         GameObject textObj = new GameObject("CooperCaption");
-        textObj.transform.SetParent(parent);
+        textObj.transform.SetParent(parent, false);
 
         captionText = textObj.AddComponent<TextMeshProUGUI>();
         captionText.text = "Cooper Code";
-        captionText.fontSize = 28;
+        captionText.fontSize = 14;  // Scaled for half-size canvas
         captionText.color = Color.white;
         captionText.alignment = TextAlignmentOptions.Center;
         captionText.raycastTarget = false;
@@ -280,7 +280,7 @@ public class CooperIndicator : MonoBehaviour
         textRect.anchorMin = new Vector2(0.5f, 0.15f);
         textRect.anchorMax = new Vector2(0.5f, 0.15f);
         textRect.pivot = new Vector2(0.5f, 0.5f);
-        textRect.sizeDelta = new Vector2(180f, 40f);
+        textRect.sizeDelta = new Vector2(90f, 20f);  // Scaled for half-size canvas
         textRect.anchoredPosition = Vector2.zero;
 
         Debug.Log("[CooperIndicator] Created indicator with circle and caption");

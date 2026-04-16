@@ -158,7 +158,7 @@ public class VRDebugConsole : MonoBehaviour
     {
         // Create canvas
         GameObject canvasGO = new GameObject("DebugConsoleCanvas");
-        canvasGO.transform.SetParent(transform);
+        canvasGO.transform.SetParent(transform, false);
         canvas = canvasGO.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.WorldSpace;
 

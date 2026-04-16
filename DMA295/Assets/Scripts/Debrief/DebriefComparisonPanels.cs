@@ -71,7 +71,7 @@ public class DebriefComparisonPanels : MonoBehaviour
     private RectTransform CreatePanel(string name, float xOffset, string title)
     {
         GameObject panelObj = new GameObject(name);
-        panelObj.transform.SetParent(transform);
+        panelObj.transform.SetParent(transform, false);
 
         var rect = panelObj.AddComponent<RectTransform>();
         rect.sizeDelta = new Vector2(panelWidth, panelHeight);
@@ -83,7 +83,7 @@ public class DebriefComparisonPanels : MonoBehaviour
 
         // Title
         GameObject titleObj = new GameObject("Title");
-        titleObj.transform.SetParent(panelObj.transform);
+        titleObj.transform.SetParent(panelObj.transform, false);
 
         var titleText = titleObj.AddComponent<TextMeshProUGUI>();
         titleText.text = title;
@@ -98,7 +98,7 @@ public class DebriefComparisonPanels : MonoBehaviour
 
         // Content container
         GameObject contentObj = new GameObject("Content");
-        contentObj.transform.SetParent(panelObj.transform);
+        contentObj.transform.SetParent(panelObj.transform, false);
 
         var contentRect = contentObj.AddComponent<RectTransform>();
         contentRect.sizeDelta = new Vector2(panelWidth - 20, panelHeight - 100);
@@ -171,7 +171,7 @@ public class DebriefComparisonPanels : MonoBehaviour
         else
         {
             rowObj = new GameObject(name + "Row");
-            rowObj.transform.SetParent(content);
+            rowObj.transform.SetParent(content, false);
 
             var rect = rowObj.AddComponent<RectTransform>();
             rect.sizeDelta = new Vector2(panelWidth - 40, 60);
@@ -188,7 +188,7 @@ public class DebriefComparisonPanels : MonoBehaviour
 
             // Category name
             GameObject nameObj = new GameObject("Name");
-            nameObj.transform.SetParent(rowObj.transform);
+            nameObj.transform.SetParent(rowObj.transform, false);
 
             var nameText = nameObj.AddComponent<TextMeshProUGUI>();
             nameText.text = name;
@@ -203,7 +203,7 @@ public class DebriefComparisonPanels : MonoBehaviour
 
             // Score/Grade
             GameObject gradeObj = new GameObject("Grade");
-            gradeObj.transform.SetParent(rowObj.transform);
+            gradeObj.transform.SetParent(rowObj.transform, false);
 
             var gradeText = gradeObj.AddComponent<TextMeshProUGUI>();
 
@@ -270,7 +270,7 @@ public class DebriefComparisonPanels : MonoBehaviour
         if (content == null) return;
 
         GameObject dpObj = new GameObject("DecisionPoint");
-        dpObj.transform.SetParent(content);
+        dpObj.transform.SetParent(content, false);
 
         var rect = dpObj.AddComponent<RectTransform>();
         rect.sizeDelta = new Vector2(panelWidth - 40, 80);
@@ -280,7 +280,7 @@ public class DebriefComparisonPanels : MonoBehaviour
 
         // Time label
         GameObject timeObj = new GameObject("Time");
-        timeObj.transform.SetParent(dpObj.transform);
+        timeObj.transform.SetParent(dpObj.transform, false);
 
         var timeText = timeObj.AddComponent<TextMeshProUGUI>();
         int minutes = Mathf.FloorToInt(e.Timestamp / 60f);
@@ -295,7 +295,7 @@ public class DebriefComparisonPanels : MonoBehaviour
 
         // Description
         GameObject descObj = new GameObject("Description");
-        descObj.transform.SetParent(dpObj.transform);
+        descObj.transform.SetParent(dpObj.transform, false);
 
         var descText = descObj.AddComponent<TextMeshProUGUI>();
         descText.text = GenerateAlternativeText(e);

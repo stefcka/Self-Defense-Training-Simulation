@@ -75,7 +75,7 @@ public class DeSelectionAnalysisPanel : MonoBehaviour
         if (panelContainer != null) return;
 
         GameObject containerObj = new GameObject("DeSelectionPanel");
-        containerObj.transform.SetParent(transform);
+        containerObj.transform.SetParent(transform, false);
 
         panelContainer = containerObj.AddComponent<RectTransform>();
         panelContainer.sizeDelta = new Vector2(panelWidth, panelHeight);
@@ -86,7 +86,7 @@ public class DeSelectionAnalysisPanel : MonoBehaviour
 
         // Title
         GameObject titleObj = new GameObject("Title");
-        titleObj.transform.SetParent(containerObj.transform);
+        titleObj.transform.SetParent(containerObj.transform, false);
 
         titleText = titleObj.AddComponent<TextMeshProUGUI>();
         titleText.text = "Target Selection Analysis";
@@ -101,7 +101,7 @@ public class DeSelectionAnalysisPanel : MonoBehaviour
 
         // Intro text
         GameObject introObj = new GameObject("Intro");
-        introObj.transform.SetParent(containerObj.transform);
+        introObj.transform.SetParent(containerObj.transform, false);
 
         introText = introObj.AddComponent<TextMeshProUGUI>();
         introText.text = GetIntroText();
@@ -116,7 +116,7 @@ public class DeSelectionAnalysisPanel : MonoBehaviour
 
         // Signals container
         GameObject signalsObj = new GameObject("Signals");
-        signalsObj.transform.SetParent(containerObj.transform);
+        signalsObj.transform.SetParent(containerObj.transform, false);
 
         signalsContainer = signalsObj.AddComponent<RectTransform>();
         signalsContainer.sizeDelta = new Vector2(panelWidth - 40, 350);
@@ -130,7 +130,7 @@ public class DeSelectionAnalysisPanel : MonoBehaviour
 
         // Concepts text
         GameObject conceptsObj = new GameObject("Concepts");
-        conceptsObj.transform.SetParent(containerObj.transform);
+        conceptsObj.transform.SetParent(containerObj.transform, false);
 
         conceptsText = conceptsObj.AddComponent<TextMeshProUGUI>();
         conceptsText.text = "";
@@ -384,7 +384,7 @@ public class DeSelectionAnalysisPanel : MonoBehaviour
     private void CreateSignalElement(VulnerabilitySignal signal)
     {
         GameObject signalObj = new GameObject("Signal");
-        signalObj.transform.SetParent(signalsContainer);
+        signalObj.transform.SetParent(signalsContainer, false);
 
         var rect = signalObj.AddComponent<RectTransform>();
         rect.sizeDelta = new Vector2(panelWidth - 60, 70);
@@ -399,7 +399,7 @@ public class DeSelectionAnalysisPanel : MonoBehaviour
 
         // Icon/indicator
         GameObject iconObj = new GameObject("Icon");
-        iconObj.transform.SetParent(signalObj.transform);
+        iconObj.transform.SetParent(signalObj.transform, false);
 
         var iconText = iconObj.AddComponent<TextMeshProUGUI>();
         iconText.text = signal.Type switch
@@ -424,7 +424,7 @@ public class DeSelectionAnalysisPanel : MonoBehaviour
 
         // Description
         GameObject descObj = new GameObject("Description");
-        descObj.transform.SetParent(signalObj.transform);
+        descObj.transform.SetParent(signalObj.transform, false);
 
         var descText = descObj.AddComponent<TextMeshProUGUI>();
         descText.text = signal.Description;
@@ -438,7 +438,7 @@ public class DeSelectionAnalysisPanel : MonoBehaviour
 
         // Recommendation
         GameObject recObj = new GameObject("Recommendation");
-        recObj.transform.SetParent(signalObj.transform);
+        recObj.transform.SetParent(signalObj.transform, false);
 
         var recText = recObj.AddComponent<TextMeshProUGUI>();
         recText.text = signal.RecommendedAction;

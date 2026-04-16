@@ -89,7 +89,7 @@ public class DebriefUIGenerator : EditorWindow
     {
         // Create canvas
         GameObject canvasObj = new GameObject("DebriefCanvas");
-        canvasObj.transform.SetParent(parent);
+        canvasObj.transform.SetParent(parent, false);
         Undo.RegisterCreatedObjectUndo(canvasObj, "Create Debrief Canvas");
 
         Canvas canvas = canvasObj.AddComponent<Canvas>();
@@ -107,7 +107,7 @@ public class DebriefUIGenerator : EditorWindow
 
         // Main Background
         GameObject bgObj = new GameObject("Background");
-        bgObj.transform.SetParent(canvasObj.transform);
+        bgObj.transform.SetParent(canvasObj.transform, false);
         Image bgImage = bgObj.AddComponent<Image>();
         bgImage.color = new Color(0.05f, 0.08f, 0.12f, 0.98f);
         RectTransform bgRect = bgObj.GetComponent<RectTransform>();
@@ -122,7 +122,7 @@ public class DebriefUIGenerator : EditorWindow
 
         // Navigation Bar
         GameObject navBar = new GameObject("NavigationBar");
-        navBar.transform.SetParent(canvasObj.transform);
+        navBar.transform.SetParent(canvasObj.transform, false);
         RectTransform navRect = navBar.AddComponent<RectTransform>();
         navRect.anchorMin = new Vector2(0.02f, 0.8f);
         navRect.anchorMax = new Vector2(0.98f, 0.88f);
@@ -137,7 +137,7 @@ public class DebriefUIGenerator : EditorWindow
 
         // Content Area Background
         GameObject contentBg = new GameObject("ContentBackground");
-        contentBg.transform.SetParent(canvasObj.transform);
+        contentBg.transform.SetParent(canvasObj.transform, false);
         Image contentBgImage = contentBg.AddComponent<Image>();
         contentBgImage.color = new Color(0.08f, 0.1f, 0.14f, 0.95f);
         RectTransform contentBgRect = contentBg.GetComponent<RectTransform>();
@@ -154,7 +154,7 @@ public class DebriefUIGenerator : EditorWindow
 
         // Bottom Bar
         GameObject bottomBar = new GameObject("BottomBar");
-        bottomBar.transform.SetParent(canvasObj.transform);
+        bottomBar.transform.SetParent(canvasObj.transform, false);
         RectTransform bottomRect = bottomBar.AddComponent<RectTransform>();
         bottomRect.anchorMin = new Vector2(0.02f, 0.02f);
         bottomRect.anchorMax = new Vector2(0.98f, 0.1f);
@@ -185,7 +185,7 @@ public class DebriefUIGenerator : EditorWindow
 
         // Tier display
         GameObject tierContainer = new GameObject("TierContainer");
-        tierContainer.transform.SetParent(panel.transform);
+        tierContainer.transform.SetParent(panel.transform, false);
         Image tierBg = tierContainer.AddComponent<Image>();
         tierBg.color = new Color(0.15f, 0.18f, 0.22f, 0.9f);
         RectTransform tierRect = tierContainer.GetComponent<RectTransform>();
@@ -202,7 +202,7 @@ public class DebriefUIGenerator : EditorWindow
 
         // Strategy display
         GameObject strategyContainer = new GameObject("StrategyContainer");
-        strategyContainer.transform.SetParent(panel.transform);
+        strategyContainer.transform.SetParent(panel.transform, false);
         Image strategyBg = strategyContainer.AddComponent<Image>();
         strategyBg.color = new Color(0.15f, 0.18f, 0.22f, 0.9f);
         RectTransform strategyRect = strategyContainer.GetComponent<RectTransform>();
@@ -231,7 +231,7 @@ public class DebriefUIGenerator : EditorWindow
 
         // Container for category items (will be populated at runtime)
         GameObject container = new GameObject("CategoryContainer");
-        container.transform.SetParent(panel.transform);
+        container.transform.SetParent(panel.transform, false);
         RectTransform containerRect = container.AddComponent<RectTransform>();
         containerRect.anchorMin = new Vector2(0.02f, 0.02f);
         containerRect.anchorMax = new Vector2(0.98f, 0.85f);
@@ -259,7 +259,7 @@ public class DebriefUIGenerator : EditorWindow
     private static void CreateSampleCategoryRow(Transform parent, string category, string score, string grade)
     {
         GameObject row = new GameObject(category.Replace(" ", "") + "Row");
-        row.transform.SetParent(parent);
+        row.transform.SetParent(parent, false);
 
         Image rowBg = row.AddComponent<Image>();
         rowBg.color = new Color(0.12f, 0.14f, 0.18f, 0.8f);
@@ -279,7 +279,7 @@ public class DebriefUIGenerator : EditorWindow
 
         // Category name
         GameObject nameObj = new GameObject("CategoryName");
-        nameObj.transform.SetParent(row.transform);
+        nameObj.transform.SetParent(row.transform, false);
         TextMeshProUGUI nameTmp = nameObj.AddComponent<TextMeshProUGUI>();
         nameTmp.text = category;
         nameTmp.fontSize = 18;
@@ -289,7 +289,7 @@ public class DebriefUIGenerator : EditorWindow
 
         // Score
         GameObject scoreObj = new GameObject("Score");
-        scoreObj.transform.SetParent(row.transform);
+        scoreObj.transform.SetParent(row.transform, false);
         TextMeshProUGUI scoreTmp = scoreObj.AddComponent<TextMeshProUGUI>();
         scoreTmp.text = score;
         scoreTmp.fontSize = 18;
@@ -300,7 +300,7 @@ public class DebriefUIGenerator : EditorWindow
 
         // Grade
         GameObject gradeObj = new GameObject("Grade");
-        gradeObj.transform.SetParent(row.transform);
+        gradeObj.transform.SetParent(row.transform, false);
         TextMeshProUGUI gradeTmp = gradeObj.AddComponent<TextMeshProUGUI>();
         gradeTmp.text = grade;
         gradeTmp.fontSize = 22;
@@ -331,7 +331,7 @@ public class DebriefUIGenerator : EditorWindow
 
         // Timeline container
         GameObject container = new GameObject("TimelineContainer");
-        container.transform.SetParent(panel.transform);
+        container.transform.SetParent(panel.transform, false);
         RectTransform containerRect = container.AddComponent<RectTransform>();
         containerRect.anchorMin = new Vector2(0.02f, 0.02f);
         containerRect.anchorMax = new Vector2(0.98f, 0.85f);
@@ -340,7 +340,7 @@ public class DebriefUIGenerator : EditorWindow
 
         // Timeline background bar
         GameObject timelineBar = new GameObject("TimelineBar");
-        timelineBar.transform.SetParent(container.transform);
+        timelineBar.transform.SetParent(container.transform, false);
         Image barImage = timelineBar.AddComponent<Image>();
         barImage.color = new Color(0.2f, 0.25f, 0.3f);
         RectTransform barRect = timelineBar.GetComponent<RectTransform>();
@@ -370,7 +370,7 @@ public class DebriefUIGenerator : EditorWindow
 
         // Left panel - What You Did
         GameObject leftPanel = new GameObject("YourResponsePanel");
-        leftPanel.transform.SetParent(panel.transform);
+        leftPanel.transform.SetParent(panel.transform, false);
         Image leftBg = leftPanel.AddComponent<Image>();
         leftBg.color = new Color(0.12f, 0.14f, 0.18f, 0.9f);
         RectTransform leftRect = leftPanel.GetComponent<RectTransform>();
@@ -387,7 +387,7 @@ public class DebriefUIGenerator : EditorWindow
 
         // Right panel - Recommended
         GameObject rightPanel = new GameObject("RecommendedPanel");
-        rightPanel.transform.SetParent(panel.transform);
+        rightPanel.transform.SetParent(panel.transform, false);
         Image rightBg = rightPanel.AddComponent<Image>();
         rightBg.color = new Color(0.12f, 0.16f, 0.14f, 0.9f);
         RectTransform rightRect = rightPanel.GetComponent<RectTransform>();
@@ -406,7 +406,7 @@ public class DebriefUIGenerator : EditorWindow
     private static GameObject CreatePanel(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax)
     {
         GameObject panel = new GameObject(name);
-        panel.transform.SetParent(parent);
+        panel.transform.SetParent(parent, false);
 
         RectTransform rect = panel.AddComponent<RectTransform>();
         rect.anchorMin = anchorMin;
@@ -420,7 +420,7 @@ public class DebriefUIGenerator : EditorWindow
     private static void CreateNavButton(Transform parent, string name, string label, int index, Color bgColor)
     {
         GameObject buttonObj = new GameObject(name);
-        buttonObj.transform.SetParent(parent);
+        buttonObj.transform.SetParent(parent, false);
 
         Image image = buttonObj.AddComponent<Image>();
         image.color = bgColor;
@@ -447,7 +447,7 @@ public class DebriefUIGenerator : EditorWindow
 
         // Button text
         GameObject textObj = new GameObject("Text");
-        textObj.transform.SetParent(buttonObj.transform);
+        textObj.transform.SetParent(buttonObj.transform, false);
 
         TextMeshProUGUI tmp = textObj.AddComponent<TextMeshProUGUI>();
         tmp.text = label;
@@ -466,7 +466,7 @@ public class DebriefUIGenerator : EditorWindow
         FontStyles style, Vector2 anchorMin, Vector2 anchorMax, Color color)
     {
         GameObject textObj = new GameObject(name);
-        textObj.transform.SetParent(parent);
+        textObj.transform.SetParent(parent, false);
 
         TextMeshProUGUI tmp = textObj.AddComponent<TextMeshProUGUI>();
         tmp.text = text;
@@ -488,7 +488,7 @@ public class DebriefUIGenerator : EditorWindow
         Vector2 anchorMin, Vector2 anchorMax, Color bgColor)
     {
         GameObject buttonObj = new GameObject(name);
-        buttonObj.transform.SetParent(parent);
+        buttonObj.transform.SetParent(parent, false);
 
         Image image = buttonObj.AddComponent<Image>();
         image.color = bgColor;
@@ -512,7 +512,7 @@ public class DebriefUIGenerator : EditorWindow
 
         // Button text
         GameObject textObj = new GameObject("Text");
-        textObj.transform.SetParent(buttonObj.transform);
+        textObj.transform.SetParent(buttonObj.transform, false);
 
         TextMeshProUGUI tmp = textObj.AddComponent<TextMeshProUGUI>();
         tmp.text = label;

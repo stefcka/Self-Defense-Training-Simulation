@@ -237,7 +237,7 @@ public class ScanningHighlightManager : MonoBehaviour
             labelObj.transform.localScale = Vector3.one * labelScale;
 
             var textObj = new GameObject("Text");
-            textObj.transform.SetParent(labelObj.transform);
+            textObj.transform.SetParent(labelObj.transform, false);
 
             var text = textObj.AddComponent<TextMeshProUGUI>();
             text.text = labelText;
@@ -251,7 +251,7 @@ public class ScanningHighlightManager : MonoBehaviour
 
             // Add background
             var bgObj = new GameObject("Background");
-            bgObj.transform.SetParent(labelObj.transform);
+            bgObj.transform.SetParent(labelObj.transform, false);
             bgObj.transform.SetAsFirstSibling();
 
             var bgImage = bgObj.AddComponent<Image>();

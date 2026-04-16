@@ -139,7 +139,6 @@ public class InstructionalPauseManager : MonoBehaviour
         if (cameraRig != null)
         {
             cameraTransform = cameraRig.centerEyeAnchor;
-            Debug.Log($"[InstructionalPause] Found OVRCameraRig, using centerEyeAnchor: {cameraTransform?.name}");
             return;
         }
 
@@ -151,7 +150,6 @@ public class InstructionalPauseManager : MonoBehaviour
             if (centerEye != null)
             {
                 cameraTransform = centerEye;
-                Debug.Log("[InstructionalPause] Found Building Blocks CenterEyeAnchor");
                 return;
             }
         }
@@ -161,7 +159,6 @@ public class InstructionalPauseManager : MonoBehaviour
         if (centerEyeByName != null)
         {
             cameraTransform = centerEyeByName.transform;
-            Debug.Log("[InstructionalPause] Found CenterEyeAnchor by name");
             return;
         }
 
@@ -169,7 +166,6 @@ public class InstructionalPauseManager : MonoBehaviour
         if (Camera.main != null)
         {
             cameraTransform = Camera.main.transform;
-            Debug.Log($"[InstructionalPause] Using Camera.main: {cameraTransform.name}");
         }
     }
 
@@ -349,6 +345,15 @@ public class InstructionalPauseManager : MonoBehaviour
         currentPauseId = pause.Id;
         triggeredPauses.Add(pause.Id);
 
+        // Wait for camera to be properly initialized (not at origin)
+        FindCamera();
+        int waitFrames = 0;
+        while (cameraTransform != null && cameraTransform.position.magnitude < 0.1f && waitFrames < 60)
+        {
+            yield return null;
+            waitFrames++;
+        }
+
         // Freeze game
         Time.timeScale = 0f;
         AudioListener.pause = true;
@@ -374,8 +379,6 @@ public class InstructionalPauseManager : MonoBehaviour
 
         // Log pause
         LogPauseEvent("PauseTriggered", pause.Id);
-
-        Debug.Log($"[InstructionalPause] Triggered: {pause.Id}");
     }
 
     /// <summary>
@@ -423,8 +426,6 @@ public class InstructionalPauseManager : MonoBehaviour
 
         // Publish event bus event
         EventBus.Publish(new InstructionalPauseEndedEvent());
-
-        Debug.Log("[InstructionalPause] Resumed");
     }
 
     #endregion
@@ -440,12 +441,22 @@ public class InstructionalPauseManager : MonoBehaviour
 
         // Create canvas as child of THIS object (not the camera) - positioning happens in Update
         GameObject canvasObj = new GameObject("InstructionalPauseCanvas");
-        canvasObj.transform.SetParent(transform);
+        canvasObj.transform.SetParent(transform, false);
         canvasObj.layer = LayerMask.NameToLayer("UI");
 
         pauseCanvas = canvasObj.AddComponent<Canvas>();
         pauseCanvas.renderMode = RenderMode.WorldSpace;
         pauseCanvas.sortingOrder = 100;
+
+        // Set worldCamera for proper WorldSpace rendering in VR
+        if (cameraTransform != null)
+        {
+            var cam = cameraTransform.GetComponent<Camera>();
+            if (cam != null)
+            {
+                pauseCanvas.worldCamera = cam;
+            }
+        }
 
         var scaler = canvasObj.AddComponent<CanvasScaler>();
         scaler.dynamicPixelsPerUnit = 10f;
@@ -459,12 +470,11 @@ public class InstructionalPauseManager : MonoBehaviour
         var canvasRect = canvasObj.GetComponent<RectTransform>();
         canvasRect.sizeDelta = new Vector2(800, 500); // Larger for VR readability
         canvasRect.localScale = Vector3.one * 0.001f; // Scale down to meters
-
-        Debug.Log($"[InstructionalPause] Canvas created - will position relative to camera: {cameraTransform?.name}");
+        canvasRect.localPosition = Vector3.zero; // Ensure at parent origin
 
         // Background panel - fill the canvas
         GameObject bgObj = new GameObject("Background");
-        bgObj.transform.SetParent(canvasObj.transform);
+        bgObj.transform.SetParent(canvasObj.transform, false);  // worldPositionStays = false
 
         backgroundPanel = bgObj.AddComponent<Image>();
         backgroundPanel.color = new Color(0.15f, 0.15f, 0.2f, 0.95f); // Dark semi-transparent
@@ -477,7 +487,7 @@ public class InstructionalPauseManager : MonoBehaviour
 
         // Title
         GameObject titleObj = new GameObject("Title");
-        titleObj.transform.SetParent(bgObj.transform);
+        titleObj.transform.SetParent(bgObj.transform, false);
 
         titleText = titleObj.AddComponent<TextMeshProUGUI>();
         titleText.fontSize = 36;
@@ -493,7 +503,7 @@ public class InstructionalPauseManager : MonoBehaviour
 
         // Content
         GameObject contentObj = new GameObject("Content");
-        contentObj.transform.SetParent(bgObj.transform);
+        contentObj.transform.SetParent(bgObj.transform, false);
 
         contentText = contentObj.AddComponent<TextMeshProUGUI>();
         contentText.fontSize = 22;
@@ -509,7 +519,7 @@ public class InstructionalPauseManager : MonoBehaviour
 
         // Tip
         GameObject tipObj = new GameObject("Tip");
-        tipObj.transform.SetParent(bgObj.transform);
+        tipObj.transform.SetParent(bgObj.transform, false);
 
         tipText = tipObj.AddComponent<TextMeshProUGUI>();
         tipText.fontSize = 20;
@@ -526,7 +536,7 @@ public class InstructionalPauseManager : MonoBehaviour
 
         // Continue button
         GameObject buttonObj = new GameObject("ContinueButton");
-        buttonObj.transform.SetParent(bgObj.transform);
+        buttonObj.transform.SetParent(bgObj.transform, false);
 
         continueButton = buttonObj.AddComponent<Button>();
         var buttonImage = buttonObj.AddComponent<Image>();
@@ -540,9 +550,15 @@ public class InstructionalPauseManager : MonoBehaviour
         buttonRect.offsetMin = Vector2.zero;
         buttonRect.offsetMax = Vector2.zero;
 
+        // Add collider for VR interaction (fixed size since layout hasn't run)
+        // Button is 40% of 800 width = 320, 10% of 500 height = 50
+        var buttonCollider = buttonObj.AddComponent<BoxCollider>();
+        buttonCollider.size = new Vector3(320f, 50f, 1f);
+        buttonCollider.center = Vector3.zero;
+
         // Button text
         GameObject buttonTextObj = new GameObject("Text");
-        buttonTextObj.transform.SetParent(buttonObj.transform);
+        buttonTextObj.transform.SetParent(buttonObj.transform, false);
 
         var buttonText = buttonTextObj.AddComponent<TextMeshProUGUI>();
         buttonText.text = "Continue";
@@ -564,11 +580,7 @@ public class InstructionalPauseManager : MonoBehaviour
 
     private void ShowPauseUI(InstructionalPause pause)
     {
-        if (pauseCanvas == null)
-        {
-            Debug.LogError("[InstructionalPause] pauseCanvas is null!");
-            return;
-        }
+        if (pauseCanvas == null) return;
 
         pauseCanvas.gameObject.SetActive(true);
 
@@ -578,8 +590,6 @@ public class InstructionalPauseManager : MonoBehaviour
             FindCamera();
         }
         PositionCanvas();
-
-        Debug.Log($"[InstructionalPause] Canvas shown - world pos: {pauseCanvas.transform.position}, scale: {pauseCanvas.transform.localScale}, active: {pauseCanvas.gameObject.activeInHierarchy}");
 
         if (titleText != null)
             titleText.text = pause.Title;
@@ -593,13 +603,7 @@ public class InstructionalPauseManager : MonoBehaviour
 
     private IEnumerator FadeIn()
     {
-        if (canvasGroup == null)
-        {
-            Debug.LogError("[InstructionalPause] FadeIn: canvasGroup is null!");
-            yield break;
-        }
-
-        Debug.Log($"[InstructionalPause] FadeIn starting, duration={fadeInDuration}s");
+        if (canvasGroup == null) yield break;
 
         float elapsed = 0f;
         while (elapsed < fadeInDuration)
@@ -609,8 +613,6 @@ public class InstructionalPauseManager : MonoBehaviour
             yield return null;
         }
         canvasGroup.alpha = 1f;
-
-        Debug.Log($"[InstructionalPause] FadeIn complete, alpha={canvasGroup.alpha}");
     }
 
     private IEnumerator FadeOut()

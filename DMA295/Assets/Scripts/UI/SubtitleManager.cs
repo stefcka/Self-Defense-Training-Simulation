@@ -228,7 +228,7 @@ public class SubtitleManager : MonoBehaviour
 
         // Create canvas
         GameObject canvasObj = new GameObject("SubtitleCanvas");
-        canvasObj.transform.SetParent(transform);
+        canvasObj.transform.SetParent(transform, false);
 
         subtitleCanvas = canvasObj.AddComponent<Canvas>();
         subtitleCanvas.renderMode = RenderMode.WorldSpace;
@@ -245,7 +245,7 @@ public class SubtitleManager : MonoBehaviour
 
         // Create border (accessibility - visible boundary)
         GameObject borderObj = new GameObject("Border");
-        borderObj.transform.SetParent(canvasObj.transform);
+        borderObj.transform.SetParent(canvasObj.transform, false);
 
         borderImage = borderObj.AddComponent<Image>();
         borderImage.color = new Color(0.3f, 0.3f, 0.3f, backgroundOpacity);
@@ -256,7 +256,7 @@ public class SubtitleManager : MonoBehaviour
 
         // Create background panel
         GameObject bgObj = new GameObject("Background");
-        bgObj.transform.SetParent(canvasObj.transform);
+        bgObj.transform.SetParent(canvasObj.transform, false);
 
         backgroundPanel = bgObj.AddComponent<Image>();
         backgroundPanel.color = new Color(backgroundColor.r, backgroundColor.g, backgroundColor.b, backgroundOpacity);
@@ -267,7 +267,7 @@ public class SubtitleManager : MonoBehaviour
 
         // Create speaker icon
         GameObject iconObj = new GameObject("SpeakerIcon");
-        iconObj.transform.SetParent(canvasObj.transform);
+        iconObj.transform.SetParent(canvasObj.transform, false);
 
         speakerIconImage = iconObj.AddComponent<Image>();
         speakerIconImage.preserveAspect = true;
@@ -279,7 +279,7 @@ public class SubtitleManager : MonoBehaviour
 
         // Create speaker name text (positioned after icon)
         GameObject speakerObj = new GameObject("SpeakerName");
-        speakerObj.transform.SetParent(canvasObj.transform);
+        speakerObj.transform.SetParent(canvasObj.transform, false);
 
         speakerNameText = speakerObj.AddComponent<TextMeshProUGUI>();
         speakerNameText.fontSize = mediumFontSize * speakerNameScale;
@@ -293,7 +293,7 @@ public class SubtitleManager : MonoBehaviour
 
         // Create subtitle text
         GameObject textObj = new GameObject("SubtitleText");
-        textObj.transform.SetParent(canvasObj.transform);
+        textObj.transform.SetParent(canvasObj.transform, false);
 
         subtitleText = textObj.AddComponent<TextMeshProUGUI>();
         subtitleText.fontSize = mediumFontSize;

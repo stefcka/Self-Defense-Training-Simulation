@@ -115,7 +115,7 @@ public class PhoneUIManager : MonoBehaviour
 
         // Create canvas
         GameObject canvasObj = new GameObject("PhoneCanvas");
-        canvasObj.transform.SetParent(transform);
+        canvasObj.transform.SetParent(transform, false);
 
         phoneCanvas = canvasObj.AddComponent<Canvas>();
         phoneCanvas.renderMode = RenderMode.WorldSpace;
@@ -127,7 +127,7 @@ public class PhoneUIManager : MonoBehaviour
 
         // Create phone panel
         phonePanel = new GameObject("PhonePanel");
-        phonePanel.transform.SetParent(canvasObj.transform);
+        phonePanel.transform.SetParent(canvasObj.transform, false);
 
         phoneBackground = phonePanel.AddComponent<Image>();
         phoneBackground.color = activeColor;
@@ -137,7 +137,7 @@ public class PhoneUIManager : MonoBehaviour
 
         // Create clock display
         GameObject clockObj = new GameObject("Clock");
-        clockObj.transform.SetParent(phonePanel.transform);
+        clockObj.transform.SetParent(phonePanel.transform, false);
 
         clockText = clockObj.AddComponent<TextMeshProUGUI>();
         clockText.text = "5:00";
@@ -159,7 +159,7 @@ public class PhoneUIManager : MonoBehaviour
 
         // Create status text
         GameObject statusObj = new GameObject("Status");
-        statusObj.transform.SetParent(phonePanel.transform);
+        statusObj.transform.SetParent(phonePanel.transform, false);
 
         statusText = statusObj.AddComponent<TextMeshProUGUI>();
         statusText.text = "";
@@ -173,7 +173,7 @@ public class PhoneUIManager : MonoBehaviour
 
         // Create 911 call active panel (hidden by default)
         call911ActivePanel = new GameObject("Call911Active");
-        call911ActivePanel.transform.SetParent(phonePanel.transform);
+        call911ActivePanel.transform.SetParent(phonePanel.transform, false);
 
         var activeRect = call911ActivePanel.AddComponent<RectTransform>();
         activeRect.sizeDelta = new Vector2(280, 400);
@@ -183,7 +183,7 @@ public class PhoneUIManager : MonoBehaviour
 
         // Dispatcher dialogue text
         GameObject dialogueObj = new GameObject("DispatcherDialogue");
-        dialogueObj.transform.SetParent(call911ActivePanel.transform);
+        dialogueObj.transform.SetParent(call911ActivePanel.transform, false);
 
         dispatcherDialogueText = dialogueObj.AddComponent<TextMeshProUGUI>();
         dispatcherDialogueText.text = "";
@@ -207,7 +207,7 @@ public class PhoneUIManager : MonoBehaviour
     private Button CreateButton(Transform parent, string text, Vector2 position, UnityEngine.Events.UnityAction onClick)
     {
         GameObject buttonObj = new GameObject(text.Replace(" ", "") + "Button");
-        buttonObj.transform.SetParent(parent);
+        buttonObj.transform.SetParent(parent, false);
 
         var image = buttonObj.AddComponent<Image>();
         image.color = new Color(0.3f, 0.3f, 0.3f);
@@ -227,7 +227,7 @@ public class PhoneUIManager : MonoBehaviour
 
         // Add text
         GameObject textObj = new GameObject("Text");
-        textObj.transform.SetParent(buttonObj.transform);
+        textObj.transform.SetParent(buttonObj.transform, false);
 
         var tmpText = textObj.AddComponent<TextMeshProUGUI>();
         tmpText.text = text;

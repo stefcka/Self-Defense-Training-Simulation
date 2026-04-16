@@ -104,14 +104,14 @@ public class DebriefTimelineUI : MonoBehaviour
 
         // Create main container
         GameObject containerObj = new GameObject("TimelineContainer");
-        containerObj.transform.SetParent(transform);
+        containerObj.transform.SetParent(transform, false);
 
         timelineContainer = containerObj.AddComponent<RectTransform>();
         timelineContainer.sizeDelta = new Vector2(timelineWidth, timelineHeight);
 
         // Create background
         GameObject bgObj = new GameObject("Background");
-        bgObj.transform.SetParent(containerObj.transform);
+        bgObj.transform.SetParent(containerObj.transform, false);
 
         timelineBackground = bgObj.AddComponent<Image>();
         timelineBackground.color = new Color(0.1f, 0.1f, 0.1f, 0.8f);
@@ -122,14 +122,14 @@ public class DebriefTimelineUI : MonoBehaviour
 
         // Create markers container
         GameObject markersObj = new GameObject("Markers");
-        markersObj.transform.SetParent(containerObj.transform);
+        markersObj.transform.SetParent(containerObj.transform, false);
 
         markersContainer = markersObj.AddComponent<RectTransform>();
         markersContainer.sizeDelta = new Vector2(timelineWidth, timelineHeight);
 
         // Create scrub handle
         GameObject handleObj = new GameObject("ScrubHandle");
-        handleObj.transform.SetParent(containerObj.transform);
+        handleObj.transform.SetParent(containerObj.transform, false);
 
         var handleImage = handleObj.AddComponent<Image>();
         handleImage.color = Color.white;
@@ -144,7 +144,7 @@ public class DebriefTimelineUI : MonoBehaviour
 
         // Create time label
         GameObject labelObj = new GameObject("TimeLabel");
-        labelObj.transform.SetParent(containerObj.transform);
+        labelObj.transform.SetParent(containerObj.transform, false);
 
         timeLabel = labelObj.AddComponent<TextMeshProUGUI>();
         timeLabel.text = "0:00";
@@ -158,7 +158,7 @@ public class DebriefTimelineUI : MonoBehaviour
 
         // Create event description panel
         eventDescriptionPanel = new GameObject("EventDescription");
-        eventDescriptionPanel.transform.SetParent(containerObj.transform);
+        eventDescriptionPanel.transform.SetParent(containerObj.transform, false);
 
         var descBg = eventDescriptionPanel.AddComponent<Image>();
         descBg.color = new Color(0.15f, 0.15f, 0.15f, 0.9f);
@@ -168,7 +168,7 @@ public class DebriefTimelineUI : MonoBehaviour
         descRect.anchoredPosition = new Vector2(0, timelineHeight * 0.5f);
 
         GameObject descTextObj = new GameObject("Text");
-        descTextObj.transform.SetParent(eventDescriptionPanel.transform);
+        descTextObj.transform.SetParent(eventDescriptionPanel.transform, false);
 
         eventDescriptionText = descTextObj.AddComponent<TextMeshProUGUI>();
         eventDescriptionText.text = "";
@@ -297,7 +297,7 @@ public class DebriefTimelineUI : MonoBehaviour
         else
         {
             markerObj = new GameObject($"Marker_{te.Timestamp:F1}");
-            markerObj.transform.SetParent(markersContainer);
+            markerObj.transform.SetParent(markersContainer, false);
 
             var image = markerObj.AddComponent<Image>();
             image.color = te.MarkerColor;

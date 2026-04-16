@@ -76,7 +76,7 @@ public class PauseMenuUIGenerator : EditorWindow
     {
         // Create canvas
         GameObject canvasObj = new GameObject("PauseMenuCanvas");
-        canvasObj.transform.SetParent(parent);
+        canvasObj.transform.SetParent(parent, false);
         Undo.RegisterCreatedObjectUndo(canvasObj, "Create PauseMenu Canvas");
 
         Canvas canvas = canvasObj.AddComponent<Canvas>();
@@ -176,7 +176,7 @@ public class PauseMenuUIGenerator : EditorWindow
     private static GameObject CreatePanel(Transform parent, string name, Color bgColor)
     {
         GameObject panel = new GameObject(name);
-        panel.transform.SetParent(parent);
+        panel.transform.SetParent(parent, false);
 
         Image image = panel.AddComponent<Image>();
         image.color = bgColor;
@@ -194,7 +194,7 @@ public class PauseMenuUIGenerator : EditorWindow
         FontStyles style, Vector2 anchorMin, Vector2 anchorMax)
     {
         GameObject textObj = new GameObject(name);
-        textObj.transform.SetParent(parent);
+        textObj.transform.SetParent(parent, false);
 
         TextMeshProUGUI tmp = textObj.AddComponent<TextMeshProUGUI>();
         tmp.text = text;
@@ -216,7 +216,7 @@ public class PauseMenuUIGenerator : EditorWindow
         Vector2 anchorMin, Vector2 anchorMax, Color bgColor)
     {
         GameObject buttonObj = new GameObject(name);
-        buttonObj.transform.SetParent(parent);
+        buttonObj.transform.SetParent(parent, false);
 
         Image image = buttonObj.AddComponent<Image>();
         image.color = bgColor;
@@ -240,7 +240,7 @@ public class PauseMenuUIGenerator : EditorWindow
 
         // Button text
         GameObject textObj = new GameObject("Text");
-        textObj.transform.SetParent(buttonObj.transform);
+        textObj.transform.SetParent(buttonObj.transform, false);
 
         TextMeshProUGUI tmp = textObj.AddComponent<TextMeshProUGUI>();
         tmp.text = label;
@@ -260,7 +260,7 @@ public class PauseMenuUIGenerator : EditorWindow
     private static Slider CreateSlider(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax)
     {
         GameObject sliderObj = new GameObject(name);
-        sliderObj.transform.SetParent(parent);
+        sliderObj.transform.SetParent(parent, false);
 
         Slider slider = sliderObj.AddComponent<Slider>();
         slider.minValue = 0f;
@@ -275,7 +275,7 @@ public class PauseMenuUIGenerator : EditorWindow
 
         // Background
         GameObject bgObj = new GameObject("Background");
-        bgObj.transform.SetParent(sliderObj.transform);
+        bgObj.transform.SetParent(sliderObj.transform, false);
         Image bgImage = bgObj.AddComponent<Image>();
         bgImage.color = new Color(0.2f, 0.2f, 0.2f);
         RectTransform bgRect = bgObj.GetComponent<RectTransform>();
@@ -286,7 +286,7 @@ public class PauseMenuUIGenerator : EditorWindow
 
         // Fill Area
         GameObject fillAreaObj = new GameObject("Fill Area");
-        fillAreaObj.transform.SetParent(sliderObj.transform);
+        fillAreaObj.transform.SetParent(sliderObj.transform, false);
         RectTransform fillAreaRect = fillAreaObj.AddComponent<RectTransform>();
         fillAreaRect.anchorMin = new Vector2(0, 0.35f);
         fillAreaRect.anchorMax = new Vector2(1, 0.65f);
@@ -294,7 +294,7 @@ public class PauseMenuUIGenerator : EditorWindow
         fillAreaRect.offsetMax = new Vector2(-5, 0);
 
         GameObject fillObj = new GameObject("Fill");
-        fillObj.transform.SetParent(fillAreaObj.transform);
+        fillObj.transform.SetParent(fillAreaObj.transform, false);
         Image fillImage = fillObj.AddComponent<Image>();
         fillImage.color = new Color(0.3f, 0.6f, 0.9f);
         RectTransform fillRect = fillObj.GetComponent<RectTransform>();
@@ -307,7 +307,7 @@ public class PauseMenuUIGenerator : EditorWindow
 
         // Handle Area
         GameObject handleAreaObj = new GameObject("Handle Slide Area");
-        handleAreaObj.transform.SetParent(sliderObj.transform);
+        handleAreaObj.transform.SetParent(sliderObj.transform, false);
         RectTransform handleAreaRect = handleAreaObj.AddComponent<RectTransform>();
         handleAreaRect.anchorMin = Vector2.zero;
         handleAreaRect.anchorMax = Vector2.one;
@@ -315,7 +315,7 @@ public class PauseMenuUIGenerator : EditorWindow
         handleAreaRect.offsetMax = new Vector2(-10, 0);
 
         GameObject handleObj = new GameObject("Handle");
-        handleObj.transform.SetParent(handleAreaObj.transform);
+        handleObj.transform.SetParent(handleAreaObj.transform, false);
         Image handleImage = handleObj.AddComponent<Image>();
         handleImage.color = Color.white;
         RectTransform handleRect = handleObj.GetComponent<RectTransform>();
@@ -332,7 +332,7 @@ public class PauseMenuUIGenerator : EditorWindow
     private static Toggle CreateToggle(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax)
     {
         GameObject toggleObj = new GameObject(name);
-        toggleObj.transform.SetParent(parent);
+        toggleObj.transform.SetParent(parent, false);
 
         Toggle toggle = toggleObj.AddComponent<Toggle>();
 
@@ -344,7 +344,7 @@ public class PauseMenuUIGenerator : EditorWindow
 
         // Background
         GameObject bgObj = new GameObject("Background");
-        bgObj.transform.SetParent(toggleObj.transform);
+        bgObj.transform.SetParent(toggleObj.transform, false);
         Image bgImage = bgObj.AddComponent<Image>();
         bgImage.color = new Color(0.25f, 0.25f, 0.25f);
         RectTransform bgRect = bgObj.GetComponent<RectTransform>();
@@ -355,7 +355,7 @@ public class PauseMenuUIGenerator : EditorWindow
 
         // Checkmark
         GameObject checkObj = new GameObject("Checkmark");
-        checkObj.transform.SetParent(bgObj.transform);
+        checkObj.transform.SetParent(bgObj.transform, false);
         Image checkImage = checkObj.AddComponent<Image>();
         checkImage.color = new Color(0.3f, 0.8f, 0.3f);
         RectTransform checkRect = checkObj.GetComponent<RectTransform>();
@@ -378,7 +378,7 @@ public class PauseMenuUIGenerator : EditorWindow
     private static void CreateProgressRing(Transform parent)
     {
         GameObject ringCanvasObj = new GameObject("ProgressRing");
-        ringCanvasObj.transform.SetParent(parent);
+        ringCanvasObj.transform.SetParent(parent, false);
 
         Canvas ringCanvas = ringCanvasObj.AddComponent<Canvas>();
         ringCanvas.renderMode = RenderMode.WorldSpace;
@@ -389,7 +389,7 @@ public class PauseMenuUIGenerator : EditorWindow
         ringCanvasRect.localPosition = Vector3.zero;
 
         GameObject imageObj = new GameObject("RingImage");
-        imageObj.transform.SetParent(ringCanvasObj.transform);
+        imageObj.transform.SetParent(ringCanvasObj.transform, false);
 
         Image ringImage = imageObj.AddComponent<Image>();
         ringImage.color = new Color(0.3f, 0.8f, 0.3f, 0.8f);

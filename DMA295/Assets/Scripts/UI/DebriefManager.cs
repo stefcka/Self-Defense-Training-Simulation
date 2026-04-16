@@ -235,7 +235,7 @@ public class DebriefManager : MonoBehaviour
         else
         {
             item = new GameObject(category.Name);
-            item.transform.SetParent(categoryContainer);
+            item.transform.SetParent(categoryContainer, false);
 
             // Simple text display
             var text = item.AddComponent<TextMesh>();
@@ -311,7 +311,7 @@ public class DebriefManager : MonoBehaviour
     private void CreateTimelineMarker(float timestamp, string label, bool isStateChange)
     {
         GameObject marker = new GameObject($"Marker_{timestamp:F1}");
-        marker.transform.SetParent(timelineContainer);
+        marker.transform.SetParent(timelineContainer, false);
 
         var text = marker.AddComponent<TextMesh>();
         text.text = $"[{FormatTime(timestamp)}] {label}";

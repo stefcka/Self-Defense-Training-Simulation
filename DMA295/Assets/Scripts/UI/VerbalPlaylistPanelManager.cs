@@ -215,7 +215,7 @@ public class VerbalPlaylistPanelManager : MonoBehaviour
     {
         // Simple text panel creation
         GameObject panelObj = new GameObject(phrase.Id);
-        panelObj.transform.SetParent(panelContainer);
+        panelObj.transform.SetParent(panelContainer, false);
         panelObj.transform.localPosition = new Vector3(0, yOffset, 0);
         panelObj.transform.localRotation = Quaternion.identity;
         panelObj.transform.localScale = Vector3.one * 0.01f;
