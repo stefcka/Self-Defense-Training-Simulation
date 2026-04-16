@@ -82,6 +82,9 @@ public class VerbalPlaylistPanelManager : MonoBehaviour
             panelContainer = container.transform;
         }
 
+        // Hide by default - shown when needed
+        panelContainer.gameObject.SetActive(false);
+
         // Subscribe to scenario events
         EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
     }

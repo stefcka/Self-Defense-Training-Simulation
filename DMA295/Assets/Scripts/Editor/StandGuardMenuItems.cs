@@ -101,6 +101,58 @@ public class StandGuardMenuItems
         Application.OpenURL("https://github.com/wendellj/DMA295/issues");
     }
 
+    [MenuItem("StandGuard/Add Missing Audio Managers")]
+    public static void AddMissingAudioManagers()
+    {
+        int added = 0;
+
+        // Add Environmental Audio Manager if missing
+        var envAudio = Object.FindAnyObjectByType<EnvironmentalAudioManager>();
+        if (envAudio == null)
+        {
+            GameObject obj = new GameObject("EnvironmentalAudioManager");
+            obj.AddComponent<EnvironmentalAudioManager>();
+            Debug.Log("Added EnvironmentalAudioManager to scene");
+            added++;
+        }
+
+        // Add Instructional Pause Manager if missing
+        var pauseMgr = Object.FindAnyObjectByType<InstructionalPauseManager>();
+        if (pauseMgr == null)
+        {
+            GameObject obj = new GameObject("InstructionalPauseManager");
+            obj.AddComponent<InstructionalPauseManager>();
+            Debug.Log("Added InstructionalPauseManager to scene");
+            added++;
+        }
+
+        // Add Audio Priority Manager if missing
+        var audioPriority = Object.FindAnyObjectByType<AudioPriorityManager>();
+        if (audioPriority == null)
+        {
+            GameObject obj = new GameObject("AudioPriorityManager");
+            obj.AddComponent<AudioPriorityManager>();
+            Debug.Log("Added AudioPriorityManager to scene");
+            added++;
+        }
+
+        if (added > 0)
+        {
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(
+                UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene());
+            EditorUtility.DisplayDialog("Audio Managers Added",
+                $"Added {added} missing audio manager(s) to the scene.\n\n" +
+                "Don't forget to save the scene!",
+                "OK");
+        }
+        else
+        {
+            EditorUtility.DisplayDialog("Already Present",
+                "All audio managers are already in the scene.",
+                "OK");
+        }
+    }
+
     [MenuItem("StandGuard/Generate All Scenes", priority = -2)]
     public static void GenerateAllScenes()
     {
@@ -213,7 +265,7 @@ public class StandGuardMenuItems
         CheckScript(report, "PauseMenu");
         CheckScript(report, "DebriefManager");
         CheckScript(report, "CountdownTimerUI");
-        CheckScript(report, "CooperBorderRenderer");
+        CheckScript(report, "CooperIndicator");
         CheckScript(report, "DistanceRingRenderer");
         CheckScript(report, "VerbalPlaylistPanelManager");
 

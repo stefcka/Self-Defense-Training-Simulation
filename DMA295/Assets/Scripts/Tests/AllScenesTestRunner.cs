@@ -162,7 +162,7 @@ public class AllScenesTestRunner : MonoBehaviour
 
     private void TestAllButtonsInScene(SceneTestResults results)
     {
-        var canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include);
         int totalButtons = 0;
         int buttonsWithColliders = 0;
         int interactableButtons = 0;
@@ -234,7 +234,7 @@ public class AllScenesTestRunner : MonoBehaviour
 
     private void TestAllCollidersInScene(SceneTestResults results)
     {
-        var canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include);
 
         foreach (var canvas in canvases)
         {
@@ -379,7 +379,7 @@ public class AllScenesTestRunner : MonoBehaviour
 
     private Button FindButtonInCanvas(string name)
     {
-        var canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include);
         foreach (var canvas in canvases)
         {
             var buttons = canvas.GetComponentsInChildren<Button>(true);
@@ -396,7 +396,7 @@ public class AllScenesTestRunner : MonoBehaviour
 
     private GameObject FindPanelInCanvas(string name)
     {
-        var canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include);
         foreach (var canvas in canvases)
         {
             var transforms = canvas.GetComponentsInChildren<Transform>(true);

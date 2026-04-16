@@ -68,8 +68,14 @@ public class DevLocomotion : MonoBehaviour
 
     private void HandleMovement()
     {
-        // Left thumbstick for movement
-        Vector2 leftStick = OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick);
+        // Left thumbstick for movement - explicitly request from LTouch controller
+        Vector2 leftStick = OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick, OVRInput.Controller.LTouch);
+
+        // Fallback: try without explicit controller specification
+        if (leftStick.magnitude < 0.01f)
+        {
+            leftStick = OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick);
+        }
 
         if (leftStick.magnitude > 0.1f)
         {

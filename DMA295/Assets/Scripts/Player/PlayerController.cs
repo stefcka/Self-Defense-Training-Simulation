@@ -159,10 +159,21 @@ public class PlayerController : MonoBehaviour
 
     private void HandleThumbstickLocomotion()
     {
-        if (vrCameraRig == null) return;
+        if (vrCameraRig == null)
+        {
+            // Try to find it again if not found initially
+            FindVRComponents();
+            if (vrCameraRig == null) return;
+        }
 
-        // Left thumbstick for movement
-        Vector2 leftStick = OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick);
+        // Left thumbstick for movement - try both Primary and LThumbstick in case controller mapping differs
+        Vector2 leftStick = OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick, OVRInput.Controller.LTouch);
+
+        // Fallback: try without explicit controller specification
+        if (leftStick.magnitude < 0.01f)
+        {
+            leftStick = OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick);
+        }
 
         if (leftStick.magnitude > 0.1f)
         {

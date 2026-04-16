@@ -493,7 +493,7 @@ public class MainMenuManager : MonoBehaviour
                 // Expand text area to fit explanatory text
                 textRect.sizeDelta = new Vector2(550, 300);  // Increased height
                 textRect.anchoredPosition = new Vector2(0, 30);  // Centered vertically
-                warningText.enableWordWrapping = true;
+                warningText.textWrappingMode = TMPro.TextWrappingModes.Normal;
                 warningText.overflowMode = TMPro.TextOverflowModes.Overflow;
                 Debug.Log($"[MainMenuManager] WarningText rect adjusted: size={textRect.sizeDelta}, pos={textRect.anchoredPosition}");
             }

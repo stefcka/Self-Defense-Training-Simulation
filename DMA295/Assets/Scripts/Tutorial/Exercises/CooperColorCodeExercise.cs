@@ -101,11 +101,11 @@ public class CooperColorCodeExercise : TutorialExercise
 
         CooperState state = statesToTeach[currentStateIndex];
 
-        // Set the border color via CooperBorderRenderer
-        if (CooperBorderRenderer.Instance != null)
+        // Set the border color via CooperIndicator
+        if (CooperIndicator.Instance != null)
         {
             // Force display this state
-            CooperBorderRenderer.Instance.SetDemoState(state);
+            CooperIndicator.Instance.SetDemoState(state);
         }
 
         // Show description
@@ -149,9 +149,9 @@ public class CooperColorCodeExercise : TutorialExercise
         ShowInstructions($"Match state: {targetState}\nTime: {responseTimeLimit:F0}s");
 
         // Flash the target color (3 times to draw attention)
-        if (CooperBorderRenderer.Instance != null)
+        if (CooperIndicator.Instance != null)
         {
-            CooperBorderRenderer.Instance.FlashState(targetState, 3);
+            CooperIndicator.Instance.FlashState(targetState, 3);
         }
     }
 
@@ -177,9 +177,9 @@ public class CooperColorCodeExercise : TutorialExercise
     protected override void OnExerciseComplete()
     {
         // Reset demo state
-        if (CooperBorderRenderer.Instance != null)
+        if (CooperIndicator.Instance != null)
         {
-            CooperBorderRenderer.Instance.ClearDemoState();
+            CooperIndicator.Instance.ClearDemoState();
         }
     }
 

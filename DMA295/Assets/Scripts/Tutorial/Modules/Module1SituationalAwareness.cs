@@ -109,14 +109,14 @@ public class Module1SituationalAwareness : TutorialModuleBase
 #endif
 
         // Check for Cooper Border Renderer
-        var cooperBorder = FindAnyObjectByType<CooperBorderRenderer>();
+        var cooperBorder = FindAnyObjectByType<CooperIndicator>();
         return cooperBorder != null;
     }
 
     private bool VerifyWorldSpaceUI()
     {
         // Check for world-space canvases
-        var canvases = FindObjectsByType<Canvas>(FindObjectsSortMode.None);
+        var canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Exclude);
         foreach (var canvas in canvases)
         {
             if (canvas.renderMode == RenderMode.WorldSpace)

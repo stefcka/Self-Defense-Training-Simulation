@@ -125,7 +125,7 @@ namespace StandGuard.Tests.EditMode
 
             try
             {
-                var buttons = Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+                var buttons = Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsInactive.Exclude);
                 Assert.IsTrue(buttons.Length > 0, "No UI Buttons found in MainMenu scene");
 
                 bool hasActiveButton = buttons.Any(b => b.gameObject.activeInHierarchy);
@@ -407,7 +407,7 @@ namespace StandGuard.Tests.EditMode
 
                 try
                 {
-                    var lights = Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+                    var lights = Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude);
                     if (lights.Length == 0)
                     {
                         // Check for ambient light settings
@@ -554,7 +554,7 @@ namespace StandGuard.Tests.EditMode
 
         private void ValidateWorldSpaceCanvases()
         {
-            var canvases = Object.FindObjectsByType<Canvas>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            var canvases = Object.FindObjectsByType<Canvas>(FindObjectsInactive.Exclude);
             var mainCamera = Camera.main;
 
             foreach (var canvas in canvases)
@@ -577,7 +577,7 @@ namespace StandGuard.Tests.EditMode
         private List<string> ValidateSceneReferences(string sceneName)
         {
             var issues = new List<string>();
-            var allMonoBehaviours = Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            var allMonoBehaviours = Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Exclude);
 
             foreach (var mb in allMonoBehaviours)
             {

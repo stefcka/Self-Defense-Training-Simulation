@@ -98,7 +98,7 @@ namespace StandGuard.Tests.PlayMode
             yield return SceneManager.LoadSceneAsync("MainMenu", LoadSceneMode.Single);
             yield return null;
 
-            var buttons = Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            var buttons = Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsInactive.Exclude);
             Assert.IsTrue(buttons.Length > 0, "No buttons found in MainMenu");
 
             int interactableCount = 0;
@@ -413,7 +413,7 @@ namespace StandGuard.Tests.PlayMode
                 yield return null;
 
             // Get scoring system - try FindObjectsByType which is more thorough
-            var scoringSystems = Object.FindObjectsByType<ScoringSystem>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            var scoringSystems = Object.FindObjectsByType<ScoringSystem>(FindObjectsInactive.Exclude);
             ScoringSystem scoringSystem = scoringSystems.Length > 0 ? scoringSystems[0] : null;
 
             if (scoringSystem == null)
@@ -433,7 +433,7 @@ namespace StandGuard.Tests.PlayMode
             yield return null;
 
             // ScoringSystem should still exist
-            var persistedSystems = Object.FindObjectsByType<ScoringSystem>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            var persistedSystems = Object.FindObjectsByType<ScoringSystem>(FindObjectsInactive.Exclude);
             Assert.IsTrue(persistedSystems.Length > 0, "ScoringSystem should persist to Debrief");
 
             // Clean up

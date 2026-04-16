@@ -60,7 +60,7 @@ public class MetaDictationBackend : MonoBehaviour, IVoiceBackend
         // Try to find one
         if (dictationService == null)
         {
-            dictationService = FindObjectOfType<DictationService>();
+            dictationService = FindAnyObjectByType<DictationService>();
         }
 
         if (dictationService == null)

@@ -825,6 +825,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 913845681951795218, guid: 2435736d6adca23458edd7c80c901e3e, type: 3}
+      propertyPath: m_Icon
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 913845681951795218, guid: 2435736d6adca23458edd7c80c901e3e, type: 3}
       propertyPath: m_Name
       value: Criminal_Placeholder
       objectReference: {fileID: 0}
@@ -8206,6 +8210,109 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1753792968}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &786544644
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 786544646}
+  - component: {fileID: 786544645}
+  m_Layer: 0
+  m_Name: EnvironmentalAudioManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &786544645
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 786544644}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17edd83c6fe76f5458148d16995e97bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: StandGuard::EnvironmentalAudioManager
+  cityAmbience:
+    name: 
+    clip: {fileID: 0}
+    source: {fileID: 0}
+    baseVolume: 0.5
+    loop: 1
+    fadeInTime: 2
+    fadeOutTime: 2
+    targetVolume: 0
+    isActive: 0
+  trafficNearby:
+    name: 
+    clip: {fileID: 0}
+    source: {fileID: 0}
+    baseVolume: 0.5
+    loop: 1
+    fadeInTime: 2
+    fadeOutTime: 2
+    targetVolume: 0
+    isActive: 0
+  trafficDistant:
+    name: 
+    clip: {fileID: 0}
+    source: {fileID: 0}
+    baseVolume: 0.5
+    loop: 1
+    fadeInTime: 2
+    fadeOutTime: 2
+    targetVolume: 0
+    isActive: 0
+  busStopAmbience:
+    name: 
+    clip: {fileID: 0}
+    source: {fileID: 0}
+    baseVolume: 0.5
+    loop: 1
+    fadeInTime: 2
+    fadeOutTime: 2
+    targetVolume: 0
+    isActive: 0
+  carPassBySounds: []
+  hornSounds: []
+  sirenSounds: []
+  birdSounds: []
+  pedestrianFootsteps: []
+  distantVoices: []
+  busApproach: {fileID: 0}
+  busIdle: {fileID: 0}
+  busDoorOpen: {fileID: 0}
+  busDoorClose: {fileID: 0}
+  busDepart: {fileID: 0}
+  busHorn: {fileID: 0}
+  masterAmbientVolume: 0.6
+  oneShowtMinInterval: 5
+  oneShotMaxInterval: 15
+  spatialBlend: 0.8
+  autoStart: 1
+  adjustForTension: 1
+  tensionDuckAmount: 0.3
+--- !u!4 &786544646
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 786544644}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &791097225
 GameObject:
@@ -19024,6 +19131,65 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1983858945}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1774527266
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1774527268}
+  - component: {fileID: 1774527267}
+  m_Layer: 0
+  m_Name: InstructionalPauseManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1774527267
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1774527266}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1bde1bdec1c6fe744bebe15753b66d4b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: StandGuard::InstructionalPauseManager
+  pausesEnabled: 1
+  fadeInDuration: 0.3
+  fadeOutDuration: 0.2
+  pauseCanvas: {fileID: 0}
+  canvasGroup: {fileID: 0}
+  titleText: {fileID: 0}
+  contentText: {fileID: 0}
+  tipText: {fileID: 0}
+  continueButton: {fileID: 0}
+  backgroundPanel: {fileID: 0}
+  audioSource: {fileID: 0}
+  pauseSound: {fileID: 0}
+  resumeSound: {fileID: 0}
+  isPaused: 0
+  currentPauseId: 
+--- !u!4 &1774527268
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1774527266}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!21 &1782043128
 Material:
   serializedVersion: 8
@@ -23754,3 +23920,5 @@ SceneRoots:
   - {fileID: 1732917559}
   - {fileID: 215558836}
   - {fileID: 2020334331}
+  - {fileID: 786544646}
+  - {fileID: 1774527268}

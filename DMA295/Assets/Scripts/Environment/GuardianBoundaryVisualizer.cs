@@ -60,14 +60,8 @@ public class GuardianBoundaryVisualizer : MonoBehaviour
             return;
         }
 
-        // Get boundary points
+        // Get boundary points from PlayArea (OuterBoundary is deprecated in OpenXR)
         boundaryPoints = OVRManager.boundary.GetGeometry(OVRBoundary.BoundaryType.PlayArea);
-
-        if (boundaryPoints == null || boundaryPoints.Length == 0)
-        {
-            // Try outer boundary if play area not available
-            boundaryPoints = OVRManager.boundary.GetGeometry(OVRBoundary.BoundaryType.OuterBoundary);
-        }
 
         if (boundaryPoints == null || boundaryPoints.Length == 0)
         {

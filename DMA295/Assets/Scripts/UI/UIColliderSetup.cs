@@ -80,7 +80,7 @@ public class UIColliderSetup : MonoBehaviour
     /// </summary>
     public static void SetupAllCanvases()
     {
-        var canvases = FindObjectsByType<Canvas>(FindObjectsSortMode.None);
+        var canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Exclude);
         foreach (var canvas in canvases)
         {
             if (canvas.renderMode == RenderMode.WorldSpace)

@@ -99,7 +99,7 @@ public class MainMenuButtonTests : MonoBehaviour
     private Button FindButtonIncludingInactive(string name)
     {
         // Search all canvases including inactive children
-        var canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include);
         foreach (var canvas in canvases)
         {
             var buttons = canvas.GetComponentsInChildren<Button>(true);
@@ -116,7 +116,7 @@ public class MainMenuButtonTests : MonoBehaviour
 
     private GameObject FindGameObjectIncludingInactive(string name)
     {
-        var canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include);
         foreach (var canvas in canvases)
         {
             var transforms = canvas.GetComponentsInChildren<Transform>(true);

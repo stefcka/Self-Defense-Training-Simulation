@@ -123,7 +123,7 @@ public class RuntimeDebugLogger : MonoBehaviour
         Debug.Log($"[RuntimeDebug] NPCManager: {(npcManager != null ? "Found" : "Not Found")}");
 
         // Check for FirstGazeAudioTrigger
-        var gazeTriggers = FindObjectsByType<FirstGazeAudioTrigger>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var gazeTriggers = FindObjectsByType<FirstGazeAudioTrigger>(FindObjectsInactive.Include);
         Debug.Log($"[RuntimeDebug] FirstGazeAudioTrigger count: {gazeTriggers.Length}");
         foreach (var trigger in gazeTriggers)
         {

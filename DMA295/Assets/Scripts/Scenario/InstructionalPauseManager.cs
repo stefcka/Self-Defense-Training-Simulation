@@ -119,6 +119,19 @@ public class InstructionalPauseManager : MonoBehaviour
         // Define all instructional pauses
         AddPauseDefinition(new InstructionalPause
         {
+            Id = "arrival_intro",
+            Title = "Welcome to StandGuard VR",
+            Content = "You've just arrived at a bus stop to wait for your ride. " +
+                     "This training scenario will present you with situations that test your " +
+                     "awareness, verbal skills, and decision-making under pressure. " +
+                     "Remember: your safety is the priority.",
+            Tip = "Stay relaxed but alert. The bus will arrive in about 5 minutes.",
+            TriggerState = ScenarioState.Arrival,
+            CanSkip = true
+        });
+
+        AddPauseDefinition(new InstructionalPause
+        {
             Id = "scanning_intro",
             Title = "Situational Awareness",
             Content = "Before any encounter, it's crucial to scan your environment. " +
@@ -343,24 +356,20 @@ public class InstructionalPauseManager : MonoBehaviour
         canvasObj.transform.SetParent(transform);
 
         pauseCanvas = canvasObj.AddComponent<Canvas>();
-        pauseCanvas.renderMode = RenderMode.WorldSpace;
-        pauseCanvas.worldCamera = Camera.main;
+        pauseCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        pauseCanvas.sortingOrder = 100; // On top of most UI
 
         var scaler = canvasObj.AddComponent<CanvasScaler>();
-        scaler.dynamicPixelsPerUnit = 100f;
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.matchWidthOrHeight = 0.5f;
 
         canvasObj.AddComponent<GraphicRaycaster>();
 
         canvasGroup = canvasObj.AddComponent<CanvasGroup>();
         canvasGroup.alpha = 0f;
 
-        // Position in front of player
-        var rect = canvasObj.GetComponent<RectTransform>();
-        rect.sizeDelta = new Vector2(600, 400);
-        rect.localScale = Vector3.one * 0.002f;
-        rect.localPosition = new Vector3(0, 1.5f, 2f);
-
-        // Background panel
+        // Background panel - centered on screen, 60% width, 50% height
         GameObject bgObj = new GameObject("Background");
         bgObj.transform.SetParent(canvasObj.transform);
 
@@ -368,14 +377,14 @@ public class InstructionalPauseManager : MonoBehaviour
         backgroundPanel.color = new Color(0.05f, 0.05f, 0.1f, 0.95f);
 
         var bgRect = bgObj.GetComponent<RectTransform>();
-        bgRect.anchorMin = Vector2.zero;
-        bgRect.anchorMax = Vector2.one;
+        bgRect.anchorMin = new Vector2(0.2f, 0.25f);
+        bgRect.anchorMax = new Vector2(0.8f, 0.75f);
         bgRect.offsetMin = Vector2.zero;
         bgRect.offsetMax = Vector2.zero;
 
         // Title
         GameObject titleObj = new GameObject("Title");
-        titleObj.transform.SetParent(canvasObj.transform);
+        titleObj.transform.SetParent(bgObj.transform);
 
         titleText = titleObj.AddComponent<TextMeshProUGUI>();
         titleText.fontSize = 36;
@@ -391,7 +400,7 @@ public class InstructionalPauseManager : MonoBehaviour
 
         // Content
         GameObject contentObj = new GameObject("Content");
-        contentObj.transform.SetParent(canvasObj.transform);
+        contentObj.transform.SetParent(bgObj.transform);
 
         contentText = contentObj.AddComponent<TextMeshProUGUI>();
         contentText.fontSize = 22;
@@ -407,7 +416,7 @@ public class InstructionalPauseManager : MonoBehaviour
 
         // Tip
         GameObject tipObj = new GameObject("Tip");
-        tipObj.transform.SetParent(canvasObj.transform);
+        tipObj.transform.SetParent(bgObj.transform);
 
         tipText = tipObj.AddComponent<TextMeshProUGUI>();
         tipText.fontSize = 20;
@@ -424,7 +433,7 @@ public class InstructionalPauseManager : MonoBehaviour
 
         // Continue button
         GameObject buttonObj = new GameObject("ContinueButton");
-        buttonObj.transform.SetParent(canvasObj.transform);
+        buttonObj.transform.SetParent(bgObj.transform);
 
         continueButton = buttonObj.AddComponent<Button>();
         var buttonImage = buttonObj.AddComponent<Image>();
@@ -465,17 +474,7 @@ public class InstructionalPauseManager : MonoBehaviour
         if (pauseCanvas != null)
         {
             pauseCanvas.gameObject.SetActive(true);
-
-            // Position in front of player
-            Transform playerHead = Camera.main?.transform;
-            if (playerHead != null)
-            {
-                Vector3 pos = playerHead.position + playerHead.forward * 2f;
-                pos.y = playerHead.position.y;
-                pauseCanvas.transform.position = pos;
-                pauseCanvas.transform.LookAt(playerHead);
-                pauseCanvas.transform.Rotate(0, 180, 0);
-            }
+            // Screen space overlay - no positioning needed
         }
 
         if (titleText != null)
@@ -519,6 +518,30 @@ public class InstructionalPauseManager : MonoBehaviour
     #endregion
 
     #region Helpers
+
+    private Transform GetPlayerHeadTransform()
+    {
+        // Try HandTrackingState first (preferred for VR)
+        if (HandTrackingState.Instance?.HeadTransform != null)
+        {
+            return HandTrackingState.Instance.HeadTransform;
+        }
+
+        // Try to find CenterEyeAnchor (OVR)
+        var centerEye = GameObject.Find("CenterEyeAnchor");
+        if (centerEye != null)
+        {
+            return centerEye.transform;
+        }
+
+        // Fallback to Camera.main
+        if (Camera.main != null)
+        {
+            return Camera.main.transform;
+        }
+
+        return null;
+    }
 
     private void PlaySound(AudioClip clip)
     {

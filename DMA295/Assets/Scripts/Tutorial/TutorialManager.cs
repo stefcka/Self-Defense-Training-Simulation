@@ -177,7 +177,7 @@ public class TutorialManager : MonoBehaviour
     private TutorialModuleBase FindModuleComponent(int moduleIndex)
     {
         // Try to find existing module in scene
-        TutorialModuleBase[] modules = FindObjectsByType<TutorialModuleBase>(FindObjectsSortMode.None);
+        TutorialModuleBase[] modules = FindObjectsByType<TutorialModuleBase>(FindObjectsInactive.Exclude);
         foreach (var m in modules)
         {
             if (m.ModuleIndex == moduleIndex)

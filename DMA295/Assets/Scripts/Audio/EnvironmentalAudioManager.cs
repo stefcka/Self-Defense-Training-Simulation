@@ -60,11 +60,17 @@ public class EnvironmentalAudioManager : MonoBehaviour
     [SerializeField] private bool adjustForTension = true;
     [SerializeField] private float tensionDuckAmount = 0.3f;
 
+    [Header("Intro Music")]
+    [SerializeField] private bool playIntroMusic = true;
+    [SerializeField] private float introMusicDuration = 5f;
+    [SerializeField] private float introMusicVolume = 0.5f;
+
     // Runtime state
     private float oneShotTimer = 0f;
     private float currentTensionLevel = 0f;
     private bool isPlaying = false;
     private AudioSource busAudioSource;
+    private AudioSource introMusicSource;
 
     [System.Serializable]
     public class AmbientLayer
@@ -104,6 +110,11 @@ public class EnvironmentalAudioManager : MonoBehaviour
         if (autoStart)
         {
             StartAmbience();
+        }
+
+        if (playIntroMusic)
+        {
+            PlayIntroMusic();
         }
     }
 
@@ -439,6 +450,77 @@ public class EnvironmentalAudioManager : MonoBehaviour
         if (busAudioSource != null)
         {
             busAudioSource.Stop();
+        }
+    }
+
+    #endregion
+
+    #region Intro Music
+
+    /// <summary>
+    /// Plays the intro music for the configured duration.
+    /// </summary>
+    private void PlayIntroMusic()
+    {
+        // Load soundtrack from Resources
+        AudioClip introClip = Resources.Load<AudioClip>("Audio/soundtrack");
+        if (introClip == null)
+        {
+            Debug.LogWarning("[EnvironmentalAudioManager] Could not load intro music from Resources/Audio/soundtrack");
+            return;
+        }
+
+        // Create audio source for intro music
+        if (introMusicSource == null)
+        {
+            GameObject introObj = new GameObject("IntroMusic");
+            introObj.transform.SetParent(transform);
+            introMusicSource = introObj.AddComponent<AudioSource>();
+            introMusicSource.spatialBlend = 0f; // 2D sound
+            introMusicSource.playOnAwake = false;
+        }
+
+        introMusicSource.clip = introClip;
+        introMusicSource.volume = introMusicVolume;
+        introMusicSource.loop = false;
+        introMusicSource.Play();
+
+        Debug.Log($"[EnvironmentalAudioManager] Playing intro music for {introMusicDuration} seconds");
+
+        // Stop after duration
+        StartCoroutine(StopIntroMusicAfterDelay(introMusicDuration));
+    }
+
+    private System.Collections.IEnumerator StopIntroMusicAfterDelay(float delay)
+    {
+        yield return new WaitForSeconds(delay);
+
+        if (introMusicSource != null && introMusicSource.isPlaying)
+        {
+            // Fade out over 1 second
+            float fadeTime = 1f;
+            float startVolume = introMusicSource.volume;
+
+            for (float t = 0; t < fadeTime; t += Time.deltaTime)
+            {
+                introMusicSource.volume = Mathf.Lerp(startVolume, 0f, t / fadeTime);
+                yield return null;
+            }
+
+            introMusicSource.Stop();
+            introMusicSource.volume = startVolume; // Reset for potential replay
+            Debug.Log("[EnvironmentalAudioManager] Intro music stopped");
+        }
+    }
+
+    /// <summary>
+    /// Stops the intro music immediately.
+    /// </summary>
+    public void StopIntroMusic()
+    {
+        if (introMusicSource != null)
+        {
+            introMusicSource.Stop();
         }
     }
 
