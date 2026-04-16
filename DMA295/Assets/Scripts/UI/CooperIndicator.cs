@@ -56,6 +56,14 @@ public class CooperIndicator : MonoBehaviour
     private Texture2D circleTexture;
     private TextMeshProUGUI captionText;
 
+    // Scan highlight HUD display
+    private GameObject scanHighlightPanel;
+    private TextMeshProUGUI scanLabelText;
+    private TextMeshProUGUI scanTacticalText;
+    private Image scanBackgroundImage;
+    private float scanDisplayTimer = 0f;
+    private const float SCAN_DISPLAY_DURATION = 3f;
+
     private void Awake()
     {
         if (_instance != null && _instance != this)
@@ -284,6 +292,69 @@ public class CooperIndicator : MonoBehaviour
         textRect.anchoredPosition = Vector2.zero;
 
         Debug.Log("[CooperIndicator] Created indicator with circle and caption");
+
+        // Create scan highlight HUD panel below the caption
+        CreateScanHighlightPanel(parent);
+    }
+
+    private void CreateScanHighlightPanel(Transform parent)
+    {
+        // Create container panel for scan highlight info
+        scanHighlightPanel = new GameObject("ScanHighlightPanel");
+        scanHighlightPanel.transform.SetParent(parent, false);
+
+        // Background for scan highlight info
+        scanBackgroundImage = scanHighlightPanel.AddComponent<Image>();
+        scanBackgroundImage.color = new Color(0.05f, 0.15f, 0.25f, 0.85f); // Dark blue tint
+        scanBackgroundImage.raycastTarget = false;
+
+        RectTransform panelRect = scanHighlightPanel.GetComponent<RectTransform>();
+        panelRect.anchorMin = new Vector2(0.5f, 0f);
+        panelRect.anchorMax = new Vector2(0.5f, 0f);
+        panelRect.pivot = new Vector2(0.5f, 1f);
+        panelRect.sizeDelta = new Vector2(95f, 45f);
+        panelRect.anchoredPosition = new Vector2(0f, -5f); // Below the main panel
+
+        // Scan label text
+        GameObject labelObj = new GameObject("ScanLabel");
+        labelObj.transform.SetParent(scanHighlightPanel.transform, false);
+
+        scanLabelText = labelObj.AddComponent<TextMeshProUGUI>();
+        scanLabelText.text = "";
+        scanLabelText.fontSize = 12;
+        scanLabelText.fontStyle = FontStyles.Bold;
+        scanLabelText.color = new Color(0.5f, 0.8f, 1f); // Light blue to match highlight color
+        scanLabelText.alignment = TextAlignmentOptions.Center;
+        scanLabelText.raycastTarget = false;
+        scanLabelText.textWrappingMode = TextWrappingModes.Normal;
+
+        RectTransform labelRect = scanLabelText.rectTransform;
+        labelRect.anchorMin = new Vector2(0f, 0.5f);
+        labelRect.anchorMax = new Vector2(1f, 1f);
+        labelRect.offsetMin = new Vector2(3f, 0f);
+        labelRect.offsetMax = new Vector2(-3f, -2f);
+
+        // Tactical relevance text
+        GameObject tacticalObj = new GameObject("ScanTactical");
+        tacticalObj.transform.SetParent(scanHighlightPanel.transform, false);
+
+        scanTacticalText = tacticalObj.AddComponent<TextMeshProUGUI>();
+        scanTacticalText.text = "";
+        scanTacticalText.fontSize = 9;
+        scanTacticalText.fontStyle = FontStyles.Italic;
+        scanTacticalText.color = new Color(0.7f, 0.7f, 0.7f); // Light gray
+        scanTacticalText.alignment = TextAlignmentOptions.Center;
+        scanTacticalText.raycastTarget = false;
+        scanTacticalText.textWrappingMode = TextWrappingModes.Normal;
+
+        RectTransform tacticalRect = scanTacticalText.rectTransform;
+        tacticalRect.anchorMin = new Vector2(0f, 0f);
+        tacticalRect.anchorMax = new Vector2(1f, 0.5f);
+        tacticalRect.offsetMin = new Vector2(3f, 2f);
+        tacticalRect.offsetMax = new Vector2(-3f, 0f);
+
+        // Start hidden
+        scanHighlightPanel.SetActive(false);
     }
 
     private void Update()
@@ -300,6 +371,9 @@ public class CooperIndicator : MonoBehaviour
 
         // Update colors
         UpdateIndicator();
+
+        // Update scan highlight display timer
+        UpdateScanHighlightDisplay();
     }
 
     private void UpdateIndicator()
@@ -415,6 +489,93 @@ public class CooperIndicator : MonoBehaviour
     /// Gets the current Cooper state being displayed.
     /// </summary>
     public CooperState CurrentDisplayState => currentState;
+
+    #region Scan Highlight HUD
+
+    /// <summary>
+    /// Displays scan highlight info in the HUD below the Cooper indicator.
+    /// </summary>
+    /// <param name="label">The label text (e.g., "Building", "Exit Route")</param>
+    /// <param name="tacticalRelevance">The tactical relevance description</param>
+    public void ShowScanHighlight(string label, string tacticalRelevance)
+    {
+        if (scanHighlightPanel == null) return;
+
+        scanLabelText.text = label;
+        scanTacticalText.text = tacticalRelevance;
+
+        // Adjust panel height based on content
+        bool hasTactical = !string.IsNullOrEmpty(tacticalRelevance);
+        var panelRect = scanHighlightPanel.GetComponent<RectTransform>();
+        panelRect.sizeDelta = new Vector2(95f, hasTactical ? 45f : 25f);
+        scanTacticalText.gameObject.SetActive(hasTactical);
+
+        scanHighlightPanel.SetActive(true);
+        scanDisplayTimer = SCAN_DISPLAY_DURATION;
+
+        Debug.Log($"[CooperIndicator] Showing scan highlight: {label}");
+    }
+
+    /// <summary>
+    /// Hides the scan highlight HUD display.
+    /// </summary>
+    public void HideScanHighlight()
+    {
+        if (scanHighlightPanel != null)
+        {
+            scanHighlightPanel.SetActive(false);
+        }
+        scanDisplayTimer = 0f;
+    }
+
+    /// <summary>
+    /// Updates the scan highlight display timer.
+    /// </summary>
+    private void UpdateScanHighlightDisplay()
+    {
+        if (scanDisplayTimer > 0f)
+        {
+            scanDisplayTimer -= Time.deltaTime;
+
+            // Fade out during last 0.5 seconds
+            if (scanDisplayTimer <= 0.5f && scanDisplayTimer > 0f)
+            {
+                float alpha = scanDisplayTimer / 0.5f;
+                if (scanBackgroundImage != null)
+                {
+                    var bgColor = scanBackgroundImage.color;
+                    bgColor.a = 0.85f * alpha;
+                    scanBackgroundImage.color = bgColor;
+                }
+                if (scanLabelText != null)
+                {
+                    var labelColor = scanLabelText.color;
+                    labelColor.a = alpha;
+                    scanLabelText.color = labelColor;
+                }
+                if (scanTacticalText != null)
+                {
+                    var tacticalColor = scanTacticalText.color;
+                    tacticalColor.a = alpha;
+                    scanTacticalText.color = tacticalColor;
+                }
+            }
+            else if (scanDisplayTimer <= 0f)
+            {
+                HideScanHighlight();
+
+                // Reset colors for next display
+                if (scanBackgroundImage != null)
+                    scanBackgroundImage.color = new Color(0.05f, 0.15f, 0.25f, 0.85f);
+                if (scanLabelText != null)
+                    scanLabelText.color = new Color(0.5f, 0.8f, 1f);
+                if (scanTacticalText != null)
+                    scanTacticalText.color = new Color(0.7f, 0.7f, 0.7f);
+            }
+        }
+    }
+
+    #endregion
 
     #region Demo/Tutorial Methods
 

@@ -72,10 +72,31 @@ public class ScenarioStateMachine : MonoBehaviour
 
     private void Start()
     {
+        // Subscribe to pause end events to advance state immediately after instructional pauses
+        EventBus.Subscribe<InstructionalPauseEndedEvent>(OnInstructionalPauseEnded);
+
         if (autoStartOnSceneLoad && currentState == ScenarioState.None)
         {
             StartCoroutine(AutoStartCoroutine());
         }
+    }
+
+    private void OnDestroy()
+    {
+        EventBus.Unsubscribe<InstructionalPauseEndedEvent>(OnInstructionalPauseEnded);
+    }
+
+    private void OnInstructionalPauseEnded(InstructionalPauseEndedEvent e)
+    {
+        // When the Arrival pause ends, advance to Scanning immediately
+        // This creates a seamless flow: Welcome dialog -> Continue -> Situational Awareness dialog
+        // Note: Scanning state continues after its pause ends to allow user to scan objects
+        if (currentState == ScenarioState.Arrival)
+        {
+            Debug.Log("[ScenarioStateMachine] Arrival pause ended - advancing to Scanning immediately");
+            TransitionTo(ScenarioState.Scanning);
+        }
+        // Other states continue with normal min duration timing after pause ends
     }
 
     private System.Collections.IEnumerator AutoStartCoroutine()
