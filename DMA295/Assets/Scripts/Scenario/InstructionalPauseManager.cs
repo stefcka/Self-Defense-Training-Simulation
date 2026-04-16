@@ -129,6 +129,20 @@ public class InstructionalPauseManager : MonoBehaviour
                 FindCamera();
             }
             PositionCanvas();
+
+            // Direct controller input - any button dismisses the pause (bypass raycast issues)
+            if (OVRInput.GetDown(OVRInput.Button.One) ||          // A button
+                OVRInput.GetDown(OVRInput.Button.Two) ||          // B button
+                OVRInput.GetDown(OVRInput.Button.Three) ||        // X button
+                OVRInput.GetDown(OVRInput.Button.Four) ||         // Y button
+                OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger) ||   // Either trigger
+                OVRInput.GetDown(OVRInput.Button.SecondaryIndexTrigger) ||
+                OVRInput.GetDown(OVRInput.Button.PrimaryHandTrigger) ||    // Either grip
+                OVRInput.GetDown(OVRInput.Button.SecondaryHandTrigger))
+            {
+                Debug.Log("[InstructionalPause] Dismissed via controller button press");
+                ResumePause();
+            }
         }
     }
 
@@ -472,7 +486,19 @@ public class InstructionalPauseManager : MonoBehaviour
         canvasRect.localScale = Vector3.one * 0.001f; // Scale down to meters
         canvasRect.localPosition = Vector3.zero; // Ensure at parent origin
 
-        // Background panel - fill the canvas
+        // Add collider to CANVAS object for reliable raycast (not child with stretch anchors)
+        canvasObj.layer = LayerMask.NameToLayer("Default"); // Change from UI to Default for Physics.Raycast
+        var canvasCollider = canvasObj.AddComponent<BoxCollider>();
+        canvasCollider.size = new Vector3(800f, 500f, 50f); // Match canvas sizeDelta, thick Z for reliable detection
+        canvasCollider.center = Vector3.zero;
+
+        // Make canvas clickable
+        var canvasButton = canvasObj.AddComponent<Button>();
+        canvasButton.onClick.AddListener(ResumePause);
+
+        Debug.Log($"[InstructionalPause] Canvas collider - size: {canvasCollider.size}, worldScale: {canvasObj.transform.lossyScale}");
+
+        // Background panel - fill the canvas (visual only)
         GameObject bgObj = new GameObject("Background");
         bgObj.transform.SetParent(canvasObj.transform, false);  // worldPositionStays = false
 
@@ -534,7 +560,7 @@ public class InstructionalPauseManager : MonoBehaviour
         tipRect.offsetMin = new Vector2(30, 0);
         tipRect.offsetMax = new Vector2(-30, 0);
 
-        // Continue button
+        // Continue button (visual indicator - whole panel is clickable)
         GameObject buttonObj = new GameObject("ContinueButton");
         buttonObj.transform.SetParent(bgObj.transform, false);
 
@@ -550,19 +576,13 @@ public class InstructionalPauseManager : MonoBehaviour
         buttonRect.offsetMin = Vector2.zero;
         buttonRect.offsetMax = Vector2.zero;
 
-        // Add collider for VR interaction (fixed size since layout hasn't run)
-        // Button is 40% of 800 width = 320, 10% of 500 height = 50
-        var buttonCollider = buttonObj.AddComponent<BoxCollider>();
-        buttonCollider.size = new Vector3(320f, 50f, 1f);
-        buttonCollider.center = Vector3.zero;
-
         // Button text
         GameObject buttonTextObj = new GameObject("Text");
         buttonTextObj.transform.SetParent(buttonObj.transform, false);
 
         var buttonText = buttonTextObj.AddComponent<TextMeshProUGUI>();
-        buttonText.text = "Continue";
-        buttonText.fontSize = 24;
+        buttonText.text = "Press any button to continue";
+        buttonText.fontSize = 22;
         buttonText.alignment = TextAlignmentOptions.Center;
         buttonText.color = Color.white;
 
@@ -571,9 +591,6 @@ public class InstructionalPauseManager : MonoBehaviour
         buttonTextRect.anchorMax = Vector2.one;
         buttonTextRect.offsetMin = Vector2.zero;
         buttonTextRect.offsetMax = Vector2.zero;
-
-        // Add colliders for hand/controller raycast interaction
-        UIColliderSetup.SetupCollidersInCanvas(pauseCanvas);
 
         pauseCanvas.gameObject.SetActive(false);
     }
@@ -590,6 +607,24 @@ public class InstructionalPauseManager : MonoBehaviour
             FindCamera();
         }
         PositionCanvas();
+
+        // Debug: verify collider setup on CANVAS (not background)
+        var canvasCollider = pauseCanvas?.GetComponent<BoxCollider>();
+        var canvasButton = pauseCanvas?.GetComponent<Button>();
+        if (canvasCollider != null)
+        {
+            Vector3 worldSize = Vector3.Scale(canvasCollider.size, pauseCanvas.transform.lossyScale);
+            Bounds worldBounds = canvasCollider.bounds;
+            Debug.Log($"[InstructionalPause] Panel shown - collider size: {canvasCollider.size}, " +
+                      $"worldSize: {worldSize:F3}m, hasButton: {canvasButton != null}, " +
+                      $"layer: {pauseCanvas.gameObject.layer}, " +
+                      $"worldPos: {pauseCanvas.transform.position:F2}, " +
+                      $"worldBounds: center={worldBounds.center:F2}, size={worldBounds.size:F3}");
+        }
+        else
+        {
+            Debug.LogError("[InstructionalPause] Canvas collider is NULL!");
+        }
 
         if (titleText != null)
             titleText.text = pause.Title;

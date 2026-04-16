@@ -302,10 +302,19 @@ public class HandPointerUI : MonoBehaviour
         Ray ray = new Ray(origin, direction);
         RaycastHit hit;
 
-        if (Physics.Raycast(ray, out hit, raycastDistance))
+        // Try raycast against ALL layers
+        if (Physics.Raycast(ray, out hit, raycastDistance, Physics.AllLayers))
         {
             var button = hit.collider.GetComponent<Button>();
             var selectable = hit.collider.GetComponent<Selectable>();
+
+            if (debugMode)
+            {
+                Debug.Log($"[HandPointerUI] Raycast hit: {hit.collider.gameObject.name}, " +
+                          $"hasButton: {button != null}, hasSelectable: {selectable != null}, " +
+                          $"distance: {hit.distance:F2}, layer: {hit.collider.gameObject.layer}, " +
+                          $"colliderType: {hit.collider.GetType().Name}");
+            }
 
             if (button != null || selectable != null)
             {
@@ -317,6 +326,11 @@ public class HandPointerUI : MonoBehaviour
                 }
                 return hit.collider.gameObject;
             }
+        }
+        else if (debugMode)
+        {
+            // Log when raycast hits nothing - show ray info
+            Debug.Log($"[HandPointerUI] Raycast MISS - origin: {origin:F2}, dir: {direction:F2}");
         }
 
         // Reset ray color if no UI hit
