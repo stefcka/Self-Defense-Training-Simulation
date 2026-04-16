@@ -1,7 +1,6 @@
 using UnityEngine;
 using UnityEditor;
 using UnityEditor.SceneManagement;
-using System;
 
 /// <summary>
 /// Editor utility to set up ScanHighlightData components on objects in the BusStopScenario scene.
@@ -9,36 +8,9 @@ using System;
 /// </summary>
 public static class ScanHighlightSetup
 {
-    private static Type _scanHighlightDataType;
-
-    private static Type ScanHighlightDataType
-    {
-        get
-        {
-            if (_scanHighlightDataType == null)
-            {
-                // Find the type by name across all assemblies
-                foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
-                {
-                    _scanHighlightDataType = assembly.GetType("ScanHighlightData");
-                    if (_scanHighlightDataType != null)
-                        break;
-                }
-            }
-            return _scanHighlightDataType;
-        }
-    }
-
     [MenuItem("Tools/StandGuard/Setup Scan Highlights")]
     public static void SetupScanHighlights()
     {
-        if (ScanHighlightDataType == null)
-        {
-            EditorUtility.DisplayDialog("Error",
-                "ScanHighlightData type not found. Make sure the main game code compiles first.", "OK");
-            return;
-        }
-
         // Check we're in the right scene
         var scene = EditorSceneManager.GetActiveScene();
         if (!scene.name.Contains("BusStop"))
@@ -109,10 +81,10 @@ public static class ScanHighlightSetup
 
             foreach (var obj in allObjects)
             {
-                if (obj.name.IndexOf(setupData.NameContains, StringComparison.OrdinalIgnoreCase) >= 0)
+                if (obj.name.IndexOf(setupData.NameContains, System.StringComparison.OrdinalIgnoreCase) >= 0)
                 {
                     // Skip if already has component
-                    if (obj.GetComponent(ScanHighlightDataType) != null)
+                    if (obj.GetComponent<ScanHighlightData>() != null)
                         continue;
 
                     // Skip UI elements
@@ -123,26 +95,18 @@ public static class ScanHighlightSetup
                     if (obj.GetComponent<Renderer>() == null && obj.GetComponentInChildren<Renderer>() == null)
                         continue;
 
-                    // Add the component
-                    var scanData = obj.gameObject.AddComponent(ScanHighlightDataType);
-
-                    // Set properties via reflection
-                    var labelField = ScanHighlightDataType.GetField("Label");
-                    var relevanceField = ScanHighlightDataType.GetField("TacticalRelevance");
-
-                    if (labelField != null)
-                        labelField.SetValue(scanData, setupData.Label);
-                    if (relevanceField != null)
-                        relevanceField.SetValue(scanData, setupData.TacticalRelevance);
+                    // Add the component directly
+                    var scanData = Undo.AddComponent<ScanHighlightData>(obj.gameObject);
+                    scanData.Label = setupData.Label;
+                    scanData.TacticalRelevance = setupData.TacticalRelevance;
 
                     // Ensure object has a collider for raycasting
                     if (obj.GetComponent<Collider>() == null && obj.GetComponentInChildren<Collider>() == null)
                     {
-                        // Add a box collider based on renderer bounds
                         var renderer = obj.GetComponent<Renderer>() ?? obj.GetComponentInChildren<Renderer>();
                         if (renderer != null)
                         {
-                            obj.gameObject.AddComponent<BoxCollider>();
+                            Undo.AddComponent<BoxCollider>(obj.gameObject);
                         }
                     }
 
@@ -185,13 +149,7 @@ public static class ScanHighlightSetup
     [MenuItem("Tools/StandGuard/List Scannable Objects")]
     public static void ListScannableObjects()
     {
-        if (ScanHighlightDataType == null)
-        {
-            Debug.Log("[ScanHighlightSetup] ScanHighlightData type not found.");
-            return;
-        }
-
-        var allScannable = GameObject.FindObjectsByType(ScanHighlightDataType, FindObjectsInactive.Include);
+        var allScannable = GameObject.FindObjectsByType<ScanHighlightData>(FindObjectsInactive.Include);
 
         if (allScannable.Length == 0)
         {
@@ -200,42 +158,27 @@ public static class ScanHighlightSetup
         }
 
         Debug.Log($"[ScanHighlightSetup] Found {allScannable.Length} scannable objects:");
-
-        var labelField = ScanHighlightDataType.GetField("Label");
-        var relevanceField = ScanHighlightDataType.GetField("TacticalRelevance");
-
         foreach (var obj in allScannable)
         {
-            var component = obj as Component;
-            if (component == null) continue;
-
-            string label = labelField?.GetValue(obj) as string ?? "Unknown";
-            string relevance = relevanceField?.GetValue(obj) as string ?? "";
-            Debug.Log($"  - {component.gameObject.name}: \"{label}\" - {relevance}");
+            Debug.Log($"  - {obj.gameObject.name}: \"{obj.Label}\" - {obj.TacticalRelevance}");
         }
     }
 
     [MenuItem("Tools/StandGuard/Clear All Scan Highlights")]
     public static void ClearAllScanHighlights()
     {
-        if (ScanHighlightDataType == null)
-        {
-            Debug.Log("[ScanHighlightSetup] ScanHighlightData type not found.");
-            return;
-        }
-
         if (!EditorUtility.DisplayDialog("Confirm Clear",
             "Remove all ScanHighlightData components from the scene?", "Yes", "Cancel"))
         {
             return;
         }
 
-        var allScannable = GameObject.FindObjectsByType(ScanHighlightDataType, FindObjectsInactive.Include);
+        var allScannable = GameObject.FindObjectsByType<ScanHighlightData>(FindObjectsInactive.Include);
         int count = allScannable.Length;
 
         foreach (var obj in allScannable)
         {
-            UnityEngine.Object.DestroyImmediate(obj);
+            Undo.DestroyObjectImmediate(obj);
         }
 
         if (count > 0)

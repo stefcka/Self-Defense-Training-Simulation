@@ -201,8 +201,8 @@ public class ScanningHighlightManager : MonoBehaviour
         highlight.HighlightMaterial.EnableKeyword("_EMISSION");
         renderer.material = highlight.HighlightMaterial;
 
-        // Create label
-        highlight.Label = CreateLabel(obj, data.Label);
+        // Create label with tactical relevance
+        highlight.Label = CreateLabel(obj, data.Label, data.TacticalRelevance);
 
         highlightedObjects[obj] = highlight;
         highlightedCount = highlightedObjects.Count;
@@ -218,7 +218,7 @@ public class ScanningHighlightManager : MonoBehaviour
         Debug.Log($"[ScanningHighlight] Highlighted: {obj.name} - {data.Label}");
     }
 
-    private GameObject CreateLabel(GameObject targetObj, string labelText)
+    private GameObject CreateLabel(GameObject targetObj, string labelText, string tacticalRelevance = "")
     {
         GameObject labelObj;
 
@@ -236,6 +236,11 @@ public class ScanningHighlightManager : MonoBehaviour
 
             labelObj.transform.localScale = Vector3.one * labelScale;
 
+            // Calculate sizes based on whether we have tactical relevance
+            bool hasTactical = !string.IsNullOrEmpty(tacticalRelevance);
+            float totalHeight = hasTactical ? 120f : 60f;
+
+            // Main label text
             var textObj = new GameObject("Text");
             textObj.transform.SetParent(labelObj.transform, false);
 
@@ -247,7 +252,26 @@ public class ScanningHighlightManager : MonoBehaviour
             text.fontStyle = FontStyles.Bold;
 
             var rect = textObj.GetComponent<RectTransform>();
-            rect.sizeDelta = new Vector2(500, 60);
+            rect.sizeDelta = new Vector2(500, 50);
+            rect.anchoredPosition = hasTactical ? new Vector2(0, 30) : Vector2.zero;
+
+            // Add tactical relevance text if provided
+            if (hasTactical)
+            {
+                var tacticalObj = new GameObject("TacticalRelevance");
+                tacticalObj.transform.SetParent(labelObj.transform, false);
+
+                var tacticalText = tacticalObj.AddComponent<TextMeshProUGUI>();
+                tacticalText.text = tacticalRelevance;
+                tacticalText.fontSize = 24;
+                tacticalText.alignment = TextAlignmentOptions.Center;
+                tacticalText.color = new Color(0.8f, 0.8f, 0.8f); // Light gray
+                tacticalText.fontStyle = FontStyles.Italic;
+
+                var tacticalRect = tacticalObj.GetComponent<RectTransform>();
+                tacticalRect.sizeDelta = new Vector2(500, 40);
+                tacticalRect.anchoredPosition = new Vector2(0, -25);
+            }
 
             // Add background
             var bgObj = new GameObject("Background");
@@ -258,7 +282,7 @@ public class ScanningHighlightManager : MonoBehaviour
             bgImage.color = new Color(0, 0, 0, 0.6f);
 
             var bgRect = bgObj.GetComponent<RectTransform>();
-            bgRect.sizeDelta = new Vector2(520, 70);
+            bgRect.sizeDelta = new Vector2(520, totalHeight + 10);
         }
 
         // Position above object
@@ -487,20 +511,6 @@ public class ScanningHighlightManager : MonoBehaviour
     }
 
     #endregion
-}
-
-/// <summary>
-/// Component attached to objects that can be scanned.
-/// Contains label and tactical relevance information.
-/// </summary>
-public class ScanHighlightData : MonoBehaviour
-{
-    [Tooltip("Short label shown above the object (e.g., 'Exit Route')")]
-    public string Label = "Object";
-
-    [Tooltip("Tactical relevance description for training feedback")]
-    [TextArea(2, 4)]
-    public string TacticalRelevance = "";
 }
 
 /// <summary>

@@ -2,6 +2,7 @@ using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using TMPro;
 
 namespace StandGuard.Tests.PlayMode
 {
@@ -172,6 +173,213 @@ namespace StandGuard.Tests.PlayMode
             // Assert
             Assert.AreEqual("Exit Route", highlightData.Label);
             Assert.AreEqual("Safe escape path", highlightData.TacticalRelevance);
+        }
+
+        [UnityTest]
+        public IEnumerator ScanHighlightLabel_IsVisibleToCamera_FromDefaultPosition()
+        {
+            // Arrange - Create camera at default VR position (origin, 1.6m height)
+            var cameraObj = new GameObject("TestCamera");
+            cameraObj.transform.SetParent(managerContainer.transform);
+            cameraObj.transform.position = new Vector3(0f, 1.6f, 0f);
+            cameraObj.transform.rotation = Quaternion.identity;
+            var camera = cameraObj.AddComponent<Camera>();
+            camera.fieldOfView = 90f; // Wide FOV like VR
+            camera.nearClipPlane = 0.01f;
+            camera.farClipPlane = 100f;
+
+            // Create scannable object in front of camera
+            var scannableObj = new GameObject("ScannableObject");
+            scannableObj.transform.SetParent(managerContainer.transform);
+            scannableObj.transform.position = new Vector3(0f, 1f, 3f); // 3m in front
+            var renderer = scannableObj.AddComponent<MeshRenderer>();
+            var filter = scannableObj.AddComponent<MeshFilter>();
+            filter.mesh = GameObject.CreatePrimitive(PrimitiveType.Cube).GetComponent<MeshFilter>().sharedMesh;
+            renderer.material = new Material(Shader.Find("Standard"));
+
+            var highlightData = scannableObj.AddComponent<ScanHighlightData>();
+            highlightData.Label = "Test Object";
+            highlightData.TacticalRelevance = "This is tactical relevance text";
+
+            // Create ScanningHighlightManager
+            var scanManagerObj = new GameObject("ScanningHighlightManager");
+            scanManagerObj.transform.SetParent(managerContainer.transform);
+            var scanManager = scanManagerObj.AddComponent<ScanningHighlightManager>();
+            yield return null;
+
+            // Act - Activate and trigger highlight
+            scanManager.Activate();
+            scanManager.HighlightObject(scannableObj);
+            yield return null;
+            yield return null; // Extra frame for label creation
+
+            // Assert - Find the created label
+            var labelObj = GameObject.Find("ScanLabel");
+            Assert.IsNotNull(labelObj, "ScanLabel should be created");
+
+            // Check label is in front of camera (positive Z relative to camera)
+            Vector3 labelViewportPos = camera.WorldToViewportPoint(labelObj.transform.position);
+            Assert.IsTrue(labelViewportPos.z > 0, "Label should be in front of camera");
+            Assert.IsTrue(labelViewportPos.x >= 0f && labelViewportPos.x <= 1f,
+                "Label X should be within viewport (0-1), was: " + labelViewportPos.x);
+            Assert.IsTrue(labelViewportPos.y >= 0f && labelViewportPos.y <= 1f,
+                "Label Y should be within viewport (0-1), was: " + labelViewportPos.y);
+
+            // Check for TextMeshPro components with correct text
+            var textComponents = labelObj.GetComponentsInChildren<TMPro.TextMeshProUGUI>();
+            Assert.IsTrue(textComponents.Length >= 1, "Label should have at least one text component");
+
+            bool foundLabel = false;
+            bool foundTactical = false;
+            foreach (var text in textComponents)
+            {
+                if (text.text == "Test Object") foundLabel = true;
+                if (text.text == "This is tactical relevance text") foundTactical = true;
+            }
+            Assert.IsTrue(foundLabel, "Label text 'Test Object' should be present");
+            Assert.IsTrue(foundTactical, "Tactical relevance text should be present");
+        }
+
+        [UnityTest]
+        public IEnumerator ScanHighlightLabel_FacesCamera_WhenCreated()
+        {
+            // Arrange - Create camera at default position
+            var cameraObj = new GameObject("TestCamera");
+            cameraObj.transform.SetParent(managerContainer.transform);
+            cameraObj.transform.position = new Vector3(0f, 1.6f, 0f);
+            cameraObj.transform.rotation = Quaternion.identity;
+            var camera = cameraObj.AddComponent<Camera>();
+
+            // Create scannable object
+            var scannableObj = new GameObject("ScannableObject");
+            scannableObj.transform.SetParent(managerContainer.transform);
+            scannableObj.transform.position = new Vector3(2f, 1f, 4f); // Off to the side
+            var renderer = scannableObj.AddComponent<MeshRenderer>();
+            var filter = scannableObj.AddComponent<MeshFilter>();
+            filter.mesh = GameObject.CreatePrimitive(PrimitiveType.Cube).GetComponent<MeshFilter>().sharedMesh;
+            renderer.material = new Material(Shader.Find("Standard"));
+
+            var highlightData = scannableObj.AddComponent<ScanHighlightData>();
+            highlightData.Label = "Side Object";
+            highlightData.TacticalRelevance = "Testing label orientation";
+
+            var scanManagerObj = new GameObject("ScanningHighlightManager");
+            scanManagerObj.transform.SetParent(managerContainer.transform);
+            var scanManager = scanManagerObj.AddComponent<ScanningHighlightManager>();
+            yield return null;
+
+            // Act
+            scanManager.Activate();
+            scanManager.HighlightObject(scannableObj);
+            yield return null;
+            yield return null;
+
+            // Assert - Label should exist and be in viewport
+            var labelObj = GameObject.Find("ScanLabel");
+            Assert.IsNotNull(labelObj, "ScanLabel should be created for side object");
+
+            Vector3 viewportPos = camera.WorldToViewportPoint(labelObj.transform.position);
+            Assert.IsTrue(viewportPos.z > 0, "Side label should be in front of camera");
+        }
+
+        [UnityTest]
+        public IEnumerator ScanHighlightLabel_DisplaysBothTextElements_WithCorrectHierarchy()
+        {
+            // Arrange
+            var cameraObj = new GameObject("TestCamera");
+            cameraObj.transform.SetParent(managerContainer.transform);
+            cameraObj.transform.position = new Vector3(0f, 1.6f, 0f);
+            cameraObj.AddComponent<Camera>();
+
+            var scannableObj = new GameObject("ScannableObject");
+            scannableObj.transform.SetParent(managerContainer.transform);
+            scannableObj.transform.position = new Vector3(0f, 1f, 2f);
+            var renderer = scannableObj.AddComponent<MeshRenderer>();
+            var filter = scannableObj.AddComponent<MeshFilter>();
+            filter.mesh = GameObject.CreatePrimitive(PrimitiveType.Cube).GetComponent<MeshFilter>().sharedMesh;
+            renderer.material = new Material(Shader.Find("Standard"));
+
+            var highlightData = scannableObj.AddComponent<ScanHighlightData>();
+            highlightData.Label = "Exit Route";
+            highlightData.TacticalRelevance = "Primary escape path - leads to public area";
+
+            var scanManagerObj = new GameObject("ScanningHighlightManager");
+            scanManagerObj.transform.SetParent(managerContainer.transform);
+            var scanManager = scanManagerObj.AddComponent<ScanningHighlightManager>();
+            yield return null;
+
+            // Act
+            scanManager.Activate();
+            scanManager.HighlightObject(scannableObj);
+            yield return null;
+            yield return null;
+
+            // Assert
+            var labelObj = GameObject.Find("ScanLabel");
+            Assert.IsNotNull(labelObj, "ScanLabel should exist");
+
+            // Check for Canvas component (world space)
+            var canvas = labelObj.GetComponent<Canvas>();
+            Assert.IsNotNull(canvas, "Label should have Canvas component");
+            Assert.AreEqual(RenderMode.WorldSpace, canvas.renderMode, "Canvas should be WorldSpace");
+
+            // Check for background
+            var background = labelObj.transform.Find("Background");
+            Assert.IsNotNull(background, "Label should have Background child");
+
+            // Check for main text
+            var textTransform = labelObj.transform.Find("Text");
+            Assert.IsNotNull(textTransform, "Label should have Text child");
+            var mainText = textTransform.GetComponent<TMPro.TextMeshProUGUI>();
+            Assert.IsNotNull(mainText, "Text child should have TextMeshProUGUI");
+            Assert.AreEqual("Exit Route", mainText.text, "Main text should match Label");
+
+            // Check for tactical relevance text
+            var tacticalTransform = labelObj.transform.Find("TacticalRelevance");
+            Assert.IsNotNull(tacticalTransform, "Label should have TacticalRelevance child");
+            var tacticalText = tacticalTransform.GetComponent<TMPro.TextMeshProUGUI>();
+            Assert.IsNotNull(tacticalText, "TacticalRelevance child should have TextMeshProUGUI");
+            Assert.AreEqual("Primary escape path - leads to public area", tacticalText.text,
+                "Tactical text should match TacticalRelevance");
+        }
+
+        [UnityTest]
+        public IEnumerator ScanHighlightLabel_PositionedAboveObject()
+        {
+            // Arrange
+            var cameraObj = new GameObject("TestCamera");
+            cameraObj.transform.SetParent(managerContainer.transform);
+            cameraObj.transform.position = new Vector3(0f, 1.6f, 0f);
+            cameraObj.AddComponent<Camera>();
+
+            var scannableObj = new GameObject("ScannableObject");
+            scannableObj.transform.SetParent(managerContainer.transform);
+            scannableObj.transform.position = new Vector3(0f, 0.5f, 3f); // Low object
+            var renderer = scannableObj.AddComponent<MeshRenderer>();
+            var filter = scannableObj.AddComponent<MeshFilter>();
+            filter.mesh = GameObject.CreatePrimitive(PrimitiveType.Cube).GetComponent<MeshFilter>().sharedMesh;
+            renderer.material = new Material(Shader.Find("Standard"));
+
+            var highlightData = scannableObj.AddComponent<ScanHighlightData>();
+            highlightData.Label = "Low Object";
+            highlightData.TacticalRelevance = "Ground level item";
+
+            var scanManagerObj = new GameObject("ScanningHighlightManager");
+            scanManagerObj.transform.SetParent(managerContainer.transform);
+            var scanManager = scanManagerObj.AddComponent<ScanningHighlightManager>();
+            yield return null;
+
+            // Act
+            scanManager.Activate();
+            scanManager.HighlightObject(scannableObj);
+            yield return null;
+            yield return null;
+
+            // Assert - Label should be above the object
+            var labelObj = GameObject.Find("ScanLabel");
+            Assert.IsNotNull(labelObj, "ScanLabel should exist");
+            Assert.IsTrue(labelObj.transform.position.y > scannableObj.transform.position.y,
+                $"Label Y ({labelObj.transform.position.y}) should be above object Y ({scannableObj.transform.position.y})");
         }
 
         #endregion

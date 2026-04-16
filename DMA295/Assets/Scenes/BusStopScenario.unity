@@ -229,7 +229,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7213648}
   - component: {fileID: 7213649}
-  - component: {fileID: 7213650}
   m_Layer: 0
   m_Name: HomelessSpawn
   m_TagString: Respawn
@@ -262,21 +261,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 7213647}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
-  m_Name: 
-  m_EditorClassIdentifier: StandGuard::ScanHighlightData
-  Label: Unknown Contact
-  TacticalRelevance: Approaching individual - assess intent
---- !u!114 &7213650
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7213647}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 1028361316}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Unknown Contact
@@ -2043,6 +2028,7 @@ GameObject:
   m_Component:
   - component: {fileID: 184200909}
   - component: {fileID: 184200908}
+  - component: {fileID: 184200910}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -2085,6 +2071,32 @@ Transform:
   - {fileID: 2102349634}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &184200910
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 184200907}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46f05f28a7999d4448c17152cf9be78c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: StandGuard::ScanningHighlightManager
+  gazeDistance: 50
+  gazeActivationTime: 0.5
+  scanLayerMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  pulseDuration: 2
+  fadeDuration: 0.5
+  highlightColor: {r: 0.19511935, g: 0.5566038, b: 0.15490389, a: 1}
+  maxEmissionIntensity: 5
+  labelDistance: 0.5
+  labelScale: 0.01
+  labelPrefab: {fileID: 0}
+  isActive: 0
+  highlightedCount: 0
 --- !u!1 &192586205
 GameObject:
   m_ObjectHideFlags: 0
@@ -2600,7 +2612,6 @@ GameObject:
   m_Component:
   - component: {fileID: 247466237}
   - component: {fileID: 247466238}
-  - component: {fileID: 247466239}
   m_Layer: 0
   m_Name: House1
   m_TagString: Untagged
@@ -2634,21 +2645,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 247466236}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
-  m_Name: 
-  m_EditorClassIdentifier: StandGuard::ScanHighlightData
-  Label: Building
-  TacticalRelevance: Nearby structure - potential refuge
---- !u!114 &247466239
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 247466236}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 1028361316}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Building
@@ -4224,7 +4221,6 @@ GameObject:
   m_Component:
   - component: {fileID: 372242944}
   - component: {fileID: 372242945}
-  - component: {fileID: 372242946}
   m_Layer: 0
   m_Name: BusStop
   m_TagString: Respawn
@@ -4257,21 +4253,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 372242943}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
-  m_Name: 
-  m_EditorClassIdentifier: StandGuard::ScanHighlightData
-  Label: Bus Stop
-  TacticalRelevance: Designated waiting area - limited cover
---- !u!114 &372242946
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 372242943}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 1028361316}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Bus Stop
@@ -4706,10 +4688,10 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 1220109061593607075, guid: e1d32747d09c9db4ebaeb409cbf1a9d1, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 844828179}
+      addedObject: {fileID: 844828178}
     - targetCorrespondingSourceObject: {fileID: 1220109061593607075, guid: e1d32747d09c9db4ebaeb409cbf1a9d1, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 844828178}
+      addedObject: {fileID: 844828179}
   m_SourcePrefab: {fileID: 100100000, guid: e1d32747d09c9db4ebaeb409cbf1a9d1, type: 3}
 --- !u!4 &396748675 stripped
 Transform:
@@ -4726,7 +4708,6 @@ GameObject:
   m_Component:
   - component: {fileID: 398116205}
   - component: {fileID: 398116206}
-  - component: {fileID: 398116207}
   m_Layer: 0
   m_Name: Tree4
   m_TagString: Untagged
@@ -4762,21 +4743,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 398116204}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
-  m_Name: 
-  m_EditorClassIdentifier: StandGuard::ScanHighlightData
-  Label: Vertical Cover
-  TacticalRelevance: Natural cover and concealment
---- !u!114 &398116207
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 398116204}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 1028361316}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Vertical Cover
@@ -5023,7 +4990,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 444582758}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1028361316}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Vertical Cover
@@ -5160,10 +5127,10 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 3592177867728365202, guid: fc9e91eb22879f84eac056473c581b5b, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1351558877}
+      addedObject: {fileID: 1351558876}
     - targetCorrespondingSourceObject: {fileID: 3592177867728365202, guid: fc9e91eb22879f84eac056473c581b5b, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1351558876}
+      addedObject: {fileID: 1351558877}
   m_SourcePrefab: {fileID: 100100000, guid: fc9e91eb22879f84eac056473c581b5b, type: 3}
 --- !u!4 &446875212 stripped
 Transform:
@@ -6529,7 +6496,6 @@ GameObject:
   m_Component:
   - component: {fileID: 566968774}
   - component: {fileID: 566968775}
-  - component: {fileID: 566968776}
   m_Layer: 0
   m_Name: OldLadySpawn
   m_TagString: Respawn
@@ -6562,21 +6528,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 566968773}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
-  m_Name: 
-  m_EditorClassIdentifier: StandGuard::ScanHighlightData
-  Label: Potential Witness
-  TacticalRelevance: Bystander who may provide assistance
---- !u!114 &566968776
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 566968773}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 1028361316}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Potential Witness
@@ -7337,7 +7289,6 @@ GameObject:
   - component: {fileID: 636260513}
   - component: {fileID: 636260512}
   - component: {fileID: 636260515}
-  - component: {fileID: 636260516}
   m_Layer: 0
   m_Name: HouseBody
   m_TagString: Untagged
@@ -7447,21 +7398,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 636260510}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
-  m_Name: 
-  m_EditorClassIdentifier: StandGuard::ScanHighlightData
-  Label: Building
-  TacticalRelevance: Nearby structure - potential refuge
---- !u!114 &636260516
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 636260510}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 1028361316}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Building
@@ -8897,21 +8834,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1753792968}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!115 &807198542
-MonoScript:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: 
-  serializedVersion: 7
-  m_DefaultReferences: {}
-  m_Icon: {fileID: 0}
-  m_Type: 0
-  m_ExecutionOrder: 0
-  m_ClassName: ScanHighlightData
-  m_Namespace: 
-  m_AssemblyName: StandGuard
 --- !u!1 &810021094
 GameObject:
   m_ObjectHideFlags: 0
@@ -9269,7 +9191,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 844828175}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Vehicle
@@ -9765,7 +9687,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 927146800}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Obstruction
@@ -10091,7 +10013,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 943990708}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Potential Witness
@@ -11178,21 +11100,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1025047056}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!115 &1028361316
-MonoScript:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: 
-  serializedVersion: 7
-  m_DefaultReferences: {}
-  m_Icon: {fileID: 0}
-  m_Type: 0
-  m_ExecutionOrder: 0
-  m_ClassName: ScanHighlightData
-  m_Namespace: 
-  m_AssemblyName: StandGuard
 --- !u!1 &1033963253
 GameObject:
   m_ObjectHideFlags: 0
@@ -11238,7 +11145,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1033963253}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Obstruction
@@ -11956,7 +11863,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1114525091}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Vertical Cover
@@ -12203,7 +12110,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1152317612}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Building
@@ -12420,7 +12327,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 960097965}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Unknown Contact
@@ -13284,7 +13191,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1281602423}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Threat
@@ -13334,7 +13241,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1292464533}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Vertical Cover
@@ -13624,7 +13531,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1304868106}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Vertical Cover
@@ -14431,7 +14338,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1339400485}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Obstruction
@@ -14640,7 +14547,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1351558873}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Vehicle
@@ -15479,7 +15386,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1416280095}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Soft Cover
@@ -15925,15 +15832,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 186757882122740016, guid: bcc8732b8b44622449c23934f89e68c0, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1460098788}
-    - targetCorrespondingSourceObject: {fileID: 186757882122740016, guid: bcc8732b8b44622449c23934f89e68c0, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1460098789}
-    - targetCorrespondingSourceObject: {fileID: 3801238220885555275, guid: bcc8732b8b44622449c23934f89e68c0, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 943990712}
     - targetCorrespondingSourceObject: {fileID: 3801238220885555275, guid: bcc8732b8b44622449c23934f89e68c0, type: 3}
       insertIndex: -1
       addedObject: {fileID: 943990711}
+    - targetCorrespondingSourceObject: {fileID: 3801238220885555275, guid: bcc8732b8b44622449c23934f89e68c0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 943990712}
   m_SourcePrefab: {fileID: 100100000, guid: bcc8732b8b44622449c23934f89e68c0, type: 3}
 --- !u!4 &1460098783 stripped
 Transform:
@@ -16003,21 +15907,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 327090847}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
-  m_Name: 
-  m_EditorClassIdentifier: StandGuard::ScanHighlightData
-  Label: Potential Witness
-  TacticalRelevance: Bystander who may provide assistance
---- !u!114 &1460098789
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 327090847}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 1028361316}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Potential Witness
@@ -16395,7 +16285,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1499741556}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Potential Witness
@@ -16493,7 +16383,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1502832455}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Exit Route
@@ -16628,7 +16518,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1510009440}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Threat
@@ -16846,7 +16736,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1524882519}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Building
@@ -17104,7 +16994,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1542917338}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Building
@@ -18950,7 +18840,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1712708250}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Obstruction
@@ -19058,7 +18948,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1717595803}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Potential Witness
@@ -20830,7 +20720,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1840404556}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Building
@@ -21901,7 +21791,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1137929871}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Escape Vehicle
@@ -22158,7 +22048,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1956241781}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Threat
@@ -22316,7 +22206,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1965605824}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Obstruction
@@ -22624,7 +22514,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1975399580}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Potential Witness
@@ -23273,7 +23163,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 2009955765}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Bus Stop
@@ -23787,7 +23677,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 2037467436}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Vertical Cover
@@ -24512,7 +24402,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 2116254868}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 807198542}
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Exit Route

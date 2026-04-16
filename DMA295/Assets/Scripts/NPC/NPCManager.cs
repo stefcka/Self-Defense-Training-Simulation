@@ -78,8 +78,8 @@ public class NPCManager : MonoBehaviour
 
     private GameObject ResolvePrefab(GameObject existingPrefab, string placeholderName)
     {
-        // Find the placeholder in scene (if it exists and is active)
-        GameObject placeholder = GameObject.Find(placeholderName);
+        // Find the placeholder in scene (including inactive objects)
+        GameObject placeholder = FindPlaceholderByName(placeholderName);
 
         // If prefab already assigned, extract source prefab from it and disable it
         if (existingPrefab != null)
@@ -104,6 +104,28 @@ public class NPCManager : MonoBehaviour
         }
 
         Debug.LogWarning($"[NPCManager] No prefab or placeholder found for {placeholderName}");
+        return null;
+    }
+
+    private GameObject FindPlaceholderByName(string placeholderName)
+    {
+        // First try active objects (faster)
+        GameObject found = GameObject.Find(placeholderName);
+        if (found != null) return found;
+
+        // Search all objects including inactive
+        var allTransforms = Resources.FindObjectsOfTypeAll<Transform>();
+        foreach (var t in allTransforms)
+        {
+            // Skip prefabs and non-scene objects
+            if (!t.gameObject.scene.IsValid()) continue;
+            if (t.gameObject.name == placeholderName)
+            {
+                Debug.Log($"[NPCManager] Found inactive placeholder: {placeholderName}");
+                return t.gameObject;
+            }
+        }
+
         return null;
     }
 
