@@ -2601,7 +2601,7 @@ GameObject:
   - component: {fileID: 249876411}
   - component: {fileID: 249876412}
   m_Layer: 0
-  m_Name: CooperBorderRenderer
+  m_Name: CooperBorderIndicator
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2631,15 +2631,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 249876410}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 150827841465ad14492eeeaf4a6b6662, type: 3}
+  m_Script: {fileID: 11500000, guid: a8b4510084befa042a2523d5f0f5791e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CooperBorderRenderer
-  yellowColor: {r: 1, g: 0.9, b: 0.2, a: 0.3}
-  orangeColor: {r: 1, g: 0.5, b: 0.1, a: 0.5}
-  redColor: {r: 1, g: 0.1, b: 0.1, a: 0.6}
-  blackFlashColor: {r: 0.1, g: 0, b: 0, a: 0.8}
-  borderWidth: 0.15
-  borderSoftness: 0.1
+  whiteColor: {r: 0.8, g: 0.8, b: 0.8, a: 0.5}
+  yellowColor: {r: 1, g: 0.9, b: 0.2, a: 0.8}
+  orangeColor: {r: 1, g: 0.5, b: 0.1, a: 0.9}
+  redColor: {r: 1, g: 0.1, b: 0.1, a: 1}
+  blackFlashColor: {r: 0.1, g: 0, b: 0, a: 1}
   yellowPulseRate: 1
   orangePulseRate: 2
   redPulseRate: 3
@@ -2647,7 +2646,6 @@ MonoBehaviour:
   currentState: 0
   currentIntensity: 0
   transitionSpeed: 5
-  borderMaterial: {fileID: 0}
 --- !u!1 &251968450
 GameObject:
   m_ObjectHideFlags: 0
@@ -8299,6 +8297,9 @@ MonoBehaviour:
   autoStart: 1
   adjustForTension: 1
   tensionDuckAmount: 0.3
+  playIntroMusic: 1
+  introMusicDuration: 6
+  introMusicVolume: 0.2
 --- !u!4 &786544646
 Transform:
   m_ObjectHideFlags: 0
@@ -13716,7 +13717,7 @@ MonoBehaviour:
   escalatedColor: {r: 1, g: 0.3, b: 0.3, a: 1}
   currentContext: 0
   visiblePhrases: []
-  panelPrefab: {fileID: 0}
+  panelPrefab: {fileID: 1325931950540252472, guid: 0a8823afb287105468ca0cc296a32c8b, type: 3}
   panelContainer: {fileID: 0}
 --- !u!1 &1338050303
 GameObject:

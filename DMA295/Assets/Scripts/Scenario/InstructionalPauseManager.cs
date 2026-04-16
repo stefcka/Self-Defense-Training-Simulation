@@ -49,9 +49,16 @@ public class InstructionalPauseManager : MonoBehaviour
     [SerializeField] private AudioClip pauseSound;
     [SerializeField] private AudioClip resumeSound;
 
+    [Header("Position Settings")]
+    [SerializeField] private float distanceFromCamera = 1.5f;
+    [SerializeField] private float heightOffset = 0f;
+
     [Header("State")]
     [SerializeField] private bool isPaused = false;
     [SerializeField] private string currentPauseId = "";
+
+    // Camera tracking
+    private Transform cameraTransform;
 
     // Pause definitions
     private Dictionary<string, InstructionalPause> pauseDefinitions = new Dictionary<string, InstructionalPause>();
@@ -110,6 +117,83 @@ public class InstructionalPauseManager : MonoBehaviour
     {
         EventBus.Unsubscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
         EventBus.Unsubscribe<NPCStateChangedEvent>(OnNPCStateChanged);
+    }
+
+    private void Update()
+    {
+        // Position canvas when visible
+        if (isPaused && pauseCanvas != null && pauseCanvas.gameObject.activeInHierarchy)
+        {
+            if (cameraTransform == null)
+            {
+                FindCamera();
+            }
+            PositionCanvas();
+        }
+    }
+
+    private void FindCamera()
+    {
+        // Try OVRCameraRig first (Meta XR SDK)
+        var cameraRig = FindAnyObjectByType<OVRCameraRig>();
+        if (cameraRig != null)
+        {
+            cameraTransform = cameraRig.centerEyeAnchor;
+            Debug.Log($"[InstructionalPause] Found OVRCameraRig, using centerEyeAnchor: {cameraTransform?.name}");
+            return;
+        }
+
+        // Try Building Blocks Camera Rig
+        var bbRig = GameObject.Find("[BuildingBlock] Camera Rig");
+        if (bbRig != null)
+        {
+            var centerEye = bbRig.transform.Find("TrackingSpace/CenterEyeAnchor");
+            if (centerEye != null)
+            {
+                cameraTransform = centerEye;
+                Debug.Log("[InstructionalPause] Found Building Blocks CenterEyeAnchor");
+                return;
+            }
+        }
+
+        // Try by name
+        var centerEyeByName = GameObject.Find("CenterEyeAnchor");
+        if (centerEyeByName != null)
+        {
+            cameraTransform = centerEyeByName.transform;
+            Debug.Log("[InstructionalPause] Found CenterEyeAnchor by name");
+            return;
+        }
+
+        // Fallback to main camera
+        if (Camera.main != null)
+        {
+            cameraTransform = Camera.main.transform;
+            Debug.Log($"[InstructionalPause] Using Camera.main: {cameraTransform.name}");
+        }
+    }
+
+    private void PositionCanvas()
+    {
+        if (pauseCanvas == null || cameraTransform == null) return;
+
+        // Get camera forward direction (flattened to horizon for stability)
+        Vector3 forward = cameraTransform.forward;
+        forward.y = 0;
+        forward.Normalize();
+
+        // If forward is zero (looking straight up/down), use camera's forward
+        if (forward.sqrMagnitude < 0.01f)
+        {
+            forward = cameraTransform.forward;
+        }
+
+        // Position in front of camera at eye level
+        Vector3 position = cameraTransform.position + forward * distanceFromCamera;
+        position.y = cameraTransform.position.y + heightOffset;
+
+        pauseCanvas.transform.position = position;
+        pauseCanvas.transform.rotation = Quaternion.LookRotation(forward);
     }
 
     #region Pause Definitions
@@ -351,35 +435,12 @@ public class InstructionalPauseManager : MonoBehaviour
     {
         if (pauseCanvas != null) return;
 
-        // Find VR camera to parent canvas to
-        Transform cameraTransform = null;
-        var cameraRig = FindAnyObjectByType<OVRCameraRig>();
-        if (cameraRig != null)
-        {
-            cameraTransform = cameraRig.centerEyeAnchor;
-        }
-        if (cameraTransform == null)
-        {
-            var centerEye = GameObject.Find("CenterEyeAnchor");
-            if (centerEye != null) cameraTransform = centerEye.transform;
-        }
-        if (cameraTransform == null)
-        {
-            cameraTransform = Camera.main?.transform;
-        }
+        // Find camera for positioning
+        FindCamera();
 
-        // Create canvas as child of camera for headtracking
+        // Create canvas as child of THIS object (not the camera) - positioning happens in Update
         GameObject canvasObj = new GameObject("InstructionalPauseCanvas");
-        if (cameraTransform != null)
-        {
-            canvasObj.transform.SetParent(cameraTransform);
-            Debug.Log($"[InstructionalPause] Canvas parented to {cameraTransform.name}");
-        }
-        else
-        {
-            canvasObj.transform.SetParent(transform);
-            Debug.LogWarning("[InstructionalPause] No camera found, canvas won't headtrack");
-        }
+        canvasObj.transform.SetParent(transform);
         canvasObj.layer = LayerMask.NameToLayer("UI");
 
         pauseCanvas = canvasObj.AddComponent<Canvas>();
@@ -387,28 +448,26 @@ public class InstructionalPauseManager : MonoBehaviour
         pauseCanvas.sortingOrder = 100;
 
         var scaler = canvasObj.AddComponent<CanvasScaler>();
-        scaler.dynamicPixelsPerUnit = 100f;
+        scaler.dynamicPixelsPerUnit = 10f;
 
         canvasObj.AddComponent<GraphicRaycaster>();
 
         canvasGroup = canvasObj.AddComponent<CanvasGroup>();
         canvasGroup.alpha = 0f;
 
-        // Set canvas size and position for VR headtracking
+        // Set canvas size - positioning happens in Update/PositionCanvas
         var canvasRect = canvasObj.GetComponent<RectTransform>();
-        canvasRect.sizeDelta = new Vector2(600, 400);
-        canvasRect.localScale = Vector3.one * 0.001f;
-        canvasRect.localPosition = new Vector3(0, 0, 1.0f); // 1m in front, centered
-        canvasRect.localRotation = Quaternion.identity;
+        canvasRect.sizeDelta = new Vector2(800, 500); // Larger for VR readability
+        canvasRect.localScale = Vector3.one * 0.001f; // Scale down to meters
 
-        Debug.Log($"[InstructionalPause] Canvas created with size 600x400, scale 0.001, position {canvasRect.localPosition}");
+        Debug.Log($"[InstructionalPause] Canvas created - will position relative to camera: {cameraTransform?.name}");
 
         // Background panel - fill the canvas
         GameObject bgObj = new GameObject("Background");
         bgObj.transform.SetParent(canvasObj.transform);
 
         backgroundPanel = bgObj.AddComponent<Image>();
-        backgroundPanel.color = Color.red; // Bright red for visibility testing
+        backgroundPanel.color = new Color(0.15f, 0.15f, 0.2f, 0.95f); // Dark semi-transparent
 
         var bgRect = bgObj.GetComponent<RectTransform>();
         bgRect.anchorMin = Vector2.zero;
@@ -512,8 +571,15 @@ public class InstructionalPauseManager : MonoBehaviour
         }
 
         pauseCanvas.gameObject.SetActive(true);
-        // Canvas is child of camera, no need to reposition - it headtracks automatically
-        Debug.Log($"[InstructionalPause] Canvas shown - world pos: {pauseCanvas.transform.position}, local pos: {pauseCanvas.transform.localPosition}, scale: {pauseCanvas.transform.localScale}, active: {pauseCanvas.gameObject.activeInHierarchy}");
+
+        // Position canvas in front of player
+        if (cameraTransform == null)
+        {
+            FindCamera();
+        }
+        PositionCanvas();
+
+        Debug.Log($"[InstructionalPause] Canvas shown - world pos: {pauseCanvas.transform.position}, scale: {pauseCanvas.transform.localScale}, active: {pauseCanvas.gameObject.activeInHierarchy}");
 
         if (titleText != null)
             titleText.text = pause.Title;

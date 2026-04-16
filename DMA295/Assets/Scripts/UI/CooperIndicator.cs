@@ -42,6 +42,10 @@ public class CooperIndicator : MonoBehaviour
     [Header("Transition")]
     [SerializeField] private float transitionSpeed = 5f;
 
+    [Header("Position Settings")]
+    [SerializeField] private float distanceFromCamera = 0.6f;
+    [SerializeField] private Vector2 offsetFromCenter = new Vector2(-0.25f, -0.15f); // Lower left
+
     // Canvas components
     private Canvas overlayCanvas;
     private Transform cameraTransform;
@@ -94,29 +98,7 @@ public class CooperIndicator : MonoBehaviour
 
     private void CreateIndicatorCanvas()
     {
-        // Find VR camera - try multiple methods
-        var cameraRig = FindAnyObjectByType<OVRCameraRig>();
-        if (cameraRig != null)
-        {
-            cameraTransform = cameraRig.centerEyeAnchor;
-            Debug.Log($"[CooperIndicator] Found OVRCameraRig, using centerEyeAnchor: {cameraTransform?.name}");
-        }
-
-        if (cameraTransform == null)
-        {
-            var centerEye = GameObject.Find("CenterEyeAnchor");
-            if (centerEye != null)
-            {
-                cameraTransform = centerEye.transform;
-                Debug.Log("[CooperIndicator] Found CenterEyeAnchor by name");
-            }
-        }
-
-        if (cameraTransform == null)
-        {
-            cameraTransform = Camera.main?.transform;
-            Debug.Log($"[CooperIndicator] Using Camera.main: {cameraTransform?.name}");
-        }
+        FindCamera();
 
         if (cameraTransform == null)
         {
@@ -124,9 +106,9 @@ public class CooperIndicator : MonoBehaviour
             return;
         }
 
-        // Create canvas as child of camera so it moves with head
+        // Create canvas as child of THIS object (not the camera) - positioning happens in Update
         GameObject canvasObj = new GameObject("CooperIndicatorCanvas");
-        canvasObj.transform.SetParent(cameraTransform);
+        canvasObj.transform.SetParent(transform);
         canvasObj.layer = LayerMask.NameToLayer("UI");
 
         overlayCanvas = canvasObj.AddComponent<Canvas>();
@@ -135,20 +117,88 @@ public class CooperIndicator : MonoBehaviour
 
         // Add CanvasScaler for proper VR rendering
         var scaler = canvasObj.AddComponent<CanvasScaler>();
-        scaler.dynamicPixelsPerUnit = 100f;
+        scaler.dynamicPixelsPerUnit = 10f;
 
-        // Position canvas in front of camera, offset to lower left
-        // Must be beyond camera near clip plane (0.01m for Quest)
+        // Add graphic raycaster for interaction support
+        canvasObj.AddComponent<GraphicRaycaster>();
+
+        // Set canvas size - will be positioned in Update
         RectTransform canvasRect = overlayCanvas.GetComponent<RectTransform>();
         canvasRect.sizeDelta = new Vector2(200, 200);
-        canvasRect.localScale = Vector3.one * 0.002f; // Larger scale for visibility
-        canvasRect.localPosition = new Vector3(-0.25f, -0.20f, 0.8f); // Lower left, 0.8m in front
-        canvasRect.localRotation = Quaternion.identity;
+        canvasRect.localScale = Vector3.one * 0.001f; // Scale down to meters
 
-        Debug.Log($"[CooperIndicator] Canvas created - local pos: {canvasRect.localPosition}, world pos: {canvasRect.position}, scale: {canvasRect.localScale}, parented to: {cameraTransform.name}");
+        Debug.Log($"[CooperIndicator] Canvas created - will be positioned relative to camera: {cameraTransform.name}");
 
         // Create circle indicator
         CreateCircleIndicator(canvasObj.transform);
+
+        // Position immediately
+        PositionCanvas();
+    }
+
+    private void FindCamera()
+    {
+        // Try OVRCameraRig first (Meta XR SDK)
+        var cameraRig = FindAnyObjectByType<OVRCameraRig>();
+        if (cameraRig != null)
+        {
+            cameraTransform = cameraRig.centerEyeAnchor;
+            Debug.Log($"[CooperIndicator] Found OVRCameraRig, using centerEyeAnchor: {cameraTransform?.name}");
+            return;
+        }
+
+        // Try Building Blocks Camera Rig
+        var bbRig = GameObject.Find("[BuildingBlock] Camera Rig");
+        if (bbRig != null)
+        {
+            var centerEye = bbRig.transform.Find("TrackingSpace/CenterEyeAnchor");
+            if (centerEye != null)
+            {
+                cameraTransform = centerEye;
+                Debug.Log("[CooperIndicator] Found Building Blocks CenterEyeAnchor");
+                return;
+            }
+        }
+
+        // Try by name
+        var centerEyeByName = GameObject.Find("CenterEyeAnchor");
+        if (centerEyeByName != null)
+        {
+            cameraTransform = centerEyeByName.transform;
+            Debug.Log("[CooperIndicator] Found CenterEyeAnchor by name");
+            return;
+        }
+
+        // Fallback to main camera
+        if (Camera.main != null)
+        {
+            cameraTransform = Camera.main.transform;
+            Debug.Log($"[CooperIndicator] Using Camera.main: {cameraTransform.name}");
+        }
+    }
+
+    private void PositionCanvas()
+    {
+        if (overlayCanvas == null || cameraTransform == null) return;
+
+        // Get camera forward direction (flattened to horizon)
+        Vector3 forward = cameraTransform.forward;
+        forward.y = 0;
+        forward.Normalize();
+
+        // If forward is zero (looking straight up/down), use camera's forward
+        if (forward.sqrMagnitude < 0.01f)
+        {
+            forward = cameraTransform.forward;
+        }
+
+        // Calculate position: in front of camera with offset for lower-left
+        Vector3 position = cameraTransform.position + cameraTransform.forward * distanceFromCamera;
+        position += cameraTransform.right * offsetFromCenter.x;
+        position += cameraTransform.up * offsetFromCenter.y;
+
+        overlayCanvas.transform.position = position;
+        overlayCanvas.transform.rotation = Quaternion.LookRotation(overlayCanvas.transform.position - cameraTransform.position);
     }
 
     private void CreateCircleIndicator(Transform parent)
@@ -183,11 +233,11 @@ public class CooperIndicator : MonoBehaviour
         }
         circleTexture.Apply();
 
-        // Create background panel for visibility
+        // Create semi-transparent dark background for contrast
         GameObject bgObj = new GameObject("Background");
         bgObj.transform.SetParent(parent);
-        var bgImage = bgObj.AddComponent<UnityEngine.UI.Image>();
-        bgImage.color = Color.blue; // Bright blue for visibility testing
+        var bgImage = bgObj.AddComponent<Image>();
+        bgImage.color = new Color(0.1f, 0.1f, 0.1f, 0.7f);
         bgImage.raycastTarget = false;
 
         RectTransform bgRect = bgObj.GetComponent<RectTransform>();
@@ -206,7 +256,7 @@ public class CooperIndicator : MonoBehaviour
         circleIndicator.raycastTarget = false;
 
         // Center the circle in the canvas
-        float circleSize = 100f;
+        float circleSize = 120f;
 
         RectTransform rect = circleIndicator.rectTransform;
         rect.anchorMin = new Vector2(0.5f, 0.55f);
@@ -221,23 +271,34 @@ public class CooperIndicator : MonoBehaviour
 
         captionText = textObj.AddComponent<TextMeshProUGUI>();
         captionText.text = "Cooper Code";
-        captionText.fontSize = 24;
+        captionText.fontSize = 28;
         captionText.color = Color.white;
         captionText.alignment = TextAlignmentOptions.Center;
         captionText.raycastTarget = false;
 
         RectTransform textRect = captionText.rectTransform;
-        textRect.anchorMin = new Vector2(0.5f, 0.2f);
-        textRect.anchorMax = new Vector2(0.5f, 0.2f);
+        textRect.anchorMin = new Vector2(0.5f, 0.15f);
+        textRect.anchorMax = new Vector2(0.5f, 0.15f);
         textRect.pivot = new Vector2(0.5f, 0.5f);
-        textRect.sizeDelta = new Vector2(180f, 30f);
+        textRect.sizeDelta = new Vector2(180f, 40f);
         textRect.anchoredPosition = Vector2.zero;
 
-        Debug.Log("[CooperIndicator] Created indicator in lower left corner");
+        Debug.Log("[CooperIndicator] Created indicator with circle and caption");
     }
 
     private void Update()
     {
+        // Keep finding camera if not found yet
+        if (cameraTransform == null)
+        {
+            FindCamera();
+            if (cameraTransform == null) return;
+        }
+
+        // Position canvas relative to camera
+        PositionCanvas();
+
+        // Update colors
         UpdateIndicator();
     }
 
