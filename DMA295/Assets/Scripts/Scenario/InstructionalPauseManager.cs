@@ -351,9 +351,35 @@ public class InstructionalPauseManager : MonoBehaviour
     {
         if (pauseCanvas != null) return;
 
-        // Create canvas
+        // Find VR camera to parent canvas to
+        Transform cameraTransform = null;
+        var cameraRig = FindAnyObjectByType<OVRCameraRig>();
+        if (cameraRig != null)
+        {
+            cameraTransform = cameraRig.centerEyeAnchor;
+        }
+        if (cameraTransform == null)
+        {
+            var centerEye = GameObject.Find("CenterEyeAnchor");
+            if (centerEye != null) cameraTransform = centerEye.transform;
+        }
+        if (cameraTransform == null)
+        {
+            cameraTransform = Camera.main?.transform;
+        }
+
+        // Create canvas as child of camera for headtracking
         GameObject canvasObj = new GameObject("InstructionalPauseCanvas");
-        canvasObj.transform.SetParent(transform);
+        if (cameraTransform != null)
+        {
+            canvasObj.transform.SetParent(cameraTransform);
+            Debug.Log($"[InstructionalPause] Canvas parented to {cameraTransform.name}");
+        }
+        else
+        {
+            canvasObj.transform.SetParent(transform);
+            Debug.LogWarning("[InstructionalPause] No camera found, canvas won't headtrack");
+        }
         canvasObj.layer = LayerMask.NameToLayer("UI");
 
         pauseCanvas = canvasObj.AddComponent<Canvas>();
@@ -368,12 +394,14 @@ public class InstructionalPauseManager : MonoBehaviour
         canvasGroup = canvasObj.AddComponent<CanvasGroup>();
         canvasGroup.alpha = 0f;
 
-        // Set canvas size for VR (will be positioned by ShowPauseUI)
+        // Set canvas size and position for VR headtracking
         var canvasRect = canvasObj.GetComponent<RectTransform>();
-        canvasRect.sizeDelta = new Vector2(800, 500);
-        canvasRect.localScale = Vector3.one * 0.0008f; // Slightly larger for readability
+        canvasRect.sizeDelta = new Vector2(600, 400);
+        canvasRect.localScale = Vector3.one * 0.001f;
+        canvasRect.localPosition = new Vector3(0, 0, 1.0f); // 1m in front, centered
+        canvasRect.localRotation = Quaternion.identity;
 
-        Debug.Log("[InstructionalPause] Canvas created with size 800x500, scale 0.0008");
+        Debug.Log($"[InstructionalPause] Canvas created with size 600x400, scale 0.001, position {canvasRect.localPosition}");
 
         // Background panel - fill the canvas
         GameObject bgObj = new GameObject("Background");
@@ -484,31 +512,8 @@ public class InstructionalPauseManager : MonoBehaviour
         }
 
         pauseCanvas.gameObject.SetActive(true);
-
-        // Position in front of player
-        Transform playerHead = GetPlayerHeadTransform();
-        if (playerHead != null)
-        {
-            Vector3 forward = playerHead.forward;
-            forward.y = 0;
-            if (forward.magnitude < 0.1f) forward = Vector3.forward;
-            forward.Normalize();
-
-            Vector3 pos = playerHead.position + forward * 1.0f; // 1m in front
-            pos.y = playerHead.position.y - 0.1f; // Slightly below eye level
-
-            pauseCanvas.transform.position = pos;
-            pauseCanvas.transform.rotation = Quaternion.LookRotation(forward);
-
-            Debug.Log($"[InstructionalPause] Canvas positioned at {pos}, facing {forward}, head at {playerHead.position}");
-        }
-        else
-        {
-            Debug.LogWarning("[InstructionalPause] Could not find player head transform!");
-            // Fallback position
-            pauseCanvas.transform.position = new Vector3(0, 1.5f, 1.5f);
-            pauseCanvas.transform.rotation = Quaternion.identity;
-        }
+        // Canvas is child of camera, no need to reposition - it headtracks automatically
+        Debug.Log("[InstructionalPause] Canvas shown (headtracking enabled)");
 
         if (titleText != null)
             titleText.text = pause.Title;
