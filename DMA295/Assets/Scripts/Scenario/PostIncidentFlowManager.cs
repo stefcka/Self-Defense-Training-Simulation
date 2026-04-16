@@ -265,7 +265,7 @@ public class PostIncidentFlowManager : MonoBehaviour
     private void FindNPCs()
     {
         oldLady = Object.FindAnyObjectByType<OldLadyNPC>();
-        pedestrians = Object.FindObjectsByType<PedestrianNPC>(FindObjectsSortMode.None);
+        pedestrians = Object.FindObjectsByType<PedestrianNPC>(FindObjectsInactive.Exclude);
     }
 
     private IEnumerator AftermathSequence()

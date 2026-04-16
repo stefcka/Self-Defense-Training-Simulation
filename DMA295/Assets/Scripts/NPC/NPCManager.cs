@@ -54,8 +54,39 @@ public class NPCManager : MonoBehaviour
 
     private void Start()
     {
+        FindPlaceholderPrefabs();
         FindSpawnPoints();
         SubscribeToScenarioEvents();
+    }
+
+    private void FindPlaceholderPrefabs()
+    {
+        // Find placeholder objects and use them as prefab templates
+        if (pedestrianPrefab == null)
+            pedestrianPrefab = GameObject.Find("Pedestrian_Placeholder");
+        if (oldLadyPrefab == null)
+            oldLadyPrefab = GameObject.Find("OldLady_Placeholder");
+        if (homelessPrefab == null)
+            homelessPrefab = GameObject.Find("Homeless_Placeholder");
+        if (criminalPrefab == null)
+            criminalPrefab = GameObject.Find("Criminal_Placeholder");
+        if (busDriverPrefab == null)
+            busDriverPrefab = GameObject.Find("BusDriver_Placeholder");
+
+        // Disable placeholders so they don't appear in scene
+        DisablePlaceholder(pedestrianPrefab);
+        DisablePlaceholder(oldLadyPrefab);
+        DisablePlaceholder(homelessPrefab);
+        DisablePlaceholder(criminalPrefab);
+        DisablePlaceholder(busDriverPrefab);
+    }
+
+    private void DisablePlaceholder(GameObject placeholder)
+    {
+        if (placeholder != null && placeholder.activeSelf)
+        {
+            placeholder.SetActive(false);
+        }
     }
 
     private void OnDestroy()
@@ -152,6 +183,7 @@ public class NPCManager : MonoBehaviour
         Quaternion rotation = spawnPoint != null ? spawnPoint.rotation : Quaternion.identity;
 
         GameObject npcObj = Instantiate(prefab, position, rotation, transform);
+        npcObj.SetActive(true); // Enable since placeholder may be disabled
         NPCBase npc = npcObj.GetComponent<NPCBase>();
 
         if (npc == null)

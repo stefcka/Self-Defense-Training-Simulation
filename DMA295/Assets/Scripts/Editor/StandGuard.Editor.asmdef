@@ -5,6 +5,8 @@
         "Unity.TextMeshPro",
         "Oculus.VR",
         "Oculus.VR.Editor",
+        "Oculus.Interaction",
+        "Oculus.Interaction.OVR",
         "StandGuard"
     ],
     "includePlatforms": [

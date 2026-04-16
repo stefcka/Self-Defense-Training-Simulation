@@ -260,7 +260,7 @@ public class ScanningPhaseController : MonoBehaviour
 
     private bool IsObjectScanned(ScanHighlightData obj)
     {
-        return scannedObjectIds.Contains(obj.GetInstanceID().ToString());
+        return scannedObjectIds.Contains(obj.GetHashCode().ToString());
     }
 
     private void ScanObject(ScanHighlightData obj)
@@ -268,7 +268,7 @@ public class ScanningPhaseController : MonoBehaviour
         if (IsObjectScanned(obj)) return;
 
         // Mark as scanned
-        string objId = obj.GetInstanceID().ToString();
+        string objId = obj.GetHashCode().ToString();
         scannedObjectIds.Add(objId);
         objectsScanned++;
 
@@ -368,7 +368,7 @@ public class ScanningPhaseController : MonoBehaviour
         float criticalBonus = 0f;
         foreach (var id in scannedObjectIds)
         {
-            var obj = scannableObjects.Find(s => s.GetInstanceID().ToString() == id);
+            var obj = scannableObjects.Find(s => s.GetHashCode().ToString() == id);
             if (obj != null && IsCriticalObject(obj))
             {
                 criticalBonus += 5f;
@@ -397,7 +397,7 @@ public class ScanningPhaseController : MonoBehaviour
     private void RefreshScannableObjects()
     {
         scannableObjects.Clear();
-        var allScannable = FindObjectsByType<ScanHighlightData>(FindObjectsSortMode.None);
+        var allScannable = FindObjectsByType<ScanHighlightData>(FindObjectsInactive.Exclude);
         scannableObjects.AddRange(allScannable);
 
         Debug.Log($"[ScanningPhase] Found {scannableObjects.Count} scannable objects");
@@ -468,7 +468,7 @@ public class ScanningPhaseController : MonoBehaviour
         var labels = new List<string>();
         foreach (var id in scannedObjectIds)
         {
-            var obj = scannableObjects.Find(s => s.GetInstanceID().ToString() == id);
+            var obj = scannableObjects.Find(s => s.GetHashCode().ToString() == id);
             if (obj != null)
             {
                 labels.Add(obj.Label);
