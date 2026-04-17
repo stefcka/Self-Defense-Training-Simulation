@@ -54,60 +54,96 @@ public class NPCManager : MonoBehaviour
 
     private void Start()
     {
-        FindPlaceholderPrefabs();
+        ResolvePrefabs();
         FindSpawnPoints();
         SubscribeToScenarioEvents();
     }
 
-    private void FindPlaceholderPrefabs()
+    /// <summary>
+    /// Resolves prefabs for all NPC types using this priority:
+    /// 1. Inspector-assigned prefab (if it's a true prefab asset)
+    /// 2. Resources folder (Prefabs/NPC/{Type})
+    /// 3. Scene placeholder as template (disabled, cloned when spawning)
+    /// </summary>
+    private void ResolvePrefabs()
     {
-        // Find placeholder objects and extract their source prefabs (or use pre-assigned)
-        pedestrianPrefab = ResolvePrefab(pedestrianPrefab, "Pedestrian_Placeholder");
-        oldLadyPrefab = ResolvePrefab(oldLadyPrefab, "OldLady_Placeholder");
-        homelessPrefab = ResolvePrefab(homelessPrefab, "Homeless_Placeholder");
-        criminalPrefab = ResolvePrefab(criminalPrefab, "Criminal_Placeholder");
-        busDriverPrefab = ResolvePrefab(busDriverPrefab, "BusDriver_Placeholder");
+        pedestrianPrefab = ResolvePrefab(pedestrianPrefab, NPCType.Pedestrian, "Pedestrian_Placeholder");
+        oldLadyPrefab = ResolvePrefab(oldLadyPrefab, NPCType.OldLady, "OldLady_Placeholder");
+        homelessPrefab = ResolvePrefab(homelessPrefab, NPCType.Homeless, "Homeless_Placeholder");
+        criminalPrefab = ResolvePrefab(criminalPrefab, NPCType.Criminal, "Criminal_Placeholder");
+        busDriverPrefab = ResolvePrefab(busDriverPrefab, NPCType.BusDriver, "BusDriver_Placeholder");
 
-        // Verify all prefabs resolved
-        Debug.Log($"[NPCManager] Prefabs resolved - Pedestrian: {(pedestrianPrefab != null ? pedestrianPrefab.name : "NULL")}, " +
-                  $"OldLady: {(oldLadyPrefab != null ? oldLadyPrefab.name : "NULL")}, " +
-                  $"Homeless: {(homelessPrefab != null ? homelessPrefab.name : "NULL")}, " +
-                  $"Criminal: {(criminalPrefab != null ? criminalPrefab.name : "NULL")}, " +
-                  $"BusDriver: {(busDriverPrefab != null ? busDriverPrefab.name : "NULL")}");
+        Debug.Log($"[NPCManager] Prefabs resolved - " +
+                  $"Pedestrian: {GetPrefabStatus(pedestrianPrefab)}, " +
+                  $"OldLady: {GetPrefabStatus(oldLadyPrefab)}, " +
+                  $"Homeless: {GetPrefabStatus(homelessPrefab)}, " +
+                  $"Criminal: {GetPrefabStatus(criminalPrefab)}, " +
+                  $"BusDriver: {GetPrefabStatus(busDriverPrefab)}");
     }
 
-    private GameObject ResolvePrefab(GameObject existingPrefab, string placeholderName)
+    private string GetPrefabStatus(GameObject prefab)
     {
-        // Find the placeholder in scene (including inactive objects)
-        GameObject placeholder = FindPlaceholderByName(placeholderName);
+        if (prefab == null) return "NULL";
+        // Scene objects have a valid scene, prefab assets don't
+        return prefab.scene.IsValid() ? $"{prefab.name} (template)" : $"{prefab.name} (prefab)";
+    }
 
-        // If prefab already assigned, extract source prefab from it and disable it
-        if (existingPrefab != null)
+    private GameObject ResolvePrefab(GameObject inspectorPrefab, NPCType type, string placeholderName)
+    {
+        // 1. Check if inspector-assigned prefab is a true prefab asset (not a scene object)
+        if (inspectorPrefab != null && !inspectorPrefab.scene.IsValid())
         {
-            // The assigned "prefab" might be a scene object - extract actual prefab
-            GameObject resolved = ExtractSourcePrefab(existingPrefab, placeholderName);
-
-            // Disable the placeholder if it's a different object, or disable the assigned object if it's the placeholder
-            if (placeholder != null && placeholder != existingPrefab)
-                placeholder.SetActive(false);
-            else if (existingPrefab.scene.IsValid()) // It's a scene object, not a prefab asset
-                existingPrefab.SetActive(false);
-
-            return resolved;
+            Debug.Log($"[NPCManager] Using inspector-assigned prefab for {type}: {inspectorPrefab.name}");
+            DisablePlaceholder(placeholderName);
+            return inspectorPrefab;
         }
 
-        // No prefab assigned - try to find and extract from placeholder
+        // 2. Try loading from Resources
+        string resourcePath = $"Prefabs/NPC/{type}";
+        GameObject resourcePrefab = Resources.Load<GameObject>(resourcePath);
+        if (resourcePrefab != null)
+        {
+            Debug.Log($"[NPCManager] Loaded prefab from Resources for {type}: {resourcePath}");
+            DisablePlaceholder(placeholderName);
+            // Also disable inspector-assigned scene object if it exists
+            if (inspectorPrefab != null && inspectorPrefab.scene.IsValid())
+            {
+                inspectorPrefab.SetActive(false);
+            }
+            return resourcePrefab;
+        }
+
+        // 3. Use scene placeholder as template (will be cloned when spawning)
+        GameObject placeholder = FindPlaceholderInScene(placeholderName);
         if (placeholder != null)
         {
             placeholder.SetActive(false);
-            return ExtractSourcePrefab(placeholder, placeholderName);
+            Debug.Log($"[NPCManager] Using scene placeholder as template for {type}: {placeholderName}");
+            return placeholder;
         }
 
-        Debug.LogWarning($"[NPCManager] No prefab or placeholder found for {placeholderName}");
+        // 4. Last resort: use inspector-assigned scene object as template
+        if (inspectorPrefab != null)
+        {
+            inspectorPrefab.SetActive(false);
+            Debug.Log($"[NPCManager] Using inspector scene object as template for {type}: {inspectorPrefab.name}");
+            return inspectorPrefab;
+        }
+
+        Debug.LogWarning($"[NPCManager] No prefab, resource, or placeholder found for {type}");
         return null;
     }
 
-    private GameObject FindPlaceholderByName(string placeholderName)
+    private void DisablePlaceholder(string placeholderName)
+    {
+        GameObject placeholder = FindPlaceholderInScene(placeholderName);
+        if (placeholder != null)
+        {
+            placeholder.SetActive(false);
+        }
+    }
+
+    private GameObject FindPlaceholderInScene(string placeholderName)
     {
         // First try active objects (faster)
         GameObject found = GameObject.Find(placeholderName);
@@ -117,36 +153,15 @@ public class NPCManager : MonoBehaviour
         var allTransforms = Resources.FindObjectsOfTypeAll<Transform>();
         foreach (var t in allTransforms)
         {
-            // Skip prefabs and non-scene objects
+            // Skip prefab assets - only look at scene objects
             if (!t.gameObject.scene.IsValid()) continue;
             if (t.gameObject.name == placeholderName)
             {
-                Debug.Log($"[NPCManager] Found inactive placeholder: {placeholderName}");
                 return t.gameObject;
             }
         }
 
         return null;
-    }
-
-    private GameObject ExtractSourcePrefab(GameObject sceneObject, string context)
-    {
-#if UNITY_EDITOR
-        // In editor, extract the source prefab from the prefab instance
-        GameObject sourcePrefab = UnityEditor.PrefabUtility.GetCorrespondingObjectFromSource(sceneObject);
-        if (sourcePrefab != null)
-        {
-            Debug.Log($"[NPCManager] Extracted source prefab for {context}: {sourcePrefab.name}");
-            return sourcePrefab;
-        }
-#endif
-
-        // Fallback: use the scene object as template (works for Instantiate but no prefab link)
-        if (sceneObject.scene.IsValid())
-        {
-            Debug.Log($"[NPCManager] Using scene object as template for {context}");
-        }
-        return sceneObject;
     }
 
     private void OnDestroy()
@@ -255,6 +270,9 @@ public class NPCManager : MonoBehaviour
             Destroy(npcObj);
             return null;
         }
+
+        // Store reference to source prefab for re-instantiation if needed
+        npc.SetSourcePrefab(prefab);
 
         // Register and activate
         activeNPCs.Add(npc);

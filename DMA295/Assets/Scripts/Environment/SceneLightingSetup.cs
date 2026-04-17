@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering;
+using TMPro;
 #if UNITY_URP
 using UnityEngine.Rendering.Universal;
 #endif
@@ -62,6 +63,23 @@ public class SceneLightingSetup : MonoBehaviour
     [SerializeField] private bool useBakedLighting = true;
     [SerializeField] private bool realtimeShadowsEnabled = true;
 
+    [Header("Streetlight Settings")]
+    [SerializeField] private string streetlightMaterialName = "Streetlight";
+    [SerializeField] private Color streetlightEmissionColor = new Color(1f, 0.9f, 0.7f);
+    [SerializeField] private float streetlightEmissionIntensity = 5f;
+    [SerializeField] private Light streetlightLight;
+    [SerializeField] private float streetlightLightIntensity = 3f;
+    [SerializeField] private float streetlightLightRange = 15f;
+
+    [Header("Countdown Timer")]
+    [SerializeField] private bool setupCountdownTimer = true;
+    [SerializeField] private string busStopSignName = "BusStopSign";
+    [SerializeField] private Color timerColor = new Color(1f, 0.5f, 0f);
+    [SerializeField] private float timerEmissionIntensity = 3f;
+
+    [Header("Bus Number")]
+    [SerializeField] private string busNumber = "295";
+
     public enum TimeOfDayPreset
     {
         Morning,
@@ -95,6 +113,15 @@ public class SceneLightingSetup : MonoBehaviour
         SetupAmbientLighting();
         SetupReflection();
         ApplyTimeOfDayPreset(currentPreset);
+
+        // Additional nighttime setup for bus stop scene
+        if (currentPreset == TimeOfDayPreset.Night)
+        {
+            SetupStreetlightMaterial();
+            SetupStreetlightLight();
+            SetupCountdownTimer();
+            SetupBusNumber();
+        }
     }
 
     private void SetupMainLight()
@@ -310,7 +337,225 @@ public class SceneLightingSetup : MonoBehaviour
         }
     }
 
+    #region Streetlight and Timer Setup
+
+    private void SetupStreetlightMaterial()
+    {
+        // Find all renderers and look for streetlight material
+        var renderers = FindObjectsByType<Renderer>(FindObjectsInactive.Include);
+
+        foreach (var renderer in renderers)
+        {
+            foreach (var mat in renderer.materials)
+            {
+                if (mat.name.Contains(streetlightMaterialName) || mat.name.Contains("Streetlight"))
+                {
+                    // Enable emission
+                    mat.EnableKeyword("_EMISSION");
+                    mat.SetColor("_EmissionColor", streetlightEmissionColor * streetlightEmissionIntensity);
+                    mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+
+                    Debug.Log($"[SceneLightingSetup] Streetlight material emission set on {renderer.gameObject.name}");
+                }
+            }
+        }
+
+        // Also try to find the streetlight material asset and modify it
+        var streetlightMat = Resources.Load<Material>("Materials/Streetlight");
+        if (streetlightMat != null)
+        {
+            streetlightMat.EnableKeyword("_EMISSION");
+            streetlightMat.SetColor("_EmissionColor", streetlightEmissionColor * streetlightEmissionIntensity);
+        }
+    }
+
+    private void SetupStreetlightLight()
+    {
+        // Find streetlight light if not assigned
+        if (streetlightLight == null)
+        {
+            var lights = FindObjectsByType<Light>(FindObjectsInactive.Include);
+            foreach (var light in lights)
+            {
+                if (light.gameObject.name.ToLower().Contains("street") ||
+                    light.gameObject.name.ToLower().Contains("lamp") ||
+                    light.transform.parent?.name.ToLower().Contains("street") == true)
+                {
+                    streetlightLight = light;
+                    break;
+                }
+            }
+        }
+
+        if (streetlightLight != null)
+        {
+            streetlightLight.intensity = streetlightLightIntensity;
+            streetlightLight.range = streetlightLightRange;
+            streetlightLight.color = streetlightEmissionColor;
+            streetlightLight.shadows = LightShadows.Soft;
+
+            Debug.Log($"[SceneLightingSetup] Streetlight configured - intensity: {streetlightLightIntensity}, range: {streetlightLightRange}");
+        }
+        else
+        {
+            Debug.LogWarning("[SceneLightingSetup] No streetlight Light component found");
+        }
+    }
+
+    private void SetupCountdownTimer()
+    {
+        if (!setupCountdownTimer) return;
+
+        var timerUI = FindAnyObjectByType<CountdownTimerUI>();
+        if (timerUI == null)
+        {
+            Debug.LogWarning("[SceneLightingSetup] CountdownTimerUI not found in scene");
+            return;
+        }
+
+        // Check if text components are assigned via reflection
+        var timerType = timerUI.GetType();
+        var displayTextTMPField = timerType.GetField("displayTextTMP",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+        if (displayTextTMPField != null)
+        {
+            var existingTMP = displayTextTMPField.GetValue(timerUI) as TextMeshPro;
+            if (existingTMP == null)
+            {
+                // Try to find TextMeshPro in children or nearby
+                var tmpInChildren = timerUI.GetComponentInChildren<TextMeshPro>();
+                if (tmpInChildren != null)
+                {
+                    displayTextTMPField.SetValue(timerUI, tmpInChildren);
+                    Debug.Log("[SceneLightingSetup] CountdownTimer TextMeshPro assigned from children");
+                }
+                else
+                {
+                    // Create a new TextMeshPro for the timer
+                    CreateCountdownTimerDisplay(timerUI, displayTextTMPField);
+                }
+            }
+        }
+    }
+
+    private void CreateCountdownTimerDisplay(CountdownTimerUI timerUI, System.Reflection.FieldInfo displayTextTMPField)
+    {
+        // Find the bus stop sign to attach the timer to
+        GameObject busStopSign = GameObject.Find(busStopSignName);
+        if (busStopSign == null)
+        {
+            // Try alternative names
+            busStopSign = GameObject.Find("BusStop") ?? GameObject.Find("Bus Stop Sign");
+        }
+
+        Transform timerParent = busStopSign?.transform ?? timerUI.transform;
+
+        // Create timer display object
+        var timerObj = new GameObject("CountdownDisplay");
+        timerObj.transform.SetParent(timerParent);
+        timerObj.transform.localPosition = new Vector3(0, 2.5f, 0.1f); // Above sign, slightly forward
+        timerObj.transform.localRotation = Quaternion.identity;
+
+        var tmp = timerObj.AddComponent<TextMeshPro>();
+        tmp.text = "5:00";
+        tmp.fontSize = 8;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.color = timerColor;
+        tmp.fontStyle = FontStyles.Bold;
+
+        // Enable emission-like effect via material
+        tmp.fontMaterial.EnableKeyword("GLOW_ON");
+        tmp.fontMaterial.SetFloat(ShaderUtilities.ID_GlowOuter, 0.3f);
+        tmp.fontMaterial.SetFloat(ShaderUtilities.ID_GlowPower, 0.5f);
+
+        // Assign to timer UI
+        displayTextTMPField.SetValue(timerUI, tmp);
+
+        Debug.Log($"[SceneLightingSetup] Created countdown timer display at {timerObj.transform.position}");
+    }
+
+    private void SetupBusNumber()
+    {
+        // Find bus number text displays and set to 295
+        var allTMP = FindObjectsByType<TextMeshPro>(FindObjectsInactive.Include);
+        var allTMPUGUI = FindObjectsByType<TextMeshProUGUI>(FindObjectsInactive.Include);
+
+        foreach (var tmp in allTMP)
+        {
+            if (tmp.gameObject.name.ToLower().Contains("busnumber") ||
+                tmp.gameObject.name.ToLower().Contains("bus number") ||
+                tmp.gameObject.name.ToLower().Contains("route"))
+            {
+                tmp.text = busNumber;
+                Debug.Log($"[SceneLightingSetup] Bus number set to {busNumber} on {tmp.gameObject.name}");
+            }
+        }
+
+        foreach (var tmp in allTMPUGUI)
+        {
+            if (tmp.gameObject.name.ToLower().Contains("busnumber") ||
+                tmp.gameObject.name.ToLower().Contains("bus number") ||
+                tmp.gameObject.name.ToLower().Contains("route"))
+            {
+                tmp.text = busNumber;
+                Debug.Log($"[SceneLightingSetup] Bus number set to {busNumber} on {tmp.gameObject.name}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Applies a bloom-like effect by adding a lens flare or halo to the streetlight.
+    /// Call this if you want additional glow effects.
+    /// </summary>
+    [ContextMenu("Add Streetlight Glow Effect")]
+    public void AddStreetlightGlowEffect()
+    {
+        if (streetlightLight == null) return;
+
+        // Add a simple sprite-based glow
+        var glowObj = new GameObject("StreetlightGlow");
+        glowObj.transform.SetParent(streetlightLight.transform);
+        glowObj.transform.localPosition = Vector3.zero;
+
+        var spriteRenderer = glowObj.AddComponent<SpriteRenderer>();
+        spriteRenderer.color = new Color(streetlightEmissionColor.r, streetlightEmissionColor.g, streetlightEmissionColor.b, 0.5f);
+
+        // Billboard behavior to always face camera
+        var billboard = glowObj.AddComponent<LookAtCamera>();
+
+        Debug.Log("[SceneLightingSetup] Added glow effect to streetlight");
+    }
+
+    #endregion
+
     public TimeOfDayPreset CurrentPreset => currentPreset;
     public Light MainLight => mainLight;
     public bool RealtimeShadowsEnabled => realtimeShadowsEnabled;
+}
+
+/// <summary>
+/// Simple billboard component to make object face the camera.
+/// </summary>
+public class LookAtCamera : MonoBehaviour
+{
+    private Transform cameraTransform;
+
+    private void Start()
+    {
+        var cam = Camera.main;
+        if (cam != null)
+        {
+            cameraTransform = cam.transform;
+        }
+    }
+
+    private void LateUpdate()
+    {
+        if (cameraTransform != null)
+        {
+            transform.LookAt(cameraTransform);
+            transform.Rotate(0, 180, 0);
+        }
+    }
 }

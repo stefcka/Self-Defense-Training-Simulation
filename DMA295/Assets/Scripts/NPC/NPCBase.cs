@@ -20,6 +20,9 @@ public abstract class NPCBase : MonoBehaviour
     [SerializeField] protected AudioSource audioSource;
     [SerializeField] protected Transform headBone;
 
+    [Header("Prefab Source")]
+    [SerializeField] protected GameObject sourcePrefab;
+
     [Header("State")]
     [SerializeField] protected string currentState = "Idle";
     [SerializeField] protected bool isActive = false;
@@ -35,6 +38,15 @@ public abstract class NPCBase : MonoBehaviour
     public bool IsActive => isActive;
     public Animator NPCAnimator => animator;
     public AudioSource NPCAudioSource => audioSource;
+    public GameObject SourcePrefab => sourcePrefab;
+
+    /// <summary>
+    /// Sets the source prefab reference. Called by NPCManager after instantiation.
+    /// </summary>
+    public void SetSourcePrefab(GameObject prefab)
+    {
+        sourcePrefab = prefab;
+    }
 
     // Events
     public event System.Action<string, string> OnStateChanged;

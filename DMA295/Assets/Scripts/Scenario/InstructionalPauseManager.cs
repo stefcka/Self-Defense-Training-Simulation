@@ -103,6 +103,19 @@ public class InstructionalPauseManager : MonoBehaviour
         EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
         EventBus.Subscribe<NPCStateChangedEvent>(OnNPCStateChanged);
 
+        // Ensure we have an AudioSource for narration
+        if (audioSource == null)
+        {
+            audioSource = GetComponent<AudioSource>();
+            if (audioSource == null)
+            {
+                audioSource = gameObject.AddComponent<AudioSource>();
+            }
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 0f; // 2D audio for narration
+            audioSource.ignoreListenerPause = true; // Play during Time.timeScale = 0
+        }
+
         // Setup UI
         CreatePauseUI();
 
@@ -210,7 +223,7 @@ public class InstructionalPauseManager : MonoBehaviour
 
     private void InitializePauseDefinitions()
     {
-        // Define all instructional pauses
+        // Define all instructional pauses with narration clips loaded from Resources
         AddPauseDefinition(new InstructionalPause
         {
             Id = "arrival_intro",
@@ -222,6 +235,7 @@ public class InstructionalPauseManager : MonoBehaviour
             Tip = "Stay relaxed but alert. The bus will arrive in about 5 minutes.",
             TriggerState = ScenarioState.Arrival,
             CanSkip = true
+            // No narration clip for arrival intro
         });
 
         AddPauseDefinition(new InstructionalPause
@@ -232,6 +246,7 @@ public class InstructionalPauseManager : MonoBehaviour
                      "Look for exits, obstacles, potential witnesses, and anything that " +
                      "could help or hinder you in an emergency.",
             Tip = "Look around now to identify key features of this bus stop.",
+            NarrationClip = LoadNarrationClip("N_First Cooper Transition_1"),
             TriggerState = ScenarioState.Scanning,
             CanSkip = true
         });
@@ -244,6 +259,7 @@ public class InstructionalPauseManager : MonoBehaviour
                      "'forced teaming' - trying to create a false sense of partnership. " +
                      "This is one of the pre-incident indicators Gavin de Becker identifies.",
             Tip = "Watch for signs of manipulation: unsolicited promises, loan-sharking, too many details.",
+            NarrationClip = LoadNarrationClip("N_First De Becker Signal_1"),
             TriggerState = ScenarioState.Phase1_SocialViolence,
             CanSkip = true
         });
@@ -256,6 +272,7 @@ public class InstructionalPauseManager : MonoBehaviour
                      "assessing you as a potential target. Your body language, awareness level, " +
                      "and verbal responses all factor into their decision.",
             Tip = "Project confidence without aggression. Maintain your fence position.",
+            NarrationClip = LoadNarrationClip("N_Physical Threat_1"),
             TriggerState = ScenarioState.Phase2_Interview,
             CanSkip = true
         });
@@ -267,6 +284,7 @@ public class InstructionalPauseManager : MonoBehaviour
             Content = "Notice how they're testing your boundaries - moving closer, making demands, " +
                      "gauging your reaction. This is the moment where your response matters most.",
             Tip = "Use clear verbal boundaries. Don't yield space unnecessarily.",
+            NarrationClip = LoadNarrationClip("N_Boundary Testing_1"),
             TriggerEvent = "BoundaryTestStart",
             CanSkip = true
         });
@@ -279,7 +297,21 @@ public class InstructionalPauseManager : MonoBehaviour
                      "Ask, Tell, and if needed, use qualified cooperation. " +
                      "Your goal is to create space and time.",
             Tip = "Speak calmly but firmly. Give them a way to save face while you create distance.",
+            NarrationClip = LoadNarrationClip("N_Verbal Playlist Prompt_1"),
             TriggerEvent = "DeEscalationOpportunity",
+            CanSkip = true
+        });
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "bystander_opportunity",
+            Title = "Bystander Intervention",
+            Content = "There's an opportunity to help someone else. The elderly woman is being " +
+                     "harassed. You can choose to intervene, delegate to others, or document " +
+                     "what's happening.",
+            Tip = "Consider the 5 D's: Direct, Distract, Delegate, Delay, Document.",
+            NarrationClip = LoadNarrationClip("N_Bystander Opportunity_1"),
+            TriggerEvent = "BystanderOpportunity",
             CanSkip = true
         });
 
@@ -294,6 +326,24 @@ public class InstructionalPauseManager : MonoBehaviour
             TriggerState = ScenarioState.PostIncident,
             CanSkip = true
         });
+    }
+
+    /// <summary>
+    /// Loads a narration clip from Resources/Audio/Narration/InstructionalPauses.
+    /// </summary>
+    private AudioClip LoadNarrationClip(string clipName)
+    {
+        string path = $"Audio/Narration/InstructionalPauses/{clipName}";
+        var clip = Resources.Load<AudioClip>(path);
+        if (clip == null)
+        {
+            Debug.LogWarning($"[InstructionalPause] Narration clip not found: {path}");
+        }
+        else
+        {
+            Debug.Log($"[InstructionalPause] Loaded narration clip: {clipName}");
+        }
+        return clip;
     }
 
     private void AddPauseDefinition(InstructionalPause pause)
