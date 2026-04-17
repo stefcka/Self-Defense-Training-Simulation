@@ -52,7 +52,18 @@ public class ScanningHighlightManager : MonoBehaviour
     [Header("State")]
     [SerializeField] private bool isActive = false;
     [SerializeField] private int highlightedCount = 0;
+    [SerializeField] private int totalScannedCount = 0;
     [SerializeField] private bool waitingForPauseEnd = false;
+
+    /// <summary>
+    /// Total number of unique objects scanned this session (does not decrement).
+    /// </summary>
+    public int TotalScannedCount => totalScannedCount;
+
+    /// <summary>
+    /// Minimum scans required to advance from Scanning state.
+    /// </summary>
+    public const int RequiredScansToAdvance = 3;
 
     // Currently gazed object
     private GameObject currentGazeTarget = null;
@@ -440,6 +451,7 @@ public class ScanningHighlightManager : MonoBehaviour
 
         highlightedObjects[obj] = highlight;
         highlightedCount = highlightedObjects.Count;
+        totalScannedCount++;
 
         // Log the scan event
         EventBus.Publish(new ScanningHighlightEvent
@@ -525,11 +537,49 @@ public class ScanningHighlightManager : MonoBehaviour
             bgRect.sizeDelta = new Vector2(520, totalHeight + 10);
         }
 
-        // Position above object
-        Bounds bounds = GetObjectBounds(targetObj);
-        labelObj.transform.position = bounds.center + Vector3.up * (bounds.extents.y + labelDistance);
+        // Position label in user's view with top at eye level
+        PositionLabelInView(labelObj);
 
         return labelObj;
+    }
+
+    /// <summary>
+    /// Positions a label in the user's view, with the top of the label at eye level.
+    /// </summary>
+    private void PositionLabelInView(GameObject labelObj)
+    {
+        if (playerHead == null)
+        {
+            FindPlayerHead();
+        }
+
+        if (playerHead == null)
+        {
+            Debug.LogWarning("[ScanningHighlight] Cannot position label - playerHead is null");
+            return;
+        }
+
+        // Get forward direction (flattened to horizontal)
+        Vector3 forward = playerHead.forward;
+        forward.y = 0;
+        forward.Normalize();
+
+        if (forward.sqrMagnitude < 0.01f)
+        {
+            forward = playerHead.forward;
+        }
+
+        // Position 1.5 meters in front of player
+        Vector3 position = playerHead.position + forward * 1.5f;
+
+        // Calculate label height in world units (label uses 0.001 scale, canvas is ~120 units tall)
+        float labelWorldHeight = 120f * labelScale;
+
+        // Position so TOP of label is at eye level
+        position.y = playerHead.position.y - (labelWorldHeight * 0.5f);
+
+        labelObj.transform.position = position;
+        labelObj.transform.rotation = Quaternion.LookRotation(forward);
     }
 
     private Bounds GetObjectBounds(GameObject obj)
@@ -557,11 +607,10 @@ public class ScanningHighlightManager : MonoBehaviour
             var highlight = kvp.Value;
             highlight.Timer += Time.deltaTime;
 
-            // Update label to face player
+            // Keep label positioned in user's view
             if (highlight.Label != null && playerHead != null)
             {
-                highlight.Label.transform.LookAt(playerHead.position);
-                highlight.Label.transform.Rotate(0, 180, 0);
+                PositionLabelInView(highlight.Label);
             }
 
             // Update emission based on phase
@@ -673,7 +722,16 @@ public class ScanningHighlightManager : MonoBehaviour
     public void Activate()
     {
         isActive = true;
+        totalScannedCount = 0; // Reset scan count for new scanning phase
         Debug.Log("[ScanningHighlight] Activated.");
+    }
+
+    /// <summary>
+    /// Returns true if the player has scanned enough objects to advance.
+    /// </summary>
+    public bool HasScannedEnoughObjects()
+    {
+        return totalScannedCount >= RequiredScansToAdvance;
     }
 
     /// <summary>

@@ -253,6 +253,28 @@ public class InstructionalPauseManager : MonoBehaviour
 
         AddPauseDefinition(new InstructionalPause
         {
+            Id = "scanning_intro",
+            Title = "Situational Awareness",
+            Content = "Be aware of your environment and other people in it to identify potential threats.",
+            Tip = "Look around now...",
+            NarrationClip = LoadNarrationClip("N_First Cooper Transition_1"),
+            TriggerState = ScenarioState.Pedestrian,
+            CanSkip = true
+        });
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "scanning_intro",
+            Title = "Situational Awareness",
+            Content = "Be aware of your environment and other people in it to identify potential threats.",
+            Tip = "Look around now...",
+            NarrationClip = LoadNarrationClip("N_First Cooper Transition_1"),
+            TriggerState = ScenarioState.OldLadyArrival,
+            CanSkip = true
+        });
+
+        AddPauseDefinition(new InstructionalPause
+        {
             Id = "homeless_approach",
             Title = "Pre-Incident Indicators",
             Content = "Notice how this person is approaching you. They're using what's called " +

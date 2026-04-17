@@ -22,7 +22,7 @@ public class HandPointerUI : MonoBehaviour
     [SerializeField] private Color rayHitColor = new Color(0f, 1f, 0.5f, 0.8f);
 
     [Header("Debug")]
-    [SerializeField] private bool debugMode = true;
+    [SerializeField] private bool debugMode = false;
 
     // Dual pointer support - one for each controller
     private LineRenderer leftLineRenderer;
@@ -329,7 +329,7 @@ public class HandPointerUI : MonoBehaviour
         }
         else if (debugMode)
         {
-            // Log when raycast hits nothing - show ray info
+            //Log when raycast hits nothing - show ray info
             Debug.Log($"[HandPointerUI] Raycast MISS - origin: {origin:F2}, dir: {direction:F2}");
         }
 

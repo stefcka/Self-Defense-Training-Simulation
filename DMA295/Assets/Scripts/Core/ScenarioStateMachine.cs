@@ -111,6 +111,11 @@ public class ScenarioStateMachine : MonoBehaviour
         // Define state flow
         nextStates[ScenarioState.Arrival] = ScenarioState.Scanning;
         nextStates[ScenarioState.Scanning] = ScenarioState.Pedestrian;
+
+        // Scanning state requires player to scan at least 3 objects before advancing
+        transitionConditions[ScenarioState.Scanning] = () =>
+            ScanningHighlightManager.Instance != null &&
+            ScanningHighlightManager.Instance.HasScannedEnoughObjects();
         nextStates[ScenarioState.Pedestrian] = ScenarioState.OldLadyArrival;
         nextStates[ScenarioState.OldLadyArrival] = ScenarioState.Phase1_SocialViolence;
         nextStates[ScenarioState.Phase1_SocialViolence] = ScenarioState.Phase1_Resolution;

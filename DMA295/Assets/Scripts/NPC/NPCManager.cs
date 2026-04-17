@@ -50,11 +50,14 @@ public class NPCManager : MonoBehaviour
             return;
         }
         Instance = this;
+
+        // Resolve prefabs in Awake to ensure references are captured
+        // before any other scripts' Start methods run
+        ResolvePrefabs();
     }
 
     private void Start()
     {
-        ResolvePrefabs();
         FindSpawnPoints();
         SubscribeToScenarioEvents();
     }
@@ -93,44 +96,43 @@ public class NPCManager : MonoBehaviour
         // 1. Check if inspector-assigned prefab is a true prefab asset (not a scene object)
         if (inspectorPrefab != null && !inspectorPrefab.scene.IsValid())
         {
-            Debug.Log($"[NPCManager] Using inspector-assigned prefab for {type}: {inspectorPrefab.name}");
             DisablePlaceholder(placeholderName);
             return inspectorPrefab;
         }
 
-        // 2. Try loading from Resources
+        // 2. Try loading from Resources (preferred method)
         string resourcePath = $"Prefabs/NPC/{type}";
         GameObject resourcePrefab = Resources.Load<GameObject>(resourcePath);
         if (resourcePrefab != null)
         {
-            Debug.Log($"[NPCManager] Loaded prefab from Resources for {type}: {resourcePath}");
+            Debug.Log($"[NPCManager] Loaded {type} from Resources");
             DisablePlaceholder(placeholderName);
-            // Also disable inspector-assigned scene object if it exists
+            // Also hide inspector-assigned scene object if it exists
             if (inspectorPrefab != null && inspectorPrefab.scene.IsValid())
             {
-                inspectorPrefab.SetActive(false);
+                HideTemplate(inspectorPrefab);
             }
             return resourcePrefab;
         }
 
-        // 3. Use scene placeholder as template (will be cloned when spawning)
-        GameObject placeholder = FindPlaceholderInScene(placeholderName);
-        if (placeholder != null)
+        // 3. Use inspector-assigned scene object as template
+        if (inspectorPrefab != null && inspectorPrefab.scene.IsValid())
         {
-            placeholder.SetActive(false);
-            Debug.Log($"[NPCManager] Using scene placeholder as template for {type}: {placeholderName}");
-            return placeholder;
-        }
-
-        // 4. Last resort: use inspector-assigned scene object as template
-        if (inspectorPrefab != null)
-        {
-            inspectorPrefab.SetActive(false);
-            Debug.Log($"[NPCManager] Using inspector scene object as template for {type}: {inspectorPrefab.name}");
+            Debug.Log($"[NPCManager] Using scene template for {type}: {inspectorPrefab.name}");
+            HideTemplate(inspectorPrefab);
             return inspectorPrefab;
         }
 
-        Debug.LogWarning($"[NPCManager] No prefab, resource, or placeholder found for {type}");
+        // 4. Fallback: Search for placeholder by name
+        GameObject placeholder = FindPlaceholderInScene(placeholderName);
+        if (placeholder != null)
+        {
+            Debug.Log($"[NPCManager] Using placeholder for {type}: {placeholderName}");
+            HideTemplate(placeholder);
+            return placeholder;
+        }
+
+        Debug.LogWarning($"[NPCManager] No prefab found for {type}");
         return null;
     }
 
@@ -139,8 +141,30 @@ public class NPCManager : MonoBehaviour
         GameObject placeholder = FindPlaceholderInScene(placeholderName);
         if (placeholder != null)
         {
-            placeholder.SetActive(false);
+            Debug.Log($"[NPCManager] Disabling placeholder: {placeholderName}");
+            HideTemplate(placeholder);
         }
+    }
+
+    /// <summary>
+    /// Hides a template object without deactivating it.
+    /// We move it far below the scene instead of SetActive(false) to preserve the reference.
+    /// </summary>
+    private void HideTemplate(GameObject template)
+    {
+        if (template == null) return;
+
+        // Option: Move to hidden location instead of deactivating
+        // This keeps the GameObject active and reference valid
+        template.transform.position = new Vector3(0, -1000f, 0);
+
+        // Disable renderers so it's invisible even if somehow visible
+        foreach (var renderer in template.GetComponentsInChildren<Renderer>())
+        {
+            renderer.enabled = false;
+        }
+
+        Debug.Log($"[NPCManager] Hidden template '{template.name}' at y=-1000");
     }
 
     private GameObject FindPlaceholderInScene(string placeholderName)
