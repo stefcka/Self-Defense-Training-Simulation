@@ -21,6 +21,7 @@ public class GenericTutorialExercise : TutorialExercise
 
     private float exerciseTimer;
     private bool manuallyCompleted;
+    private float manualScore;
 
     protected override void OnExerciseStart()
     {
@@ -52,10 +53,17 @@ public class GenericTutorialExercise : TutorialExercise
     {
         exerciseTimer = 0f;
         manuallyCompleted = false;
+        manualScore = 0f;
     }
 
     protected override float CalculateFinalScore()
     {
+        // If manually completed with a specific score, use that score
+        if (manuallyCompleted)
+        {
+            return Mathf.Clamp(manualScore, 0f, 100f);
+        }
+
         float finalScore = baseScore;
 
         // Add time bonus for quick completion
@@ -71,10 +79,10 @@ public class GenericTutorialExercise : TutorialExercise
     /// <summary>
     /// Manually completes the exercise with a specific score.
     /// </summary>
-    public void ManualComplete(float manualScore)
+    public void ManualComplete(float scoreValue)
     {
         manuallyCompleted = true;
-        SetScore(manualScore);
+        manualScore = scoreValue;
         CompleteExercise();
     }
 

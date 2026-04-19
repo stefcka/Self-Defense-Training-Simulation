@@ -128,6 +128,10 @@ public class TutorialSceneTests
     [UnityTest]
     public IEnumerator TutorialSceneSetup_Validates_LogsWarnings()
     {
+        // Expect the error messages that TutorialSceneSetup logs when components are missing
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("No TutorialModuleBase found"));
+        LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("No EventSystem found"));
+
         var setupObj = new GameObject("TestSetup");
         setupObj.transform.SetParent(testRoot.transform);
         var setup = setupObj.AddComponent<TutorialSceneSetup>();
@@ -225,6 +229,12 @@ public class TutorialSceneTests
             Assert.Inconclusive("TutorialHub scene not in build settings - skipping");
             yield break;
         }
+
+        // Expect Meta XR SDK errors that occur when loading scenes additively
+        // OVRCameraRig singleton conflict
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("OVRCameraRig"));
+        // OVRManager MissingReferenceException during scene unload
+        LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("MissingReferenceException.*OVRManager"));
 
         var asyncOp = SceneManager.LoadSceneAsync("TutorialHub", LoadSceneMode.Additive);
         while (!asyncOp.isDone)

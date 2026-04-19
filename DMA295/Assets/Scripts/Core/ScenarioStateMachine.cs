@@ -125,13 +125,21 @@ public class ScenarioStateMachine : MonoBehaviour
 
         nextStates[ScenarioState.Pedestrian] = ScenarioState.OldLadyArrival;
 
-        // Pedestrian state requires player to dodge the pedestrian before advancing
+        // Pedestrian state requires pedestrian to reach exit point before advancing
         transitionConditions[ScenarioState.Pedestrian] = () =>
         {
             var pedestrian = NPCManager.Instance?.GetNPCOfType(NPCType.Pedestrian) as PedestrianNPC;
             return pedestrian != null && pedestrian.HasCompletedInteraction;
         };
+
         nextStates[ScenarioState.OldLadyArrival] = ScenarioState.Phase1_SocialViolence;
+
+        // OldLadyArrival state requires old lady to reach the bench and sit down before advancing
+        transitionConditions[ScenarioState.OldLadyArrival] = () =>
+        {
+            var oldLady = NPCManager.Instance?.GetNPCOfType(NPCType.OldLady) as OldLadyNPC;
+            return oldLady != null && oldLady.HasReachedBench;
+        };
         nextStates[ScenarioState.Phase1_SocialViolence] = ScenarioState.Phase1_Resolution;
         nextStates[ScenarioState.Phase1_Resolution] = ScenarioState.Phase2_CriminalEntry;
         nextStates[ScenarioState.Phase2_CriminalEntry] = ScenarioState.Phase2_Interview;

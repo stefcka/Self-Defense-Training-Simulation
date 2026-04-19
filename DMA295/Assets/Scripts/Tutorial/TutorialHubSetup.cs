@@ -289,10 +289,10 @@ public class TutorialHubSetup : MonoBehaviour
             starIcon.SetActive(false);
         }
 
-        // Add collider for interaction
+        // Add collider for interaction - NOT a trigger so Physics.Raycast can hit it
         BoxCollider collider = doorObj.AddComponent<BoxCollider>();
         collider.size = new Vector3(1.2f, 2.2f, 0.3f);
-        collider.isTrigger = true;
+        collider.isTrigger = false; // Must be non-trigger for Physics.Raycast to reliably hit
 
         return doorObj;
     }

@@ -108,6 +108,12 @@ public class BusStopSceneGenerator : EditorWindow
             leg.GetComponent<Renderer>().material = poleMat;
         }
 
+        // Sitting position marker (invisible, used by OldLadyNPC)
+        GameObject sittingPosition = new GameObject("SittingPosition");
+        sittingPosition.transform.parent = bench.transform;
+        sittingPosition.transform.localPosition = new Vector3(0.4f, 0.45f, 0.1f); // Offset to right side of bench, at seat height
+        sittingPosition.transform.localRotation = Quaternion.identity; // Facing +Z (forward from bench)
+
         // === STREETLIGHT ===
         GameObject streetlight = new GameObject("Streetlight");
         streetlight.transform.parent = environment.transform;

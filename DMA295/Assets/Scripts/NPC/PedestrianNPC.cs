@@ -43,9 +43,10 @@ public class PedestrianNPC : NPCBase
     public bool HasPlayerDodged => playerDodged;
 
     /// <summary>
-    /// Returns true if the pedestrian has completed their interaction (dodged or exited).
+    /// Returns true if the pedestrian has completed their interaction (reached exit point).
+    /// State transition to OldLadyArrival only happens after pedestrian exits the scene.
     /// </summary>
-    public bool HasCompletedInteraction => playerDodged || pedestrianState == PedestrianState.Exit;
+    public bool HasCompletedInteraction => pedestrianState == PedestrianState.Exit;
 
     protected override void Awake()
     {

@@ -26,9 +26,12 @@ public class OldLadyNPC : NPCBase
 
     [Header("Old Lady Settings")]
     [SerializeField] private float walkSpeed = 0.8f;
+    [SerializeField] private float seatHeight = 0.45f; // Height of bench seat
+    [SerializeField] private float seatOffset = 0.3f;  // How far forward from bench center to sit
 
     [Header("References")]
     [SerializeField] private Transform benchPosition;
+    [SerializeField] private Transform sittingPosition; // Optional: specific sitting spot
     [SerializeField] private NavMeshAgent navAgent;
 
     [Header("State")]
@@ -42,6 +45,14 @@ public class OldLadyNPC : NPCBase
     private float stateTimer = 0f;
     private bool playerOfferedHelp = false;
     private int supportStepsCompleted = 0;
+    private bool hasBeenSeated = false; // Track if we've already positioned on bench
+    private bool hasSetDestination = false; // Track if we've set the walk destination
+
+    /// <summary>
+    /// Returns true if the old lady has reached the bench and is seated (Idle state).
+    /// Used by ScenarioStateMachine to gate progression to Phase1_SocialViolence.
+    /// </summary>
+    public bool HasReachedBench => oldLadyState == OldLadyState.Idle;
 
     protected override void Awake()
     {
@@ -88,6 +99,17 @@ public class OldLadyNPC : NPCBase
                 benchPosition = bench.transform;
         }
 
+        // Find sitting position if not assigned (child of bench)
+        if (sittingPosition == null && benchPosition != null)
+        {
+            var sitPos = benchPosition.Find("SittingPosition");
+            if (sitPos != null)
+            {
+                sittingPosition = sitPos;
+                Debug.Log("[OldLadyNPC] Found SittingPosition on Bench");
+            }
+        }
+
         // Subscribe to scenario events
         EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
         EventBus.Subscribe<NPCInteractionEvent>(OnNPCInteraction);
@@ -104,11 +126,11 @@ public class OldLadyNPC : NPCBase
     {
         base.Activate();
 
+        // Reset state flags
+        hasSetDestination = false;
+        hasBeenSeated = false;
+
         // DEBUG: Log activation state to diagnose visibility issues
-        // Added because NPCs were spawning but not visible - need to verify:
-        // 1. Position is correct and in view
-        // 2. NavMeshAgent exists and is on NavMesh (required for movement)
-        // 3. Bench position exists (required for navigation target)
         Debug.Log($"[OldLadyNPC] Activating at position {transform.position}");
         Debug.Log($"[OldLadyNPC] NavMeshAgent: {(navAgent != null ? "exists" : "NULL")}");
         if (navAgent != null)
@@ -116,7 +138,6 @@ public class OldLadyNPC : NPCBase
             Debug.Log($"[OldLadyNPC] NavMeshAgent.enabled={navAgent.enabled}, isOnNavMesh={navAgent.isOnNavMesh}");
             if (!navAgent.isOnNavMesh)
             {
-                // Critical warning - without NavMesh, NPC cannot navigate
                 Debug.LogWarning("[OldLadyNPC] NOT ON NAVMESH! NPC will not be able to navigate. Run Tools > StandGuard > Setup NavMesh on Sidewalk");
             }
         }
@@ -211,11 +232,31 @@ public class OldLadyNPC : NPCBase
                 }
             }
 
-            navAgent.speed = walkSpeed;
-            navAgent.SetDestination(benchPosition.position);
-
-            if (navAgent.remainingDistance < 0.5f)
+            // Set destination only once
+            if (!hasSetDestination)
             {
+                hasSetDestination = true;
+                navAgent.speed = walkSpeed;
+                navAgent.SetDestination(benchPosition.position);
+                Debug.Log($"[OldLadyNPC] Walking to bench at {benchPosition.position}, distance: {Vector3.Distance(transform.position, benchPosition.position):F1}m");
+                return; // Wait for path to be calculated
+            }
+
+            // Wait for path to be calculated
+            if (navAgent.pathPending)
+            {
+                return;
+            }
+
+            // Check if we've arrived at the bench
+            // Use actual distance check as backup in case remainingDistance is unreliable
+            float distanceToBench = Vector3.Distance(transform.position, benchPosition.position);
+            bool arrivedByNavAgent = navAgent.remainingDistance < 0.5f && !navAgent.pathPending;
+            bool arrivedByDistance = distanceToBench < 1.0f;
+
+            if (arrivedByNavAgent || arrivedByDistance)
+            {
+                Debug.Log($"[OldLadyNPC] Arrived at bench (remainingDist={navAgent.remainingDistance:F2}, actualDist={distanceToBench:F2})");
                 SetState(OldLadyState.SitDown);
             }
         }
@@ -232,11 +273,54 @@ public class OldLadyNPC : NPCBase
 
     private void UpdateSitDown()
     {
-        // Play sit animation
-        if (navAgent != null)
-            navAgent.isStopped = true;
+        // Only do setup once when entering this state
+        if (!hasBeenSeated)
+        {
+            hasBeenSeated = true;
 
-        // Transition to idle after animation
+            // Stop and disable NavAgent (check isOnNavMesh to avoid error)
+            if (navAgent != null)
+            {
+                if (navAgent.isOnNavMesh)
+                {
+                    navAgent.isStopped = true;
+                }
+                navAgent.enabled = false; // Disable NavAgent so we can manually position
+            }
+
+            // Position on bench seat
+            if (benchPosition != null)
+            {
+                Vector3 sitPos;
+                Quaternion sitRot;
+
+                if (sittingPosition != null)
+                {
+                    // Use explicit sitting position if defined
+                    sitPos = sittingPosition.position;
+                    sitRot = sittingPosition.rotation;
+                }
+                else
+                {
+                    // Calculate sitting position:
+                    // - Bench center + offset forward (so back is against bench back)
+                    // - At seat height
+                    // - Facing forward (away from bench back, which is at -Z local)
+                    sitPos = benchPosition.position + benchPosition.forward * seatOffset;
+                    sitPos.y = benchPosition.position.y + seatHeight;
+
+                    // Face the same direction as the bench (forward)
+                    sitRot = Quaternion.LookRotation(benchPosition.forward, Vector3.up);
+                }
+
+                transform.position = sitPos;
+                transform.rotation = sitRot;
+
+                Debug.Log($"[OldLadyNPC] Seated at {sitPos}, facing {benchPosition.forward}");
+            }
+        }
+
+        // Transition to idle after sit animation completes
         if (stateTimer > 2f)
         {
             SetState(OldLadyState.Idle);
@@ -292,6 +376,24 @@ public class OldLadyNPC : NPCBase
     {
         SetAnimatorBool("OnGround", false);
         SetAnimatorTrigger("StandUp");
+
+        // Re-enable NavAgent when standing up (once)
+        if (stateTimer < 0.1f)
+        {
+            // Reset flags so she can walk/sit again if needed
+            hasBeenSeated = false;
+            hasSetDestination = false;
+
+            if (navAgent != null)
+            {
+                navAgent.enabled = true;
+                // Only set isStopped if on NavMesh
+                if (navAgent.isOnNavMesh)
+                {
+                    navAgent.isStopped = false;
+                }
+            }
+        }
 
         // Stand up animation
         if (stateTimer > 3f)

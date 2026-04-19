@@ -52,7 +52,8 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 6964253449126897533, guid: bcc8732b8b44622449c23934f89e68c0, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
@@ -137,7 +138,10 @@ MonoBehaviour:
   proximityRadius: 5
   dangerRadius: 1.2
   walkSpeed: 0.8
+  seatHeight: 0.45
+  seatOffset: 0.3
   benchPosition: {fileID: 0}
+  sittingPosition: {fileID: 0}
   navAgent: {fileID: 0}
   oldLadyState: 0
   idleChatter: []
