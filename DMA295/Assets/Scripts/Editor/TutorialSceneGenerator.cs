@@ -80,6 +80,60 @@ public class TutorialSceneGenerator : EditorWindow
         }
     }
 
+    [MenuItem("StandGuard/Fix All Issues in Current Scene")]
+    public static void FixAllIssuesInCurrentScene()
+    {
+        Debug.Log("[TutorialSceneGenerator] Fixing all issues in current scene...");
+        FixShadersInCurrentScene();
+        FixInputSystemInCurrentScene();
+        FixTrackingOriginInCurrentScene();
+        EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+        Debug.Log("[TutorialSceneGenerator] All fixes applied to current scene. Remember to save!");
+    }
+
+    [MenuItem("StandGuard/Fix All Issues in All Tutorial Scenes")]
+    public static void FixAllIssuesInAllTutorialScenes()
+    {
+        string currentScenePath = SceneManager.GetActiveScene().path;
+        int totalFixed = 0;
+
+        foreach (string sceneName in ModuleNames)
+        {
+            string scenePath = $"Assets/Scenes/{sceneName}.unity";
+            if (!File.Exists(scenePath))
+            {
+                Debug.LogWarning($"[TutorialSceneGenerator] Scene not found: {scenePath}");
+                continue;
+            }
+
+            EditorSceneManager.OpenScene(scenePath);
+            FixShadersInCurrentScene();
+            FixInputSystemInCurrentScene();
+            FixTrackingOriginInCurrentScene();
+            EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
+            totalFixed++;
+        }
+
+        // Return to original scene
+        if (!string.IsNullOrEmpty(currentScenePath) && File.Exists(currentScenePath))
+        {
+            EditorSceneManager.OpenScene(currentScenePath);
+        }
+
+        Debug.Log($"[TutorialSceneGenerator] Fixed all issues in {totalFixed} tutorial scenes");
+    }
+
+    private static void FixTrackingOriginInCurrentScene()
+    {
+        var ovrManager = Object.FindAnyObjectByType<OVRManager>();
+        if (ovrManager != null && ovrManager.trackingOriginType != OVRManager.TrackingOrigin.FloorLevel)
+        {
+            ovrManager.trackingOriginType = OVRManager.TrackingOrigin.FloorLevel;
+            EditorUtility.SetDirty(ovrManager);
+            Debug.Log("[TutorialSceneGenerator] Set tracking origin to FloorLevel");
+        }
+    }
+
     [MenuItem("StandGuard/Fix Shaders in All Tutorial Scenes (URP)")]
     public static void FixShadersInAllTutorialScenes()
     {
