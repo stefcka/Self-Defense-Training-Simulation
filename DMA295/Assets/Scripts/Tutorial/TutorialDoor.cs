@@ -46,6 +46,10 @@ public class TutorialDoor : MonoBehaviour
     [SerializeField] private float pokeActivationDepth = 0.05f;
     [SerializeField] private Collider doorCollider;
 
+    [Header("Interaction - Controller")]
+    [SerializeField] private bool enableControllerInteraction = true;
+    [SerializeField] private float controllerRayDistance = 10f;
+
     [Header("Audio")]
     [SerializeField] private AudioClip hoverSound;
     [SerializeField] private AudioClip activateSound;
@@ -59,6 +63,12 @@ public class TutorialDoor : MonoBehaviour
     private Vector3 pokeStartPosition;
     private Material doorMaterial;
     private Material frameMaterial;
+
+    // Controller interaction state
+    private bool isControllerHovering = false;
+    private bool wasLeftTriggerPressed = false;
+    private bool wasRightTriggerPressed = false;
+    private OVRCameraRig cameraRig;
 
     private void Awake()
     {
@@ -103,6 +113,9 @@ public class TutorialDoor : MonoBehaviour
             TutorialManager.Instance.RegisterDoor(this, moduleIndex);
         }
 
+        // Find camera rig for controller interaction
+        cameraRig = FindAnyObjectByType<OVRCameraRig>();
+
         highlightColor = moduleColor * 1.5f;
         UpdateVisuals();
     }
@@ -114,6 +127,11 @@ public class TutorialDoor : MonoBehaviour
         if (enableHandInteraction)
         {
             CheckHandInteraction();
+        }
+
+        if (enableControllerInteraction)
+        {
+            CheckControllerInteraction();
         }
     }
 
@@ -347,6 +365,160 @@ public class TutorialDoor : MonoBehaviour
 
     #endregion
 
+    #region Controller Interaction
+
+    /// <summary>
+    /// Checks for controller pointing and trigger input.
+    /// Point at door with controller, press trigger to activate.
+    /// </summary>
+    private void CheckControllerInteraction()
+    {
+        bool rightConnected = OVRInput.IsControllerConnected(OVRInput.Controller.RTouch);
+        bool leftConnected = OVRInput.IsControllerConnected(OVRInput.Controller.LTouch);
+
+        if (!rightConnected && !leftConnected)
+        {
+            if (isControllerHovering)
+            {
+                OnControllerHoverExit();
+            }
+            return;
+        }
+
+        bool hitByRight = false;
+        bool hitByLeft = false;
+
+        // Check right controller raycast
+        if (rightConnected && cameraRig != null && cameraRig.rightControllerAnchor != null)
+        {
+            hitByRight = CheckControllerRaycast(
+                cameraRig.rightControllerAnchor.position,
+                cameraRig.rightControllerAnchor.forward
+            );
+        }
+
+        // Check left controller raycast
+        if (leftConnected && cameraRig != null && cameraRig.leftControllerAnchor != null)
+        {
+            hitByLeft = CheckControllerRaycast(
+                cameraRig.leftControllerAnchor.position,
+                cameraRig.leftControllerAnchor.forward
+            );
+        }
+
+        bool isHit = hitByRight || hitByLeft;
+
+        // Handle hover state
+        if (isHit && !isControllerHovering)
+        {
+            OnControllerHoverEnter();
+        }
+        else if (!isHit && isControllerHovering)
+        {
+            OnControllerHoverExit();
+        }
+
+        // Check trigger press (only when hovering this door)
+        if (isControllerHovering)
+        {
+            bool isRightTrigger = rightConnected && OVRInput.Get(OVRInput.Button.PrimaryIndexTrigger, OVRInput.Controller.RTouch);
+            bool isLeftTrigger = leftConnected && OVRInput.Get(OVRInput.Button.PrimaryIndexTrigger, OVRInput.Controller.LTouch);
+
+            // Right trigger pressed this frame
+            if (hitByRight && isRightTrigger && !wasRightTriggerPressed)
+            {
+                Debug.Log($"[TutorialDoor] Right trigger pressed on door {moduleIndex}");
+                OnDoorActivated();
+            }
+
+            // Left trigger pressed this frame
+            if (hitByLeft && isLeftTrigger && !wasLeftTriggerPressed)
+            {
+                Debug.Log($"[TutorialDoor] Left trigger pressed on door {moduleIndex}");
+                OnDoorActivated();
+            }
+
+            wasRightTriggerPressed = isRightTrigger;
+            wasLeftTriggerPressed = isLeftTrigger;
+        }
+    }
+
+    /// <summary>
+    /// Checks if a controller ray hits this door's collider.
+    /// </summary>
+    private bool CheckControllerRaycast(Vector3 origin, Vector3 direction)
+    {
+        Ray ray = new Ray(origin, direction);
+
+        if (Physics.Raycast(ray, out RaycastHit hit, controllerRayDistance))
+        {
+            // Check if hit this door (or any of its children)
+            if (hit.collider == doorCollider ||
+                hit.collider.transform.IsChildOf(transform) ||
+                hit.transform == transform)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void OnControllerHoverEnter()
+    {
+        isControllerHovering = true;
+
+        // Highlight door
+        if (doorMaterial != null && isUnlocked)
+        {
+            doorMaterial.SetColor("_EmissionColor", highlightColor);
+        }
+
+        if (highlightEffect != null)
+        {
+            highlightEffect.SetActive(true);
+        }
+
+        // Play hover sound
+        if (hoverSound != null && audioSource != null)
+        {
+            audioSource.PlayOneShot(hoverSound, 0.5f);
+        }
+
+        // Update status text
+        if (statusText != null)
+        {
+            if (isUnlocked)
+            {
+                statusText.text = "Pull Trigger to Enter";
+                statusText.color = Color.white;
+            }
+            else
+            {
+                statusText.text = "LOCKED - Complete previous module";
+                statusText.color = Color.red;
+            }
+        }
+
+        Debug.Log($"[TutorialDoor] Controller hover enter on door {moduleIndex} ({moduleName})");
+    }
+
+    private void OnControllerHoverExit()
+    {
+        isControllerHovering = false;
+        wasLeftTriggerPressed = false;
+        wasRightTriggerPressed = false;
+
+        if (highlightEffect != null)
+        {
+            highlightEffect.SetActive(false);
+        }
+
+        UpdateVisuals();
+    }
+
+    #endregion
+
     public void SetState(bool unlocked, bool completed, float moduleScore)
     {
         isUnlocked = unlocked;
@@ -448,6 +620,7 @@ public class TutorialDoor : MonoBehaviour
     public float Score => score;
     public bool IsGazed => isGazed;
     public bool IsHandHovering => isHandHovering;
+    public bool IsControllerHovering => isControllerHovering;
 
     /// <summary>
     /// Sets the module index (for runtime configuration).

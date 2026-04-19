@@ -50,6 +50,21 @@ public class TutorialManager : MonoBehaviour
     private void Start()
     {
         UpdateDoorStates();
+        EnsureHandPointerUI();
+    }
+
+    /// <summary>
+    /// Ensures HandPointerUI exists for controller pointer interaction.
+    /// This provides the visual ray from controllers, matching BusStopScenario behavior.
+    /// </summary>
+    private void EnsureHandPointerUI()
+    {
+        if (FindAnyObjectByType<HandPointerUI>() == null)
+        {
+            GameObject pointerObj = new GameObject("HandPointerUI");
+            pointerObj.AddComponent<HandPointerUI>();
+            Debug.Log("[TutorialManager] Added HandPointerUI for controller interaction");
+        }
     }
 
     #region Progress Management

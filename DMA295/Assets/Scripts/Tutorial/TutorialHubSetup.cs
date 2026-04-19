@@ -59,6 +59,21 @@ public class TutorialHubSetup : MonoBehaviour
     private void Start()
     {
         SetupDoors();
+        EnsureHandPointerUI();
+    }
+
+    /// <summary>
+    /// Ensures HandPointerUI exists for controller pointer interaction.
+    /// This provides the visual ray and handles pointing/trigger input.
+    /// </summary>
+    private void EnsureHandPointerUI()
+    {
+        if (FindAnyObjectByType<HandPointerUI>() == null)
+        {
+            GameObject pointerObj = new GameObject("HandPointerUI");
+            pointerObj.AddComponent<HandPointerUI>();
+            Debug.Log("[TutorialHubSetup] Added HandPointerUI for controller interaction");
+        }
     }
 
     /// <summary>
