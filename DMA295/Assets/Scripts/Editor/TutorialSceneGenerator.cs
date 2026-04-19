@@ -36,6 +36,106 @@ public class TutorialSceneGenerator : EditorWindow
         GetWindow<TutorialSceneGenerator>("Tutorial Scene Generator");
     }
 
+    [MenuItem("StandGuard/Fix Shaders in Current Scene (URP)")]
+    public static void FixShadersInCurrentScene()
+    {
+        int fixedCount = 0;
+        var renderers = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include);
+
+        foreach (var renderer in renderers)
+        {
+            var materials = renderer.sharedMaterials;
+            bool changed = false;
+
+            for (int i = 0; i < materials.Length; i++)
+            {
+                if (materials[i] != null && materials[i].shader != null)
+                {
+                    string shaderName = materials[i].shader.name;
+                    if (shaderName == "Standard" || shaderName == "Hidden/InternalErrorShader")
+                    {
+                        Color originalColor = materials[i].color;
+                        materials[i] = CreateURPMaterial(originalColor);
+                        changed = true;
+                        fixedCount++;
+                    }
+                }
+            }
+
+            if (changed)
+            {
+                renderer.sharedMaterials = materials;
+                EditorUtility.SetDirty(renderer);
+            }
+        }
+
+        if (fixedCount > 0)
+        {
+            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+            Debug.Log($"[TutorialSceneGenerator] Fixed {fixedCount} materials to use URP Lit shader");
+        }
+        else
+        {
+            Debug.Log("[TutorialSceneGenerator] No Standard shader materials found to fix");
+        }
+    }
+
+    [MenuItem("StandGuard/Fix Shaders in All Tutorial Scenes (URP)")]
+    public static void FixShadersInAllTutorialScenes()
+    {
+        string currentScenePath = SceneManager.GetActiveScene().path;
+        int totalFixed = 0;
+
+        foreach (string sceneName in ModuleNames)
+        {
+            string scenePath = $"Assets/Scenes/{sceneName}.unity";
+            if (!File.Exists(scenePath))
+            {
+                Debug.LogWarning($"[TutorialSceneGenerator] Scene not found: {scenePath}");
+                continue;
+            }
+
+            EditorSceneManager.OpenScene(scenePath);
+            FixShadersInCurrentScene();
+            EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
+            totalFixed++;
+        }
+
+        // Return to original scene
+        if (!string.IsNullOrEmpty(currentScenePath) && File.Exists(currentScenePath))
+        {
+            EditorSceneManager.OpenScene(currentScenePath);
+        }
+
+        Debug.Log($"[TutorialSceneGenerator] Fixed shaders in {totalFixed} tutorial scenes");
+    }
+
+    /// <summary>
+    /// Creates a material using URP Lit shader with the specified color.
+    /// Falls back to Standard shader if URP is not available.
+    /// </summary>
+    private static Material CreateURPMaterial(Color color)
+    {
+        // Try URP Lit shader first
+        Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
+        if (urpLit == null)
+        {
+            // Try alternative URP shader names
+            urpLit = Shader.Find("Shader Graphs/Lit");
+        }
+        if (urpLit == null)
+        {
+            // Fallback to Standard (Built-in RP)
+            urpLit = Shader.Find("Standard");
+            Debug.LogWarning("[TutorialSceneGenerator] URP Lit shader not found, using Standard shader");
+        }
+
+        Material mat = new Material(urpLit);
+        mat.SetColor("_BaseColor", color); // URP uses _BaseColor instead of _Color
+        mat.color = color; // Also set legacy color for compatibility
+        return mat;
+    }
+
     [MenuItem("StandGuard/Fix Input System in Current Scene")]
     public static void FixInputSystemInCurrentScene()
     {
@@ -166,10 +266,9 @@ public class TutorialSceneGenerator : EditorWindow
         floor.transform.position = Vector3.zero;
         floor.transform.localScale = new Vector3(2, 1, 2);
 
-        // Create a simple material
+        // Create a simple material using URP Lit shader
         var renderer = floor.GetComponent<MeshRenderer>();
-        Material floorMat = new Material(Shader.Find("Standard"));
-        floorMat.color = new Color(0.2f, 0.2f, 0.25f);
+        Material floorMat = CreateURPMaterial(new Color(0.2f, 0.2f, 0.25f));
         renderer.sharedMaterial = floorMat;
     }
 
