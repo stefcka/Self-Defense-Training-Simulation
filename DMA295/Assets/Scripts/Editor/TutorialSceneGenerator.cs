@@ -193,7 +193,16 @@ public class TutorialSceneGenerator : EditorWindow
         {
             GameObject rig = (GameObject)PrefabUtility.InstantiatePrefab(rigPrefab);
             rig.transform.position = Vector3.zero;
-            Debug.Log("[TutorialSceneGenerator] Added OVRCameraRig");
+
+            // Ensure OVRManager exists and is set to FloorLevel tracking
+            var ovrManager = rig.GetComponent<OVRManager>();
+            if (ovrManager == null)
+            {
+                ovrManager = rig.AddComponent<OVRManager>();
+            }
+            ovrManager.trackingOriginType = OVRManager.TrackingOrigin.FloorLevel;
+
+            Debug.Log("[TutorialSceneGenerator] Added OVRCameraRig with FloorLevel tracking");
         }
         else
         {
