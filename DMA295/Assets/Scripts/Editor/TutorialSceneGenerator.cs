@@ -4,6 +4,9 @@ using UnityEditor.SceneManagement;
 using UnityEngine.SceneManagement;
 using System.Collections.Generic;
 using System.IO;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem.UI;
+#endif
 
 /// <summary>
 /// Editor utility to generate tutorial module scenes.
@@ -31,6 +34,35 @@ public class TutorialSceneGenerator : EditorWindow
     public static void ShowWindow()
     {
         GetWindow<TutorialSceneGenerator>("Tutorial Scene Generator");
+    }
+
+    [MenuItem("StandGuard/Fix Input System in Current Scene")]
+    public static void FixInputSystemInCurrentScene()
+    {
+        // Find EventSystem with StandaloneInputModule and replace with InputSystemUIInputModule
+        var eventSystem = FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>();
+        if (eventSystem == null)
+        {
+            Debug.LogWarning("[TutorialSceneGenerator] No EventSystem found in scene");
+            return;
+        }
+
+        var standaloneModule = eventSystem.GetComponent<UnityEngine.EventSystems.StandaloneInputModule>();
+        if (standaloneModule != null)
+        {
+#if ENABLE_INPUT_SYSTEM
+            Object.DestroyImmediate(standaloneModule);
+            eventSystem.gameObject.AddComponent<InputSystemUIInputModule>();
+            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+            Debug.Log("[TutorialSceneGenerator] Replaced StandaloneInputModule with InputSystemUIInputModule");
+#else
+            Debug.Log("[TutorialSceneGenerator] Input System package not enabled - no changes needed");
+#endif
+        }
+        else
+        {
+            Debug.Log("[TutorialSceneGenerator] No StandaloneInputModule found - scene may already be fixed");
+        }
     }
 
     [MenuItem("StandGuard/Generate All Tutorial Scenes (Auto)")]
@@ -481,7 +513,14 @@ public class TutorialSceneGenerator : EditorWindow
         {
             GameObject eventSystemObj = new GameObject("EventSystem");
             eventSystemObj.AddComponent<UnityEngine.EventSystems.EventSystem>();
+
+            // Use InputSystemUIInputModule for new Input System compatibility
+            // This avoids "You are trying to read Input using UnityEngine.Input class" errors
+#if ENABLE_INPUT_SYSTEM
+            eventSystemObj.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+#else
             eventSystemObj.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
+#endif
         }
     }
 
