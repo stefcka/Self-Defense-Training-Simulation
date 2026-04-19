@@ -7,7 +7,8 @@
         "Unity.RenderPipelines.Universal.Runtime",
         "Unity.XR.Management",
         "Meta.Wit.Dictation",
-        "Meta.WitAi"
+        "Meta.WitAi",
+        "Unity.AI.Navigation"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -52,8 +52,32 @@ public class HomelessNPC : NPCBase
         base.Awake();
         npcType = NPCType.Homeless;
 
+        // Get or add NavMeshAgent - required for navigation
         if (navAgent == null)
             navAgent = GetComponent<NavMeshAgent>();
+
+        if (navAgent == null)
+        {
+            navAgent = gameObject.AddComponent<NavMeshAgent>();
+            navAgent.speed = walkSpeed;
+            navAgent.angularSpeed = 120f;
+            navAgent.acceleration = 8f;
+            navAgent.stoppingDistance = 0.5f;
+            navAgent.autoBraking = true;
+            Debug.Log("[HomelessNPC] Added NavMeshAgent component at runtime");
+        }
+
+        // Get or add AudioSource - required for speaking hallucination/harassment/escalated lines
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 1f; // 3D audio
+            audioSource.rolloffMode = AudioRolloffMode.Linear;
+            audioSource.minDistance = 1f;
+            audioSource.maxDistance = 10f;
+            Debug.Log("[HomelessNPC] Added AudioSource component at runtime");
+        }
     }
 
     protected override void Start()
@@ -109,8 +133,9 @@ public class HomelessNPC : NPCBase
         }
     }
 
-    private void OnDestroy()
+    protected override void OnDestroy()
     {
+        base.OnDestroy();
         EventBus.Unsubscribe<VerbalCommandIssuedEvent>(OnVerbalCommand);
     }
 

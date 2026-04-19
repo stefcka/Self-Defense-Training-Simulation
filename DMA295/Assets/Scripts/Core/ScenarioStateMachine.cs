@@ -23,6 +23,12 @@ public class ScenarioStateMachine : MonoBehaviour
     [SerializeField] private float stateStartTime = 0f;
     [SerializeField] private float scenarioStartTime = 0f;
 
+    // Flag to skip transition check for one frame after transitioning
+    private bool justTransitioned = false;
+
+    // Time-based protection against immediate transitions (more robust than flag)
+    private const float TRANSITION_GRACE_PERIOD = 0.5f;
+
     [Header("Countdown Timer")]
     [SerializeField] private float countdownDuration = 300f; // 5 minutes
     [SerializeField] private float currentCountdown = 300f;
@@ -116,7 +122,15 @@ public class ScenarioStateMachine : MonoBehaviour
         transitionConditions[ScenarioState.Scanning] = () =>
             ScanningHighlightManager.Instance != null &&
             ScanningHighlightManager.Instance.HasScannedEnoughObjects();
+
         nextStates[ScenarioState.Pedestrian] = ScenarioState.OldLadyArrival;
+
+        // Pedestrian state requires player to dodge the pedestrian before advancing
+        transitionConditions[ScenarioState.Pedestrian] = () =>
+        {
+            var pedestrian = NPCManager.Instance?.GetNPCOfType(NPCType.Pedestrian) as PedestrianNPC;
+            return pedestrian != null && pedestrian.HasCompletedInteraction;
+        };
         nextStates[ScenarioState.OldLadyArrival] = ScenarioState.Phase1_SocialViolence;
         nextStates[ScenarioState.Phase1_SocialViolence] = ScenarioState.Phase1_Resolution;
         nextStates[ScenarioState.Phase1_Resolution] = ScenarioState.Phase2_CriminalEntry;
@@ -145,6 +159,14 @@ public class ScenarioStateMachine : MonoBehaviour
                 countdownRunning = false;
                 OnCountdownComplete?.Invoke();
             }
+        }
+
+        // Skip transition check for one frame after a transition
+        // This ensures stateStartTime is properly used for elapsed time calculation
+        if (justTransitioned)
+        {
+            justTransitioned = false;
+            return;
         }
 
         // Check for state transition
@@ -183,8 +205,9 @@ public class ScenarioStateMachine : MonoBehaviour
         ScenarioState previousState = currentState;
         currentState = newState;
         stateStartTime = Time.time;
+        justTransitioned = true; // Skip next CheckTransition to ensure elapsed time is correct
 
-        Debug.Log($"[ScenarioStateMachine] {previousState} -> {newState}");
+        Debug.Log($"[ScenarioStateMachine] {previousState} -> {newState} (stateStartTime={stateStartTime:F2}, Time.time={Time.time:F2}, instanceID={GetHashCode()})");
 
         OnStateChanged?.Invoke(previousState, newState);
 
@@ -228,9 +251,26 @@ public class ScenarioStateMachine : MonoBehaviour
     private void CheckTransition()
     {
         float minDuration = GetMinDuration(currentState);
+        float elapsed = StateElapsedTime;
+
+        // ROBUST CHECK: If elapsed time is impossibly high (>= minDuration) but we just transitioned,
+        // this indicates stateStartTime wasn't set correctly. Use grace period as fallback.
+        if (elapsed < TRANSITION_GRACE_PERIOD)
+        {
+            // We definitely just transitioned, don't check yet
+            return;
+        }
+
+        // Sanity check: if elapsed time jumps immediately to near minDuration, something is wrong
+        if (elapsed >= minDuration && elapsed < minDuration + 1f)
+        {
+            // Log warning to help diagnose timing issues
+            Debug.LogWarning($"[ScenarioStateMachine] CheckTransition: Suspicious elapsed time {elapsed:F2}s for {currentState}. " +
+                           $"stateStartTime={stateStartTime:F2}, Time.time={Time.time:F2}, instanceID={GetHashCode()}");
+        }
 
         // Check if minimum duration has passed
-        if (StateElapsedTime < minDuration)
+        if (elapsed < minDuration)
             return;
 
         // Check custom transition conditions if any
@@ -239,6 +279,9 @@ public class ScenarioStateMachine : MonoBehaviour
             if (!condition())
                 return;
         }
+
+        // Log before advancing
+        Debug.Log($"[ScenarioStateMachine] CheckTransition: {currentState} elapsed={elapsed:F2}s >= minDuration={minDuration:F2}s, advancing...");
 
         // All conditions met - advance to next state
         AdvanceToNextState();

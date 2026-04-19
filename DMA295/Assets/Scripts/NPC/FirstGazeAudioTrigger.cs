@@ -34,7 +34,8 @@ public class FirstGazeAudioTrigger : MonoBehaviour
     private void OnDisable()
     {
         Debug.Log($"[FirstGazeAudioTrigger] ===== OnDisable on {gameObject.name} =====");
-        // Don't log stack trace every time - too verbose
+        // Log stack trace to find what's disabling/destroying this
+        Debug.Log($"[FirstGazeAudioTrigger] OnDisable stack trace:\n{System.Environment.StackTrace}");
     }
 
     private void OnApplicationFocus(bool hasFocus)

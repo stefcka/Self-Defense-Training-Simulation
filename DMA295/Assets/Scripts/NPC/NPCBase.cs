@@ -31,6 +31,9 @@ public abstract class NPCBase : MonoBehaviour
     [SerializeField] protected float proximityRadius = 5f;
     [SerializeField] protected float dangerRadius = 1.2f; // ~4 feet
 
+    // Static tracking for debugging NPC destruction
+    public static event System.Action<NPCBase, string> OnNPCDestroying;
+
     // Public properties
     public string NPCId => npcId;
     public NPCType Type => npcType;
@@ -72,16 +75,46 @@ public abstract class NPCBase : MonoBehaviour
 
     protected virtual void Start()
     {
-        // Find player head reference
+        // Find player head if not already set (may have been set earlier in Activate)
+        FindPlayerHead();
+    }
+
+    /// <summary>
+    /// Finds and caches the player head transform.
+    /// Can be called from Activate() or Start() - whichever runs first.
+    /// </summary>
+    protected void FindPlayerHead()
+    {
+        if (playerHead != null) return; // Already found
+
         if (HandTrackingState.Instance?.HeadTransform != null)
         {
             playerHead = HandTrackingState.Instance.HeadTransform;
+            Debug.Log($"[{npcType}] Found playerHead via HandTrackingState: {playerHead.name}");
         }
         else
         {
-            var camera = Camera.main;
-            if (camera != null)
-                playerHead = camera.transform;
+            // Fallback: find CenterEyeAnchor directly
+            var centerEye = GameObject.Find("CenterEyeAnchor");
+            if (centerEye != null)
+            {
+                playerHead = centerEye.transform;
+                Debug.Log($"[{npcType}] Found playerHead via CenterEyeAnchor: {playerHead.name}");
+            }
+            else
+            {
+                // Final fallback: main camera
+                var camera = Camera.main;
+                if (camera != null)
+                {
+                    playerHead = camera.transform;
+                    Debug.Log($"[{npcType}] Found playerHead via Camera.main: {playerHead.name}");
+                }
+                else
+                {
+                    Debug.LogWarning($"[{npcType}] Could not find player head!");
+                }
+            }
         }
     }
 
@@ -199,6 +232,9 @@ public abstract class NPCBase : MonoBehaviour
         isActive = true;
         gameObject.SetActive(true);
 
+        // Find player head early - Start() may not have run yet when NPCManager calls Activate()
+        FindPlayerHead();
+
         EventBus.Publish(new NPCSpawnedEvent
         {
             NPCId = npcId,
@@ -212,6 +248,9 @@ public abstract class NPCBase : MonoBehaviour
     /// </summary>
     public virtual void Deactivate()
     {
+        Debug.Log($"[{npcType}] Deactivate() called");
+        Debug.Log($"[{npcType}] Deactivate stack trace:\n{System.Environment.StackTrace}");
+
         isActive = false;
 
         EventBus.Publish(new NPCDespawnedEvent
@@ -221,6 +260,22 @@ public abstract class NPCBase : MonoBehaviour
         });
 
         gameObject.SetActive(false);
+    }
+
+    protected virtual void OnDisable()
+    {
+        // This runs when the object is disabled or being destroyed
+        Debug.Log($"[{npcType}] OnDisable() called for {npcId}, isActive={isActive}");
+        Debug.Log($"[{npcType}] OnDisable stack trace:\n{System.Environment.StackTrace}");
+
+        // Fire static event for external tracking
+        OnNPCDestroying?.Invoke(this, System.Environment.StackTrace);
+    }
+
+    protected virtual void OnDestroy()
+    {
+        Debug.Log($"[{npcType}] OnDestroy() called for {npcId}");
+        Debug.Log($"[{npcType}] OnDestroy stack trace:\n{System.Environment.StackTrace}");
     }
 
     /// <summary>
@@ -297,25 +352,80 @@ public abstract class NPCBase : MonoBehaviour
 
     #region Animation
 
+    // Cache to track which missing parameters we've already warned about
+    private System.Collections.Generic.HashSet<string> _warnedMissingParams = new System.Collections.Generic.HashSet<string>();
+
     /// <summary>
-    /// Sets an animator parameter.
+    /// Checks if the animator has a parameter with the given name.
+    /// </summary>
+    private bool HasAnimatorParameter(string param)
+    {
+        if (animator == null || animator.runtimeAnimatorController == null)
+            return false;
+
+        foreach (var p in animator.parameters)
+        {
+            if (p.name == param)
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Logs a warning for a missing animator parameter (only once per parameter).
+    /// </summary>
+    private void WarnMissingAnimatorParam(string param)
+    {
+        if (_warnedMissingParams.Contains(param))
+            return;
+
+        _warnedMissingParams.Add(param);
+        Debug.LogWarning($"[{npcType}] Animator parameter '{param}' not found");
+    }
+
+    /// <summary>
+    /// Sets an animator bool parameter. Logs warning once if parameter doesn't exist.
     /// </summary>
     protected void SetAnimatorBool(string param, bool value)
     {
-        if (animator != null)
-            animator.SetBool(param, value);
+        if (animator == null) return;
+
+        if (!HasAnimatorParameter(param))
+        {
+            WarnMissingAnimatorParam(param);
+            return;
+        }
+        animator.SetBool(param, value);
     }
 
+    /// <summary>
+    /// Sets an animator float parameter. Logs warning once if parameter doesn't exist.
+    /// </summary>
     protected void SetAnimatorFloat(string param, float value)
     {
-        if (animator != null)
-            animator.SetFloat(param, value);
+        if (animator == null) return;
+
+        if (!HasAnimatorParameter(param))
+        {
+            WarnMissingAnimatorParam(param);
+            return;
+        }
+        animator.SetFloat(param, value);
     }
 
+    /// <summary>
+    /// Sets an animator trigger. Logs warning once if parameter doesn't exist.
+    /// </summary>
     protected void SetAnimatorTrigger(string param)
     {
-        if (animator != null)
-            animator.SetTrigger(param);
+        if (animator == null) return;
+
+        if (!HasAnimatorParameter(param))
+        {
+            WarnMissingAnimatorParam(param);
+            return;
+        }
+        animator.SetTrigger(param);
     }
 
     #endregion

@@ -60,6 +60,22 @@ public class NPCManager : MonoBehaviour
     {
         FindSpawnPoints();
         SubscribeToScenarioEvents();
+
+        // Subscribe to NPC destruction tracking for debugging
+        NPCBase.OnNPCDestroying += OnNPCDestroying;
+    }
+
+    private void OnNPCDestroying(NPCBase npc, string stackTrace)
+    {
+        // Check if this NPC was spawned by us (is in our registry)
+        bool wasOurNPC = npc != null && npcRegistry.ContainsKey(npc.NPCId);
+        Debug.LogWarning($"[NPCManager] NPC DESTROYING: {npc?.Type} ({npc?.NPCId}), wasRegistered={wasOurNPC}, activeNPCs.Count={activeNPCs.Count}");
+
+        // If it's our NPC but we didn't call DespawnNPC, something external is destroying it
+        if (wasOurNPC)
+        {
+            Debug.LogError($"[NPCManager] UNEXPECTED DESTRUCTION of registered NPC {npc.NPCId}! This was NOT through DespawnNPC!");
+        }
     }
 
     /// <summary>
@@ -191,6 +207,7 @@ public class NPCManager : MonoBehaviour
     private void OnDestroy()
     {
         UnsubscribeFromScenarioEvents();
+        NPCBase.OnNPCDestroying -= OnNPCDestroying;
     }
 
     private void FindSpawnPoints()
@@ -286,6 +303,26 @@ public class NPCManager : MonoBehaviour
 
         GameObject npcObj = Instantiate(prefab, position, rotation, transform);
         npcObj.SetActive(true); // Enable since placeholder may be disabled
+
+        // Re-enable renderers (they may be disabled if spawning from hidden template)
+        var renderers = npcObj.GetComponentsInChildren<Renderer>(true); // Include inactive
+        Debug.Log($"[NPCManager] Found {renderers.Length} renderers on {type}");
+        foreach (var renderer in renderers)
+        {
+            renderer.enabled = true;
+            Debug.Log($"[NPCManager]   - Enabled renderer: {renderer.name} ({renderer.GetType().Name})");
+        }
+
+        // Check transform
+        Debug.Log($"[NPCManager] {type} transform: pos={npcObj.transform.position}, scale={npcObj.transform.localScale}");
+
+        // Check if NavMeshAgent exists and might be warping position
+        var navAgent = npcObj.GetComponent<UnityEngine.AI.NavMeshAgent>();
+        if (navAgent != null)
+        {
+            Debug.Log($"[NPCManager] {type} has NavMeshAgent: enabled={navAgent.enabled}, isOnNavMesh={navAgent.isOnNavMesh}");
+        }
+
         NPCBase npc = npcObj.GetComponent<NPCBase>();
 
         if (npc == null)
@@ -303,7 +340,8 @@ public class NPCManager : MonoBehaviour
         npcRegistry[npc.NPCId] = npc;
         npc.Activate();
 
-        Debug.Log($"[NPCManager] Spawned {type} at {position}");
+        Debug.Log($"[NPCManager] Spawned {type} at {position}" +
+                  $" (spawnPoint: {(spawnPoint != null ? spawnPoint.name : "NULL")})");
 
         return npc;
     }
@@ -313,6 +351,9 @@ public class NPCManager : MonoBehaviour
     /// </summary>
     public void DespawnNPC(NPCBase npc)
     {
+        // DEBUG: Log who is calling DespawnNPC to diagnose unexpected NPC destruction
+        Debug.Log($"[NPCManager] DespawnNPC called for {npc?.Type} ({npc?.NPCId})\n{System.Environment.StackTrace}");
+
         if (npc == null) return;
 
         npc.Deactivate();

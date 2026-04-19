@@ -56,9 +56,14 @@ public class InstructionalPauseManager : MonoBehaviour
     [Header("State")]
     [SerializeField] private bool isPaused = false;
     [SerializeField] private string currentPauseId = "";
+    [SerializeField] private float inputBlockDuration = 0.5f; // Delay before accepting dismiss input
 
     // Camera tracking
     private Transform cameraTransform;
+
+    // Input blocking to prevent accidental dismissal
+    private float pauseStartRealTime;
+    private bool canAcceptDismissInput => Time.realtimeSinceStartup - pauseStartRealTime > inputBlockDuration;
 
     // Pause definitions
     private Dictionary<string, InstructionalPause> pauseDefinitions = new Dictionary<string, InstructionalPause>();
@@ -144,14 +149,16 @@ public class InstructionalPauseManager : MonoBehaviour
             PositionCanvas();
 
             // Direct controller input - any button dismisses the pause (bypass raycast issues)
-            if (OVRInput.GetDown(OVRInput.Button.One) ||          // A button
+            // Only accept input after a short delay to prevent accidental dismissal
+            if (canAcceptDismissInput &&
+                (OVRInput.GetDown(OVRInput.Button.One) ||          // A button
                 OVRInput.GetDown(OVRInput.Button.Two) ||          // B button
                 OVRInput.GetDown(OVRInput.Button.Three) ||        // X button
                 OVRInput.GetDown(OVRInput.Button.Four) ||         // Y button
                 OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger) ||   // Either trigger
                 OVRInput.GetDown(OVRInput.Button.SecondaryIndexTrigger) ||
                 OVRInput.GetDown(OVRInput.Button.PrimaryHandTrigger) ||    // Either grip
-                OVRInput.GetDown(OVRInput.Button.SecondaryHandTrigger))
+                OVRInput.GetDown(OVRInput.Button.SecondaryHandTrigger)))
             {
                 Debug.Log("[InstructionalPause] Dismissed via controller button press");
                 ResumePause();
@@ -253,7 +260,7 @@ public class InstructionalPauseManager : MonoBehaviour
 
         AddPauseDefinition(new InstructionalPause
         {
-            Id = "scanning_intro",
+            Id = "pedestrian_intro",
             Title = "Situational Awareness",
             Content = "Be aware of your environment and other people in it to identify potential threats.",
             Tip = "Look around now...",
@@ -264,7 +271,7 @@ public class InstructionalPauseManager : MonoBehaviour
 
         AddPauseDefinition(new InstructionalPause
         {
-            Id = "scanning_intro",
+            Id = "old_lady_intro",
             Title = "Situational Awareness",
             Content = "Be aware of your environment and other people in it to identify potential threats.",
             Tip = "Look around now...",
@@ -379,15 +386,27 @@ public class InstructionalPauseManager : MonoBehaviour
 
     private void OnScenarioStateChanged(ScenarioStateChangedEvent e)
     {
-        if (!pausesEnabled) return;
+        Debug.Log($"[InstructionalPause] State changed: {e.PreviousState} -> {e.NewState}, pausesEnabled={pausesEnabled}, isPaused={isPaused}");
+
+        if (!pausesEnabled)
+        {
+            Debug.Log("[InstructionalPause] Pauses disabled, skipping");
+            return;
+        }
 
         // Check for state-triggered pauses
         foreach (var pause in pauseDefinitions.Values)
         {
-            if (pause.TriggerState == e.NewState && !triggeredPauses.Contains(pause.Id))
+            if (pause.TriggerState == e.NewState)
             {
-                TriggerPause(pause.Id);
-                break; // Only one pause per state change
+                bool alreadyTriggered = triggeredPauses.Contains(pause.Id);
+                Debug.Log($"[InstructionalPause] Found pause '{pause.Id}' for state {e.NewState}, alreadyTriggered={alreadyTriggered}");
+
+                if (!alreadyTriggered)
+                {
+                    TriggerPause(pause.Id);
+                    break; // Only one pause per state change
+                }
             }
         }
     }
@@ -418,16 +437,32 @@ public class InstructionalPauseManager : MonoBehaviour
     /// </summary>
     public void TriggerPause(string pauseId)
     {
-        if (!pausesEnabled || isPaused) return;
-        if (triggeredPauses.Contains(pauseId)) return;
-        if (!pauseDefinitions.TryGetValue(pauseId, out InstructionalPause pause)) return;
+        Debug.Log($"[InstructionalPause] TriggerPause('{pauseId}') called - pausesEnabled={pausesEnabled}, isPaused={isPaused}");
 
+        if (!pausesEnabled || isPaused)
+        {
+            Debug.Log($"[InstructionalPause] TriggerPause blocked: pausesEnabled={pausesEnabled}, isPaused={isPaused}");
+            return;
+        }
+        if (triggeredPauses.Contains(pauseId))
+        {
+            Debug.Log($"[InstructionalPause] TriggerPause blocked: already triggered");
+            return;
+        }
+        if (!pauseDefinitions.TryGetValue(pauseId, out InstructionalPause pause))
+        {
+            Debug.Log($"[InstructionalPause] TriggerPause blocked: pause definition not found");
+            return;
+        }
+
+        Debug.Log($"[InstructionalPause] Starting pause: {pauseId}");
         StartCoroutine(ExecutePause(pause));
     }
 
     private IEnumerator ExecutePause(InstructionalPause pause)
     {
         isPaused = true;
+        pauseStartRealTime = Time.realtimeSinceStartup; // Block input for a short delay
         currentPauseId = pause.Id;
         triggeredPauses.Add(pause.Id);
 

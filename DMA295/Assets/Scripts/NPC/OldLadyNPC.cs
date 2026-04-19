@@ -48,8 +48,32 @@ public class OldLadyNPC : NPCBase
         base.Awake();
         npcType = NPCType.OldLady;
 
+        // Get or add NavMeshAgent - required for navigation
         if (navAgent == null)
             navAgent = GetComponent<NavMeshAgent>();
+
+        if (navAgent == null)
+        {
+            navAgent = gameObject.AddComponent<NavMeshAgent>();
+            navAgent.speed = walkSpeed;
+            navAgent.angularSpeed = 120f;
+            navAgent.acceleration = 8f;
+            navAgent.stoppingDistance = 0.5f;
+            navAgent.autoBraking = true;
+            Debug.Log("[OldLadyNPC] Added NavMeshAgent component at runtime");
+        }
+
+        // Get or add AudioSource - required for speaking grateful lines
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 1f; // 3D audio
+            audioSource.rolloffMode = AudioRolloffMode.Linear;
+            audioSource.minDistance = 1f;
+            audioSource.maxDistance = 10f;
+            Debug.Log("[OldLadyNPC] Added AudioSource component at runtime");
+        }
     }
 
     protected override void Start()
@@ -69,8 +93,9 @@ public class OldLadyNPC : NPCBase
         EventBus.Subscribe<NPCInteractionEvent>(OnNPCInteraction);
     }
 
-    private void OnDestroy()
+    protected override void OnDestroy()
     {
+        base.OnDestroy();
         EventBus.Unsubscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
         EventBus.Unsubscribe<NPCInteractionEvent>(OnNPCInteraction);
     }
@@ -78,6 +103,29 @@ public class OldLadyNPC : NPCBase
     public override void Activate()
     {
         base.Activate();
+
+        // DEBUG: Log activation state to diagnose visibility issues
+        // Added because NPCs were spawning but not visible - need to verify:
+        // 1. Position is correct and in view
+        // 2. NavMeshAgent exists and is on NavMesh (required for movement)
+        // 3. Bench position exists (required for navigation target)
+        Debug.Log($"[OldLadyNPC] Activating at position {transform.position}");
+        Debug.Log($"[OldLadyNPC] NavMeshAgent: {(navAgent != null ? "exists" : "NULL")}");
+        if (navAgent != null)
+        {
+            Debug.Log($"[OldLadyNPC] NavMeshAgent.enabled={navAgent.enabled}, isOnNavMesh={navAgent.isOnNavMesh}");
+            if (!navAgent.isOnNavMesh)
+            {
+                // Critical warning - without NavMesh, NPC cannot navigate
+                Debug.LogWarning("[OldLadyNPC] NOT ON NAVMESH! NPC will not be able to navigate. Run Tools > StandGuard > Setup NavMesh on Sidewalk");
+            }
+        }
+        Debug.Log($"[OldLadyNPC] benchPosition: {(benchPosition != null ? benchPosition.name : "NULL")}");
+        if (benchPosition != null)
+        {
+            Debug.Log($"[OldLadyNPC] Bench position: {benchPosition.position}, distance: {Vector3.Distance(transform.position, benchPosition.position):F1}m");
+        }
+
         SetState(OldLadyState.Enter);
     }
 
@@ -144,6 +192,25 @@ public class OldLadyNPC : NPCBase
         // Walk to bench
         if (benchPosition != null && navAgent != null)
         {
+            // FIX: If NPC spawns off NavMesh (e.g., spawn point not on baked NavMesh),
+            // attempt to warp it to the nearest valid NavMesh position.
+            // This prevents the NPC from being stuck and invisible/immobile.
+            if (!navAgent.isOnNavMesh)
+            {
+                // Sample NavMesh within 5 meters to find a valid position
+                if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 5f, NavMesh.AllAreas))
+                {
+                    navAgent.Warp(hit.position);
+                    Debug.Log($"[OldLadyNPC] Warped to NavMesh at {hit.position}");
+                }
+                else
+                {
+                    // No NavMesh nearby - likely NavMesh not baked or spawn point too far from walkable area
+                    Debug.LogWarning($"[OldLadyNPC] Cannot find NavMesh near {transform.position}. Ensure NavMesh is baked.");
+                    return;
+                }
+            }
+
             navAgent.speed = walkSpeed;
             navAgent.SetDestination(benchPosition.position);
 
@@ -151,6 +218,15 @@ public class OldLadyNPC : NPCBase
             {
                 SetState(OldLadyState.SitDown);
             }
+        }
+        else if (benchPosition == null)
+        {
+            // DEBUG: Log missing references to diagnose navigation failures
+            Debug.LogWarning("[OldLadyNPC] benchPosition is null - cannot navigate to bench");
+        }
+        else if (navAgent == null)
+        {
+            Debug.LogWarning("[OldLadyNPC] navAgent is null - cannot navigate");
         }
     }
 

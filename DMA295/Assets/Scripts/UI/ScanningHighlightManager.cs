@@ -78,6 +78,9 @@ public class ScanningHighlightManager : MonoBehaviour
     private Dictionary<GameObject, HighlightData> highlightedObjects = new Dictionary<GameObject, HighlightData>();
     private List<GameObject> objectsToRemove = new List<GameObject>();
 
+    // Track objects that have already been scanned (prevents re-scanning)
+    private HashSet<int> alreadyScannedObjects = new HashSet<int>();
+
     // Player reference
     private Transform playerHead;
 
@@ -381,7 +384,9 @@ public class ScanningHighlightManager : MonoBehaviour
                 }
             }
 
-            if (highlightData != null && !highlightedObjects.ContainsKey(hitObject))
+            // Only allow scanning if: has highlight data, not currently highlighted, and not already scanned
+            int objectId = hitObject.GetHashCode();
+            if (highlightData != null && !highlightedObjects.ContainsKey(hitObject) && !alreadyScannedObjects.Contains(objectId))
             {
                 if (currentGazeTarget == hitObject)
                 {
@@ -453,6 +458,9 @@ public class ScanningHighlightManager : MonoBehaviour
         highlightedCount = highlightedObjects.Count;
         totalScannedCount++;
 
+        // Mark as scanned so it can't be scanned again
+        alreadyScannedObjects.Add(obj.GetHashCode());
+
         // Log the scan event
         EventBus.Publish(new ScanningHighlightEvent
         {
@@ -480,34 +488,35 @@ public class ScanningHighlightManager : MonoBehaviour
         }
         else
         {
-            // Create simple label
+            // Create simple label (half size for better VR readability)
             labelObj = new GameObject("ScanLabel");
 
             var canvas = labelObj.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
 
-            labelObj.transform.localScale = Vector3.one * labelScale;
+            // Use half the normal scale
+            labelObj.transform.localScale = Vector3.one * (labelScale * 0.5f);
 
-            // Calculate sizes based on whether we have tactical relevance
+            // Calculate sizes based on whether we have tactical relevance (halved)
             bool hasTactical = !string.IsNullOrEmpty(tacticalRelevance);
-            float totalHeight = hasTactical ? 120f : 60f;
+            float totalHeight = hasTactical ? 60f : 30f;
 
-            // Main label text
+            // Main label text (halved font size)
             var textObj = new GameObject("Text");
             textObj.transform.SetParent(labelObj.transform, false);
 
             var text = textObj.AddComponent<TextMeshProUGUI>();
             text.text = labelText;
-            text.fontSize = 36;
+            text.fontSize = 18;
             text.alignment = TextAlignmentOptions.Center;
             text.color = highlightColor;
             text.fontStyle = FontStyles.Bold;
 
             var rect = textObj.GetComponent<RectTransform>();
-            rect.sizeDelta = new Vector2(500, 50);
-            rect.anchoredPosition = hasTactical ? new Vector2(0, 30) : Vector2.zero;
+            rect.sizeDelta = new Vector2(250, 25);
+            rect.anchoredPosition = hasTactical ? new Vector2(0, 15) : Vector2.zero;
 
-            // Add tactical relevance text if provided
+            // Add tactical relevance text if provided (halved)
             if (hasTactical)
             {
                 var tacticalObj = new GameObject("TacticalRelevance");
@@ -515,17 +524,17 @@ public class ScanningHighlightManager : MonoBehaviour
 
                 var tacticalText = tacticalObj.AddComponent<TextMeshProUGUI>();
                 tacticalText.text = tacticalRelevance;
-                tacticalText.fontSize = 24;
+                tacticalText.fontSize = 12;
                 tacticalText.alignment = TextAlignmentOptions.Center;
                 tacticalText.color = new Color(0.8f, 0.8f, 0.8f); // Light gray
                 tacticalText.fontStyle = FontStyles.Italic;
 
                 var tacticalRect = tacticalObj.GetComponent<RectTransform>();
-                tacticalRect.sizeDelta = new Vector2(500, 40);
-                tacticalRect.anchoredPosition = new Vector2(0, -25);
+                tacticalRect.sizeDelta = new Vector2(250, 20);
+                tacticalRect.anchoredPosition = new Vector2(0, -12);
             }
 
-            // Add background
+            // Add background (halved)
             var bgObj = new GameObject("Background");
             bgObj.transform.SetParent(labelObj.transform, false);
             bgObj.transform.SetAsFirstSibling();
@@ -534,7 +543,7 @@ public class ScanningHighlightManager : MonoBehaviour
             bgImage.color = new Color(0, 0, 0, 0.6f);
 
             var bgRect = bgObj.GetComponent<RectTransform>();
-            bgRect.sizeDelta = new Vector2(520, totalHeight + 10);
+            bgRect.sizeDelta = new Vector2(260, totalHeight + 5);
         }
 
         // Position label in user's view with top at eye level
@@ -723,6 +732,7 @@ public class ScanningHighlightManager : MonoBehaviour
     {
         isActive = true;
         totalScannedCount = 0; // Reset scan count for new scanning phase
+        alreadyScannedObjects.Clear(); // Allow objects to be scanned again in new session
         Debug.Log("[ScanningHighlight] Activated.");
     }
 

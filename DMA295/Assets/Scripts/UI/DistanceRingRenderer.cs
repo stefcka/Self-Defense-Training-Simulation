@@ -55,7 +55,10 @@ public class DistanceRingRenderer : MonoBehaviour
     {
         if (Instance != null && Instance != this)
         {
-            Destroy(gameObject);
+            // Only destroy this component, not the entire GameObject
+            // This prevents accidentally destroying an NPC when the prefab incorrectly includes this component
+            Debug.LogWarning($"[DistanceRingRenderer] Duplicate instance on {gameObject.name} - destroying component only, not gameObject");
+            Destroy(this);
             return;
         }
         Instance = this;
@@ -96,6 +99,10 @@ public class DistanceRingRenderer : MonoBehaviour
         // Update or create rings for each NPC
         foreach (var npc in activeNPCs)
         {
+            // Skip destroyed NPCs (can happen if NPC despawned during iteration)
+            if (npc == null)
+                continue;
+
             float distance = npc.GetDistanceToPlayer();
 
             if (distance <= maxRenderDistance)
