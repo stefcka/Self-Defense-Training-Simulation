@@ -40,7 +40,7 @@ public class TutorialSceneGenerator : EditorWindow
     public static void FixInputSystemInCurrentScene()
     {
         // Find EventSystem with StandaloneInputModule and replace with InputSystemUIInputModule
-        var eventSystem = FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>();
+        var eventSystem = Object.FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>();
         if (eventSystem == null)
         {
             Debug.LogWarning("[TutorialSceneGenerator] No EventSystem found in scene");
@@ -500,7 +500,7 @@ public class TutorialSceneGenerator : EditorWindow
 
     private static void CreateCooperIndicator()
     {
-        if (FindAnyObjectByType<CooperIndicator>() == null)
+        if (Object.FindAnyObjectByType<CooperIndicator>() == null)
         {
             GameObject indicatorObj = new GameObject("CooperIndicator");
             indicatorObj.AddComponent<CooperIndicator>();
@@ -509,7 +509,7 @@ public class TutorialSceneGenerator : EditorWindow
 
     private static void CreateEventSystem()
     {
-        if (FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
+        if (Object.FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
         {
             GameObject eventSystemObj = new GameObject("EventSystem");
             eventSystemObj.AddComponent<UnityEngine.EventSystems.EventSystem>();
@@ -522,11 +522,6 @@ public class TutorialSceneGenerator : EditorWindow
             eventSystemObj.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
 #endif
         }
-    }
-
-    private static T FindAnyObjectByType<T>() where T : Object
-    {
-        return Object.FindAnyObjectByType<T>();
     }
 
     private static void AddScenesToBuildSettings()
