@@ -150,12 +150,23 @@ public class TutorialManager : MonoBehaviour
             // Check if scene exists in build settings
             if (IsSceneInBuild(sceneName))
             {
-                GameManager.Instance?.LoadScene(sceneName);
+                Debug.Log($"[TutorialManager] Loading module scene: {sceneName}");
+
+                // Use GameManager if available, otherwise direct load
+                if (GameManager.Instance != null)
+                {
+                    GameManager.Instance.LoadScene(sceneName);
+                }
+                else
+                {
+                    Debug.LogWarning("[TutorialManager] GameManager not found, using direct scene load");
+                    UnityEngine.SceneManagement.SceneManager.LoadScene(sceneName);
+                }
             }
             else
             {
                 // Scene doesn't exist - use in-hub module display
-                Debug.Log($"[TutorialManager] Module scene '{sceneName}' not found, using in-hub display");
+                Debug.Log($"[TutorialManager] Module scene '{sceneName}' not in build settings, using in-hub display");
                 StartModuleInHub(moduleIndex);
             }
         }

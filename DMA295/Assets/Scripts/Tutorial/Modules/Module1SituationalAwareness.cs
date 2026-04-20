@@ -39,11 +39,15 @@ public class Module1SituationalAwareness : TutorialModuleBase
 
     protected override void Start()
     {
+        Debug.Log("[Module1] ========== START ==========");
+        Debug.Log($"[Module1] Scene: {UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}");
+
         moduleName = "Situational Awareness";
         moduleIndex = 0;
 
         // Create exercises at runtime if not assigned
         CreateExercisesIfNeeded();
+        Debug.Log($"[Module1] Exercises created: cooper={cooperExercise != null}, ooda={oodaExercise != null}, leftOfBang={leftOfBangExercise != null}");
 
         // Set up exercises list
         exercises.Clear();
@@ -197,6 +201,14 @@ public class Module1SituationalAwareness : TutorialModuleBase
         exitTextRect.offsetMax = Vector2.zero;
 
         Debug.Log("[Module1] Created module UI at runtime");
+
+        // Auto-start the module when scene loads (if not in TutorialHub)
+        string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        if (currentScene == "Tutorial_Module1_Awareness")
+        {
+            Debug.Log("[Module1] Auto-starting module (dedicated scene)");
+            Invoke(nameof(StartModule), 0.5f); // Short delay to let everything initialize
+        }
     }
 
     public override void StartModule()
