@@ -312,62 +312,7 @@ public enum VoiceBackend
     MetaDictation   // Meta Quest on-device dictation (recommended for Quest)
 }
 
-
-/// <summary>
-/// Configuration for verbal playlist phrases.
-/// </summary>
-[CreateAssetMenu(fileName = "VerbalPlaylistConfig", menuName = "StandGuard/Verbal Playlist Config")]
-public class VerbalPlaylistConfig : ScriptableObject
-{
-    [Header("Ask Phase")]
-    public string[] askPhrases = {
-        "excuse me",
-        "please step back",
-        "can you give me some space",
-        "i need some personal space"
-    };
-
-    [Header("Tell Phase")]
-    public string[] tellPhrases = {
-        "step back",
-        "stop",
-        "back off",
-        "you need to leave"
-    };
-
-    [Header("Qualified Cooperation")]
-    public string[] qualifiedPhrases = {
-        "if you stay back we can talk",
-        "i don't want any trouble",
-        "let's keep this civil",
-        "i don't have any money"
-    };
-
-    [Header("Escalated Phase")]
-    public string[] escalatedPhrases = {
-        "stay back",
-        "final warning",
-        "i will defend myself",
-        "don't come any closer"
-    };
-
-    [Header("Crisis De-Escalation")]
-    public string[] crisisDeEscalationPhrases = {
-        "let's all calm down",
-        "hey what time is it",
-        "excuse me do you have the time",
-        "is that your bus"
-    };
-
-    [Header("Intervention Phrases")]
-    public string[] interventionPhrases = {
-        "leave her alone",
-        "that's enough",
-        "i'm calling the police",
-        "security",
-        "help"
-    };
-}
+// Note: VerbalPlaylistConfig is now in its own file (VerbalPlaylistConfig.cs)
 
 /// <summary>
 /// Interface for voice recognition backends.
