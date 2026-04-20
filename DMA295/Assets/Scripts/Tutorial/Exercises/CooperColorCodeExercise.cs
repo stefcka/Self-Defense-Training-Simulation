@@ -19,7 +19,9 @@ public class CooperColorCodeExercise : TutorialExercise
 
     [Header("Teaching")]
     [SerializeField] private float stateDisplayTime = 8f;
+    [Tooltip("Optional: Audio narration for each Cooper state. If empty, text descriptions are shown instead.")]
     [SerializeField] private AudioClip[] stateNarrationClips;
+    [Tooltip("Text descriptions for each state. Auto-populated with defaults if empty.")]
     [SerializeField] private string[] stateDescriptions;
 
     [Header("Practice")]
@@ -27,8 +29,10 @@ public class CooperColorCodeExercise : TutorialExercise
     [SerializeField] private float responseTimeLimit = 5f;
     [SerializeField] private float fadeDuration = 1.5f;
 
-    [Header("Practice Environment")]
+    [Header("Practice Environment (Auto-Created)")]
+    [Tooltip("Auto-created at runtime. Leave empty.")]
     [SerializeField] private GameObject practiceEnvironment;
+    [Tooltip("Auto-created at runtime if empty.")]
     [SerializeField] private Material streetMaterial;
     [SerializeField] private Material sidewalkMaterial;
     [SerializeField] private Material hedgeMaterial;
@@ -73,7 +77,13 @@ public class CooperColorCodeExercise : TutorialExercise
         isTeaching = true;
         correctResponses = 0;
 
-        Debug.Log("[CooperExercise] Starting Cooper Color Code exercise");
+        // Log configuration status
+        bool hasNarration = stateNarrationClips != null && stateNarrationClips.Length >= statesToTeach.Length;
+        Debug.Log($"[CooperExercise] Starting Cooper Color Code exercise");
+        Debug.Log($"[CooperExercise] States to teach: {statesToTeach.Length}");
+        Debug.Log($"[CooperExercise] Narration clips: {(hasNarration ? "Available" : "Not available - using text only")}");
+        Debug.Log($"[CooperExercise] State display time: {stateDisplayTime}s per state");
+
         ShowNextState();
     }
 
@@ -211,11 +221,18 @@ public class CooperColorCodeExercise : TutorialExercise
             ShowInstructions(stateDescriptions[currentStateIndex]);
         }
 
-        // Play narration
-        if (stateNarrationClips != null && currentStateIndex < stateNarrationClips.Length)
+        // Play narration if available
+        if (stateNarrationClips != null &&
+            currentStateIndex < stateNarrationClips.Length &&
+            stateNarrationClips[currentStateIndex] != null)
         {
             audioSource.clip = stateNarrationClips[currentStateIndex];
             audioSource.Play();
+            Debug.Log($"[CooperExercise] Playing narration for {state}");
+        }
+        else
+        {
+            Debug.Log($"[CooperExercise] No narration for {state}, showing text for {stateDisplayTime}s");
         }
     }
 
