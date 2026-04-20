@@ -204,6 +204,13 @@ public class VoiceInputManager : MonoBehaviour
         lastRecognizedPhrase = phrase;
         OnPhraseRecognized?.Invoke(phrase);
 
+        // Publish to EventBus for cross-scene listeners (like CooperIndicator)
+        EventBus.Publish(new VoicePhraseRecognizedEvent
+        {
+            Phrase = phrase,
+            Timestamp = Time.time
+        });
+
         // Classify the phrase
         VerbalPhase phase = ClassifyPhrase(phrase);
         detectedPhase = phase;

@@ -17,6 +17,7 @@ public class TutorialManager : MonoBehaviour
 
     [Header("Prerequisites")]
     [SerializeField] private int[] scenarioPrerequisites = { 1, 3 }; // Module 1 and 3 required
+    [SerializeField] private bool unlockAllModules = true; // Dev mode: unlock all modules
 
     [Header("Current State")]
     [SerializeField] private int currentModule = -1;
@@ -91,6 +92,9 @@ public class TutorialManager : MonoBehaviour
 
     public bool IsModuleUnlocked(int moduleIndex)
     {
+        // Dev mode: all modules unlocked for testing
+        if (unlockAllModules) return true;
+
         // Module 1 is always unlocked
         if (moduleIndex == 0) return true;
 
@@ -110,6 +114,9 @@ public class TutorialManager : MonoBehaviour
 
     public bool CanAccessScenario()
     {
+        // Dev mode: scenario always accessible
+        if (unlockAllModules) return true;
+
         foreach (int prereq in scenarioPrerequisites)
         {
             if (!progress.IsModuleCompleted(prereq - 1)) // Convert to 0-indexed

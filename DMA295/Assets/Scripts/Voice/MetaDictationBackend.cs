@@ -308,12 +308,15 @@ public class MetaDictationBackend : MonoBehaviour, IVoiceBackend
 
         lastTranscription = transcription;
 
+        // LOG ALL DICTATION AS WARNING for easy filtering in console
+        Debug.LogWarning($"[VOICE DICTATION] Player said: \"{transcription}\"");
+
         // Check for keyword matches
         string matchedPhrase = FindMatchingKeyword(transcription);
         if (!string.IsNullOrEmpty(matchedPhrase))
         {
             matchCount++;
-            Debug.Log($"[MetaDictation] *** FULL MATCH #{matchCount} *** Keyword: \"{matchedPhrase}\"");
+            Debug.LogWarning($"[VOICE DICTATION] Matched keyword: \"{matchedPhrase}\"");
             OnPhraseDetected?.Invoke(matchedPhrase);
         }
         else

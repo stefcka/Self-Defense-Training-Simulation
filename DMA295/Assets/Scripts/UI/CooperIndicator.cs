@@ -45,6 +45,8 @@ public class CooperIndicator : MonoBehaviour
     [Header("Position Settings")]
     [SerializeField] private float distanceFromCamera = 0.6f;
     [SerializeField] private Vector2 offsetFromCenter = new Vector2(-0.25f, 0.15f); // Upper left
+    [SerializeField] private float positionSmoothSpeed = 8f; // Smoothing to reduce wobble
+    [SerializeField] private float rotationSmoothSpeed = 6f;
 
     // Canvas components
     private Canvas overlayCanvas;
@@ -94,11 +96,8 @@ public class CooperIndicator : MonoBehaviour
 
         EventBus.Subscribe<CooperStateChangedEvent>(OnCooperStateChangedEvent);
 
-        // Subscribe to voice dictation events
-        if (VoiceInputManager.Instance != null)
-        {
-            VoiceInputManager.Instance.OnPhraseRecognized += OnVoicePhraseRecognized;
-        }
+        // Subscribe to voice dictation events via EventBus (works across all scenes)
+        EventBus.Subscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognizedEvent);
     }
 
     private void OnDestroy()
@@ -109,12 +108,7 @@ public class CooperIndicator : MonoBehaviour
         }
 
         EventBus.Unsubscribe<CooperStateChangedEvent>(OnCooperStateChangedEvent);
-
-        // Unsubscribe from voice events
-        if (VoiceInputManager.Instance != null)
-        {
-            VoiceInputManager.Instance.OnPhraseRecognized -= OnVoicePhraseRecognized;
-        }
+        EventBus.Unsubscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognizedEvent);
 
         // Clean up procedural texture
         if (circleTexture != null)
@@ -219,13 +213,26 @@ public class CooperIndicator : MonoBehaviour
             forward = cameraTransform.forward;
         }
 
-        // Calculate position: in front of camera with offset for lower-left
-        Vector3 position = cameraTransform.position + cameraTransform.forward * distanceFromCamera;
-        position += cameraTransform.right * offsetFromCenter.x;
-        position += cameraTransform.up * offsetFromCenter.y;
+        // Calculate target position: in front of camera with offset for upper-left
+        Vector3 targetPosition = cameraTransform.position + cameraTransform.forward * distanceFromCamera;
+        targetPosition += cameraTransform.right * offsetFromCenter.x;
+        targetPosition += cameraTransform.up * offsetFromCenter.y;
 
-        overlayCanvas.transform.position = position;
-        overlayCanvas.transform.rotation = Quaternion.LookRotation(overlayCanvas.transform.position - cameraTransform.position);
+        // Calculate target rotation: face the camera
+        Quaternion targetRotation = Quaternion.LookRotation(targetPosition - cameraTransform.position);
+
+        // Smooth position and rotation to reduce wobble
+        overlayCanvas.transform.position = Vector3.Lerp(
+            overlayCanvas.transform.position,
+            targetPosition,
+            Time.deltaTime * positionSmoothSpeed
+        );
+
+        overlayCanvas.transform.rotation = Quaternion.Slerp(
+            overlayCanvas.transform.rotation,
+            targetRotation,
+            Time.deltaTime * rotationSmoothSpeed
+        );
     }
 
     private void CreateCircleIndicator(Transform parent)
@@ -446,11 +453,11 @@ public class CooperIndicator : MonoBehaviour
     }
 
     /// <summary>
-    /// Called when a voice phrase is recognized.
+    /// Called when a voice phrase is recognized via EventBus.
     /// </summary>
-    private void OnVoicePhraseRecognized(string phrase)
+    private void OnVoicePhraseRecognizedEvent(VoicePhraseRecognizedEvent e)
     {
-        ShowVoiceDictation(phrase);
+        ShowVoiceDictation(e.Phrase);
     }
 
     /// <summary>

@@ -350,3 +350,13 @@ public struct BusDepartedEvent
 {
     public float Timestamp;
 }
+
+/// <summary>
+/// Fired when voice dictation recognizes a phrase.
+/// Works across all scenes via EventBus.
+/// </summary>
+public struct VoicePhraseRecognizedEvent
+{
+    public string Phrase;
+    public float Timestamp;
+}
