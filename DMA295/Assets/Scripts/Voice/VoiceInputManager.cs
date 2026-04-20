@@ -56,8 +56,11 @@ public class VoiceInputManager : MonoBehaviour
         if (playlistConfig == null)
         {
             playlistConfig = ScriptableObject.CreateInstance<VerbalPlaylistConfig>();
-            Debug.Log("[VoiceInput] Created default VerbalPlaylistConfig");
+            Debug.Log("[VoiceInput] Created default VerbalPlaylistConfig at runtime");
         }
+
+        // Log config status for debugging
+        LogPlaylistConfigStatus();
 
         InitializeBackend();
     }
@@ -93,6 +96,31 @@ public class VoiceInputManager : MonoBehaviour
                 DeactivateVoice();
             }
         }
+    }
+
+    private void LogPlaylistConfigStatus()
+    {
+        if (playlistConfig == null)
+        {
+            Debug.LogWarning("[VoiceInput] PlaylistConfig is NULL - no verbal phrases configured!");
+            return;
+        }
+
+        int totalPhrases =
+            (playlistConfig.askPhrases?.Length ?? 0) +
+            (playlistConfig.tellPhrases?.Length ?? 0) +
+            (playlistConfig.qualifiedPhrases?.Length ?? 0) +
+            (playlistConfig.escalatedPhrases?.Length ?? 0) +
+            (playlistConfig.crisisDeEscalationPhrases?.Length ?? 0) +
+            (playlistConfig.interventionPhrases?.Length ?? 0);
+
+        Debug.Log($"[VoiceInput] PlaylistConfig loaded with {totalPhrases} total phrases:");
+        Debug.Log($"  - Ask: {playlistConfig.askPhrases?.Length ?? 0} phrases");
+        Debug.Log($"  - Tell: {playlistConfig.tellPhrases?.Length ?? 0} phrases");
+        Debug.Log($"  - Qualified: {playlistConfig.qualifiedPhrases?.Length ?? 0} phrases");
+        Debug.Log($"  - Escalated: {playlistConfig.escalatedPhrases?.Length ?? 0} phrases");
+        Debug.Log($"  - Crisis De-Escalation: {playlistConfig.crisisDeEscalationPhrases?.Length ?? 0} phrases");
+        Debug.Log($"  - Intervention: {playlistConfig.interventionPhrases?.Length ?? 0} phrases");
     }
 
     #region Backend Management

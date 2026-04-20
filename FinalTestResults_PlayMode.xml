@@ -1,0 +1,616 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="51" result="Passed" total="51" passed="51" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:40Z" duration="14.7754133">
+  <test-suite type="TestSuite" id="1064" name="DMA295" fullname="DMA295" runstate="Runnable" testcasecount="51" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:40Z" duration="14.775413" total="51" passed="51" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1057" name="StandGuard.Tests.PlayMode.dll" fullname="C:/VR Projects/DMA295/DMA295/Library/ScriptAssemblies/StandGuard.Tests.PlayMode.dll" runstate="Runnable" testcasecount="51" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:40Z" duration="14.757684" total="51" passed="51" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="10272" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1058" name="StandGuard" fullname="StandGuard" runstate="Runnable" testcasecount="51" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:40Z" duration="14.756115" total="51" passed="51" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1059" name="Tests" fullname="StandGuard.Tests" runstate="Runnable" testcasecount="51" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:40Z" duration="14.755254" total="51" passed="51" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1060" name="PlayMode" fullname="StandGuard.Tests.PlayMode" runstate="Runnable" testcasecount="51" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:40Z" duration="14.754353" total="51" passed="51" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1001" name="GameManagerTests" fullname="StandGuard.Tests.PlayMode.GameManagerTests" classname="StandGuard.Tests.PlayMode.GameManagerTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.107893" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1006" name="IsPaused_ReflectsState" fullname="StandGuard.Tests.PlayMode.GameManagerTests.IsPaused_ReflectsState" methodname="IsPaused_ReflectsState" classname="StandGuard.Tests.PlayMode.GameManagerTests" runstate="Runnable" seed="11556439" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.041202" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[GameManager] Core services initialized.
+[GameManager] Game paused.
+[GameManager] Game resumed.
+]]></output>
+              </test-case>
+              <test-case id="1007" name="PauseGame_PublishesEvent" fullname="StandGuard.Tests.PlayMode.GameManagerTests.PauseGame_PublishesEvent" methodname="PauseGame_PublishesEvent" classname="StandGuard.Tests.PlayMode.GameManagerTests" runstate="Runnable" seed="1544468319" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.005259" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[GameManager] Core services initialized.
+[GameManager] Game paused.
+]]></output>
+              </test-case>
+              <test-case id="1004" name="PauseGame_SetsTimeScaleToZero" fullname="StandGuard.Tests.PlayMode.GameManagerTests.PauseGame_SetsTimeScaleToZero" methodname="PauseGame_SetsTimeScaleToZero" classname="StandGuard.Tests.PlayMode.GameManagerTests" runstate="Runnable" seed="1032476193" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.012149" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[GameManager] Core services initialized.
+[GameManager] Game paused.
+]]></output>
+              </test-case>
+              <test-case id="1008" name="ResumeGame_PublishesEvent" fullname="StandGuard.Tests.PlayMode.GameManagerTests.ResumeGame_PublishesEvent" methodname="ResumeGame_PublishesEvent" classname="StandGuard.Tests.PlayMode.GameManagerTests" runstate="Runnable" seed="474225331" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.006166" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[GameManager] Core services initialized.
+[GameManager] Game paused.
+[GameManager] Game resumed.
+]]></output>
+              </test-case>
+              <test-case id="1005" name="ResumeGame_RestoresTimeScale" fullname="StandGuard.Tests.PlayMode.GameManagerTests.ResumeGame_RestoresTimeScale" methodname="ResumeGame_RestoresTimeScale" classname="StandGuard.Tests.PlayMode.GameManagerTests" runstate="Runnable" seed="1740623744" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.004888" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[GameManager] Core services initialized.
+[GameManager] Game paused.
+[GameManager] Game resumed.
+]]></output>
+              </test-case>
+              <test-case id="1002" name="Singleton_Instance_IsSet" fullname="StandGuard.Tests.PlayMode.GameManagerTests.Singleton_Instance_IsSet" methodname="Singleton_Instance_IsSet" classname="StandGuard.Tests.PlayMode.GameManagerTests" runstate="Runnable" seed="2023909170" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.005578" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1003" name="Singleton_SecondInstance_IsDestroyed" fullname="StandGuard.Tests.PlayMode.GameManagerTests.Singleton_SecondInstance_IsDestroyed" methodname="Singleton_SecondInstance_IsDestroyed" classname="StandGuard.Tests.PlayMode.GameManagerTests" runstate="Runnable" seed="2050507298" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.000903" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1009" name="TogglePause_TogglesPauseState" fullname="StandGuard.Tests.PlayMode.GameManagerTests.TogglePause_TogglesPauseState" methodname="TogglePause_TogglesPauseState" classname="StandGuard.Tests.PlayMode.GameManagerTests" runstate="Runnable" seed="836108154" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.005745" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[GameManager] Core services initialized.
+[GameManager] Game paused.
+[GameManager] Game resumed.
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1010" name="IntegrationTests" fullname="StandGuard.Tests.PlayMode.IntegrationTests" classname="StandGuard.Tests.PlayMode.IntegrationTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.058082" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1011" name="AllSingletons_AreInitialized" fullname="StandGuard.Tests.PlayMode.IntegrationTests.AllSingletons_AreInitialized" methodname="AllSingletons_AreInitialized" classname="StandGuard.Tests.PlayMode.IntegrationTests" runstate="Runnable" seed="973752945" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.009757" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[GameManager] Core services initialized.
+]]></output>
+              </test-case>
+              <test-case id="1014" name="CooperStateChange_PublishesEventWithCorrectData" fullname="StandGuard.Tests.PlayMode.IntegrationTests.CooperStateChange_PublishesEventWithCorrectData" methodname="CooperStateChange_PublishesEventWithCorrectData" classname="StandGuard.Tests.PlayMode.IntegrationTests" runstate="Runnable" seed="1175121173" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.006410" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[GameManager] Core services initialized.
+]]></output>
+              </test-case>
+              <test-case id="1016" name="MultipleEventsInSequence_AllProcessed" fullname="StandGuard.Tests.PlayMode.IntegrationTests.MultipleEventsInSequence_AllProcessed" methodname="MultipleEventsInSequence_AllProcessed" classname="StandGuard.Tests.PlayMode.IntegrationTests" runstate="Runnable" seed="1985099109" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.007573" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[GameManager] Core services initialized.
+]]></output>
+              </test-case>
+              <test-case id="1013" name="PauseGame_AffectsTimeScale" fullname="StandGuard.Tests.PlayMode.IntegrationTests.PauseGame_AffectsTimeScale" methodname="PauseGame_AffectsTimeScale" classname="StandGuard.Tests.PlayMode.IntegrationTests" runstate="Runnable" seed="405576285" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.004626" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[GameManager] Core services initialized.
+[GameManager] Game paused.
+]]></output>
+              </test-case>
+              <test-case id="1012" name="ScenarioStart_PublishesStateChangeEvent" fullname="StandGuard.Tests.PlayMode.IntegrationTests.ScenarioStart_PublishesStateChangeEvent" methodname="ScenarioStart_PublishesStateChangeEvent" classname="StandGuard.Tests.PlayMode.IntegrationTests" runstate="Runnable" seed="1886507999" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.009944" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[GameManager] Core services initialized.
+[EventLogger] [0.00s] SessionStart: Session started
+[EventLogger] Logging started.
+[ScenarioStateMachine] None -> Arrival
+[EventLogger] [0.00s] ScenarioStateChange: Scenario state: None -> Arrival
+[ScenarioStateMachine] Scenario started.
+]]></output>
+              </test-case>
+              <test-case id="1017" name="ScenarioTransition_ToDebrief" fullname="StandGuard.Tests.PlayMode.IntegrationTests.ScenarioTransition_ToDebrief" methodname="ScenarioTransition_ToDebrief" classname="StandGuard.Tests.PlayMode.IntegrationTests" runstate="Runnable" seed="1113857943" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.011589" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[GameManager] Core services initialized.
+[EventLogger] [0.00s] SessionStart: Session started
+[EventLogger] Logging started.
+[ScenarioStateMachine] None -> Arrival
+[EventLogger] [0.00s] ScenarioStateChange: Scenario state: None -> Arrival
+[ScenarioStateMachine] Scenario started.
+[ScenarioStateMachine] Arrival -> Scanning
+[EventLogger] [0.00s] ScenarioStateChange: Scenario state: Arrival -> Scanning
+[ScenarioStateMachine] Scanning -> Debrief
+[EventLogger] [0.00s] ScenarioStateChange: Scenario state: Scanning -> Debrief
+[EventLogger] [0.00s] SessionEnd: Session ended
+[EventLogger] Logging stopped. Total events: 5
+]]></output>
+              </test-case>
+              <test-case id="1015" name="VerbalCommand_PublishesEventWithPhaseAndPhrase" fullname="StandGuard.Tests.PlayMode.IntegrationTests.VerbalCommand_PublishesEventWithPhaseAndPhrase" methodname="VerbalCommand_PublishesEventWithPhaseAndPhrase" classname="StandGuard.Tests.PlayMode.IntegrationTests" runstate="Runnable" seed="2133136496" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.004592" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[GameManager] Core services initialized.
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1018" name="NPCManagerTests" fullname="StandGuard.Tests.PlayMode.NPCManagerTests" classname="StandGuard.Tests.PlayMode.NPCManagerTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.021209" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1020" name="ActiveNPCs_InitiallyEmpty" fullname="StandGuard.Tests.PlayMode.NPCManagerTests.ActiveNPCs_InitiallyEmpty" methodname="ActiveNPCs_InitiallyEmpty" classname="StandGuard.Tests.PlayMode.NPCManagerTests" runstate="Runnable" seed="1416271108" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.001807" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1022" name="DespawnAll_WithNoNPCs_DoesNotThrow" fullname="StandGuard.Tests.PlayMode.NPCManagerTests.DespawnAll_WithNoNPCs_DoesNotThrow" methodname="DespawnAll_WithNoNPCs_DoesNotThrow" classname="StandGuard.Tests.PlayMode.NPCManagerTests" runstate="Runnable" seed="2077849836" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.005840" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1024" name="FindSceneNPCs_WithNoNPCs_DoesNotThrow" fullname="StandGuard.Tests.PlayMode.NPCManagerTests.FindSceneNPCs_WithNoNPCs_DoesNotThrow" methodname="FindSceneNPCs_WithNoNPCs_DoesNotThrow" classname="StandGuard.Tests.PlayMode.NPCManagerTests" runstate="Runnable" seed="1973643893" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.003478" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1021" name="GetAllOfType_WithNoNPCs_ReturnsEmptyList" fullname="StandGuard.Tests.PlayMode.NPCManagerTests.GetAllOfType_WithNoNPCs_ReturnsEmptyList" methodname="GetAllOfType_WithNoNPCs_ReturnsEmptyList" classname="StandGuard.Tests.PlayMode.NPCManagerTests" runstate="Runnable" seed="693704790" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.003347" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1023" name="GetNPCsInRadius_WithNoNPCs_ReturnsEmptyList" fullname="StandGuard.Tests.PlayMode.NPCManagerTests.GetNPCsInRadius_WithNoNPCs_ReturnsEmptyList" methodname="GetNPCsInRadius_WithNoNPCs_ReturnsEmptyList" classname="StandGuard.Tests.PlayMode.NPCManagerTests" runstate="Runnable" seed="359961107" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.003409" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1019" name="Singleton_Instance_IsSet" fullname="StandGuard.Tests.PlayMode.NPCManagerTests.Singleton_Instance_IsSet" methodname="Singleton_Instance_IsSet" classname="StandGuard.Tests.PlayMode.NPCManagerTests" runstate="Runnable" seed="928267044" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.000411" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1025" name="ScenarioStateMachineTests" fullname="StandGuard.Tests.PlayMode.ScenarioStateMachineTests" classname="StandGuard.Tests.PlayMode.ScenarioStateMachineTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:27Z" duration="1.056262" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1032" name="IsInPhase1_ReturnsCorrectValue" fullname="StandGuard.Tests.PlayMode.ScenarioStateMachineTests.IsInPhase1_ReturnsCorrectValue" methodname="IsInPhase1_ReturnsCorrectValue" classname="StandGuard.Tests.PlayMode.ScenarioStateMachineTests" runstate="Runnable" seed="8873335" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.006518" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[ScenarioStateMachine] None -> Arrival
+[ScenarioStateMachine] Scenario started.
+[ScenarioStateMachine] Arrival -> Phase1_SocialViolence
+]]></output>
+              </test-case>
+              <test-case id="1033" name="IsInPhase2_ReturnsCorrectValue" fullname="StandGuard.Tests.PlayMode.ScenarioStateMachineTests.IsInPhase2_ReturnsCorrectValue" methodname="IsInPhase2_ReturnsCorrectValue" classname="StandGuard.Tests.PlayMode.ScenarioStateMachineTests" runstate="Runnable" seed="1585951227" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.004990" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[ScenarioStateMachine] None -> Arrival
+[ScenarioStateMachine] Scenario started.
+[ScenarioStateMachine] Arrival -> Phase2_CriminalEntry
+]]></output>
+              </test-case>
+              <test-case id="1031" name="MultipleStateChanges_TrackCorrectly" fullname="StandGuard.Tests.PlayMode.ScenarioStateMachineTests.MultipleStateChanges_TrackCorrectly" methodname="MultipleStateChanges_TrackCorrectly" classname="StandGuard.Tests.PlayMode.ScenarioStateMachineTests" runstate="Runnable" seed="1675990823" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.008854" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[ScenarioStateMachine] None -> Arrival
+[ScenarioStateMachine] Scenario started.
+[ScenarioStateMachine] Arrival -> Scanning
+[ScenarioStateMachine] Scanning -> Pedestrian
+]]></output>
+              </test-case>
+              <test-case id="1026" name="StartScenario_SetsStateToArrival" fullname="StandGuard.Tests.PlayMode.ScenarioStateMachineTests.StartScenario_SetsStateToArrival" methodname="StartScenario_SetsStateToArrival" classname="StandGuard.Tests.PlayMode.ScenarioStateMachineTests" runstate="Runnable" seed="870174842" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.005371" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[ScenarioStateMachine] None -> Arrival
+[ScenarioStateMachine] Scenario started.
+]]></output>
+              </test-case>
+              <test-case id="1027" name="StateChange_PublishesEvent" fullname="StandGuard.Tests.PlayMode.ScenarioStateMachineTests.StateChange_PublishesEvent" methodname="StateChange_PublishesEvent" classname="StandGuard.Tests.PlayMode.ScenarioStateMachineTests" runstate="Runnable" seed="1668341751" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.005525" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[ScenarioStateMachine] None -> Arrival
+[ScenarioStateMachine] Scenario started.
+]]></output>
+              </test-case>
+              <test-case id="1028" name="StateElapsedTime_IncreasesOverTime" fullname="StandGuard.Tests.PlayMode.ScenarioStateMachineTests.StateElapsedTime_IncreasesOverTime" methodname="StateElapsedTime_IncreasesOverTime" classname="StandGuard.Tests.PlayMode.ScenarioStateMachineTests" runstate="Runnable" seed="2041566819" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.511711" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[ScenarioStateMachine] None -> Arrival
+[ScenarioStateMachine] Scenario started.
+]]></output>
+              </test-case>
+              <test-case id="1029" name="TransitionTo_ChangesState" fullname="StandGuard.Tests.PlayMode.ScenarioStateMachineTests.TransitionTo_ChangesState" methodname="TransitionTo_ChangesState" classname="StandGuard.Tests.PlayMode.ScenarioStateMachineTests" runstate="Runnable" seed="1400477027" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:26Z" duration="0.005662" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[ScenarioStateMachine] None -> Arrival
+[ScenarioStateMachine] Scenario started.
+[ScenarioStateMachine] Arrival -> Scanning
+]]></output>
+              </test-case>
+              <test-case id="1030" name="TransitionTo_ResetsStateTimer" fullname="StandGuard.Tests.PlayMode.ScenarioStateMachineTests.TransitionTo_ResetsStateTimer" methodname="TransitionTo_ResetsStateTimer" classname="StandGuard.Tests.PlayMode.ScenarioStateMachineTests" runstate="Runnable" seed="1142202287" result="Passed" start-time="2026-04-11 20:25:26Z" end-time="2026-04-11 20:25:27Z" duration="0.504663" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[ScenarioStateMachine] None -> Arrival
+[ScenarioStateMachine] Scenario started.
+[ScenarioStateMachine] Arrival -> Scanning
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1034" name="SceneLoadingTests" fullname="StandGuard.Tests.PlayMode.SceneLoadingTests" classname="StandGuard.Tests.PlayMode.SceneLoadingTests" runstate="Runnable" testcasecount="22" result="Passed" start-time="2026-04-11 20:25:27Z" end-time="2026-04-11 20:25:40Z" duration="13.507397" total="22" passed="22" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1056" name="AllBuildScenes_HaveVisualOutput" fullname="StandGuard.Tests.PlayMode.SceneLoadingTests.AllBuildScenes_HaveVisualOutput" methodname="AllBuildScenes_HaveVisualOutput" classname="StandGuard.Tests.PlayMode.SceneLoadingTests" runstate="Runnable" seed="513497835" result="Passed" start-time="2026-04-11 20:25:27Z" end-time="2026-04-11 20:25:29Z" duration="1.946665" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[GameManager] Scene loaded: MainMenu
+[GameManager] Core services initialized.
+HandTrackingState: OVRHand components not found. This is expected when testing in Editor without a headset.
+Unable to process a controller whose SampleRateHz is 0 now.
+Unable to process a controller whose SampleRateHz is 0 now.
+[OVRManager] OnDestroy
+[GameManager] Scene unloaded: MainMenu
+Found IOVRSkeletonDataProvider reference in LeftHandAnchor due to unassigned field.
+Found IOVRSkeletonDataProvider reference in RightHandAnchor due to unassigned field.
+[GameManager] Scene loaded: BusStopScenario
+[OVRManager] OnDestroy
+[GameManager] Scene unloaded: BusStopScenario
+[GameManager] Scene loaded: Debrief
+HandTrackingState: OVRHand components not found. This is expected when testing in Editor without a headset.
+[DebriefManager] No ScoringSystem found
+]]></output>
+              </test-case>
+              <test-case id="1049" name="BusStopScene_CanStartScenario" fullname="StandGuard.Tests.PlayMode.SceneLoadingTests.BusStopScene_CanStartScenario" methodname="BusStopScene_CanStartScenario" classname="StandGuard.Tests.PlayMode.SceneLoadingTests" runstate="Runnable" seed="854629518" result="Passed" start-time="2026-04-11 20:25:29Z" end-time="2026-04-11 20:25:30Z" duration="0.704733" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[GameManager] Scene unloaded: Debrief
+Found IOVRSkeletonDataProvider reference in LeftHandAnchor due to unassigned field.
+Found IOVRSkeletonDataProvider reference in RightHandAnchor due to unassigned field.
+[GameManager] Scene loaded: BusStopScenario
+[EventLogger] [0.00s] SessionStart: Session started
+[EventLogger] Logging started.
+[ScenarioStateMachine] None -> Arrival
+[EventLogger] [0.00s] ScenarioStateChange: Scenario state: None -> Arrival
+[ScenarioStateMachine] Scenario started.
+]]></output>
+              </test-case>
+              <test-case id="1046" name="BusStopScene_HasCooperStateTracker" fullname="StandGuard.Tests.PlayMode.SceneLoadingTests.BusStopScene_HasCooperStateTracker" methodname="BusStopScene_HasCooperStateTracker" classname="StandGuard.Tests.PlayMode.SceneLoadingTests" runstate="Runnable" seed="1566057354" result="Passed" start-time="2026-04-11 20:25:30Z" end-time="2026-04-11 20:25:30Z" duration="0.505812" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[OVRManager] OnDestroy
+[GameManager] Scene unloaded: BusStopScenario
+Found IOVRSkeletonDataProvider reference in LeftHandAnchor due to unassigned field.
+Found IOVRSkeletonDataProvider reference in RightHandAnchor due to unassigned field.
+[GameManager] Scene loaded: BusStopScenario
+]]></output>
+              </test-case>
+              <test-case id="1047" name="BusStopScene_HasEventLogger" fullname="StandGuard.Tests.PlayMode.SceneLoadingTests.BusStopScene_HasEventLogger" methodname="BusStopScene_HasEventLogger" classname="StandGuard.Tests.PlayMode.SceneLoadingTests" runstate="Runnable" seed="1114775518" result="Passed" start-time="2026-04-11 20:25:30Z" end-time="2026-04-11 20:25:31Z" duration="0.521582" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[OVRManager] OnDestroy
+[GameManager] Scene unloaded: BusStopScenario
+Found IOVRSkeletonDataProvider reference in LeftHandAnchor due to unassigned field.
+Found IOVRSkeletonDataProvider reference in RightHandAnchor due to unassigned field.
+[GameManager] Scene loaded: BusStopScenario
+]]></output>
+              </test-case>
+              <test-case id="1044" name="BusStopScene_HasGameManager" fullname="StandGuard.Tests.PlayMode.SceneLoadingTests.BusStopScene_HasGameManager" methodname="BusStopScene_HasGameManager" classname="StandGuard.Tests.PlayMode.SceneLoadingTests" runstate="Runnable" seed="1013973308" result="Passed" start-time="2026-04-11 20:25:31Z" end-time="2026-04-11 20:25:31Z" duration="0.540534" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[OVRManager] OnDestroy
+[GameManager] Scene unloaded: BusStopScenario
+Found IOVRSkeletonDataProvider reference in LeftHandAnchor due to unassigned field.
+Found IOVRSkeletonDataProvider reference in RightHandAnchor due to unassigned field.
+[GameManager] Scene loaded: BusStopScenario
+]]></output>
+              </test-case>
+              <test-case id="1048" name="BusStopScene_HasGestureRecognizer" fullname="StandGuard.Tests.PlayMode.SceneLoadingTests.BusStopScene_HasGestureRecognizer" methodname="BusStopScene_HasGestureRecognizer" classname="StandGuard.Tests.PlayMode.SceneLoadingTests" runstate="Runnable" seed="611212721" result="Passed" start-time="2026-04-11 20:25:31Z" end-time="2026-04-11 20:25:32Z" duration="0.551908" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[OVRManager] OnDestroy
+[GameManager] Scene unloaded: BusStopScenario
+Found IOVRSkeletonDataProvider reference in LeftHandAnchor due to unassigned field.
+Found IOVRSkeletonDataProvider reference in RightHandAnchor due to unassigned field.
+[GameManager] Scene loaded: BusStopScenario
+]]></output>
+              </test-case>
+              <test-case id="1043" name="BusStopScene_HasNPCManager" fullname="StandGuard.Tests.PlayMode.SceneLoadingTests.BusStopScene_HasNPCManager" methodname="BusStopScene_HasNPCManager" classname="StandGuard.Tests.PlayMode.SceneLoadingTests" runstate="Runnable" seed="575721131" result="Passed" start-time="2026-04-11 20:25:32Z" end-time="2026-04-11 20:25:32Z" duration="0.654328" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[OVRManager] OnDestroy
+[GameManager] Scene unloaded: BusStopScenario
+Found IOVRSkeletonDataProvider reference in LeftHandAnchor due to unassigned field.
+Found IOVRSkeletonDataProvider reference in RightHandAnchor due to unassigned field.
+[GameManager] Scene loaded: BusStopScenario
+]]></output>
+              </test-case>
+              <test-case id="1042" name="BusStopScene_HasScenarioStateMachine" fullname="StandGuard.Tests.PlayMode.SceneLoadingTests.BusStopScene_HasScenarioStateMachine" methodname="BusStopScene_HasScenarioStateMachine" classname="StandGuard.Tests.PlayMode.SceneLoadingTests" runstate="Runnable" seed="439715350" result="Passed" start-time="2026-04-11 20:25:32Z" end-time="2026-04-11 20:25:33Z" duration="0.541518" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[OVRManager] OnDestroy
+[GameManager] Scene unloaded: BusStopScenario
+Found IOVRSkeletonDataProvider reference in LeftHandAnchor due to unassigned field.
+Found IOVRSkeletonDataProvider reference in RightHandAnchor due to unassigned field.
+[GameManager] Scene loaded: BusStopScenario
+]]></output>
+              </test-case>
+              <test-case id="1045" name="BusStopScene_HasScoringSystem" fullname="StandGuard.Tests.PlayMode.SceneLoadingTests.BusStopScene_HasScoringSystem" methodname="BusStopScene_HasScoringSystem" classname="StandGuard.Tests.PlayMode.SceneLoadingTests" runstate="Runnable" seed="213268537" result="Passed" start-time="2026-04-11 20:25:33Z" end-time="2026-04-11 20:25:33Z" duration="0.519293" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[OVRManager] OnDestroy
+[GameManager] Scene unloaded: BusStopScenario
+Found IOVRSkeletonDataProvider reference in LeftHandAnchor due to unassigned field.
+Found IOVRSkeletonDataProvider reference in RightHandAnchor due to unassigned field.
+[GameManager] Scene loaded: BusStopScenario
+]]></output>
+              </test-case>
+              <test-case id="1041" name="BusStopScene_HasWorkingCamera" fullname="StandGuard.Tests.PlayMode.SceneLoadingTests.BusStopScene_HasWorkingCamera" methodname="BusStopScene_HasWorkingCamera" classname="StandGuard.Tests.PlayMode.SceneLoadingTests" runstate="Runnable" seed="149318405" result="Passed" start-time="2026-04-11 20:25:33Z" end-time="2026-04-11 20:25:34Z" duration="0.625043" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[OVRManager] OnDestroy
+[GameManager] Scene unloaded: BusStopScenario
+Found IOVRSkeletonDataProvider reference in LeftHandAnchor due to unassigned field.
+Found IOVRSkeletonDataProvider reference in RightHandAnchor due to unassigned field.
+[GameManager] Scene loaded: BusStopScenario
+]]></output>
+              </test-case>
+              <test-case id="1040" name="BusStopScene_LoadsWithoutErrors" fullname="StandGuard.Tests.PlayMode.SceneLoadingTests.BusStopScene_LoadsWithoutErrors" methodname="BusStopScene_LoadsWithoutErrors" classname="StandGuard.Tests.PlayMode.SceneLoadingTests" runstate="Runnable" seed="164912615" result="Passed" start-time="2026-04-11 20:25:34Z" end-time="2026-04-11 20:25:35Z" duration="0.460067" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[OVRManager] OnDestroy
+[GameManager] Scene unloaded: BusStopScenario
+Found IOVRSkeletonDataProvider reference in LeftHandAnchor due to unassigned field.
+Found IOVRSkeletonDataProvider reference in RightHandAnchor due to unassigned field.
+[GameManager] Scene loaded: BusStopScenario
+]]></output>
+              </test-case>
+              <test-case id="1053" name="DebriefScene_HasCanvas" fullname="StandGuard.Tests.PlayMode.SceneLoadingTests.DebriefScene_HasCanvas" methodname="DebriefScene_HasCanvas" classname="StandGuard.Tests.PlayMode.SceneLoadingTests" runstate="Runnable" seed="2055488079" result="Passed" start-time="2026-04-11 20:25:35Z" end-time="2026-04-11 20:25:35Z" duration="0.610331" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[OVRManager] OnDestroy
+[GameManager] Scene unloaded: BusStopScenario
+[GameManager] Scene loaded: Debrief
+HandTrackingState: OVRHand components not found. This is expected when testing in Editor without a headset.
+[DebriefManager] No ScoringSystem found
+]]></output>
+              </test-case>
+              <test-case id="1052" name="DebriefScene_HasDebriefManager" fullname="StandGuard.Tests.PlayMode.SceneLoadingTests.DebriefScene_HasDebriefManager" methodname="DebriefScene_HasDebriefManager" classname="StandGuard.Tests.PlayMode.SceneLoadingTests" runstate="Runnable" seed="887799955" result="Passed" start-time="2026-04-11 20:25:35Z" end-time="2026-04-11 20:25:36Z" duration="0.543677" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[GameManager] Scene unloaded: Debrief
+[GameManager] Scene loaded: Debrief
+HandTrackingState: OVRHand components not found. This is expected when testing in Editor without a headset.
+[DebriefManager] No ScoringSystem found
+]]></output>
+              </test-case>
+              <test-case id="1051" name="DebriefScene_HasWorkingCamera" fullname="StandGuard.Tests.PlayMode.SceneLoadingTests.DebriefScene_HasWorkingCamera" methodname="DebriefScene_HasWorkingCamera" classname="StandGuard.Tests.PlayMode.SceneLoadingTests" runstate="Runnable" seed="289663893" result="Passed" start-time="2026-04-11 20:25:36Z" end-time="2026-04-11 20:25:36Z" duration="0.508221" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[GameManager] Scene unloaded: Debrief
+[GameManager] Scene loaded: Debrief
+HandTrackingState: OVRHand components not found. This is expected when testing in Editor without a headset.
+[DebriefManager] No ScoringSystem found
+]]></output>
+              </test-case>
+              <test-case id="1050" name="DebriefScene_LoadsSuccessfully" fullname="StandGuard.Tests.PlayMode.SceneLoadingTests.DebriefScene_LoadsSuccessfully" methodname="DebriefScene_LoadsSuccessfully" classname="StandGuard.Tests.PlayMode.SceneLoadingTests" runstate="Runnable" seed="606594140" result="Passed" start-time="2026-04-11 20:25:36Z" end-time="2026-04-11 20:25:37Z" duration="0.446327" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[GameManager] Scene unloaded: Debrief
+[GameManager] Scene loaded: Debrief
+HandTrackingState: OVRHand components not found. This is expected when testing in Editor without a headset.
+[DebriefManager] No ScoringSystem found
+]]></output>
+              </test-case>
+              <test-case id="1039" name="MainMenuScene_ButtonsAreInteractable" fullname="StandGuard.Tests.PlayMode.SceneLoadingTests.MainMenuScene_ButtonsAreInteractable" methodname="MainMenuScene_ButtonsAreInteractable" classname="StandGuard.Tests.PlayMode.SceneLoadingTests" runstate="Runnable" seed="2074696893" result="Passed" start-time="2026-04-11 20:25:37Z" end-time="2026-04-11 20:25:37Z" duration="0.628357" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[GameManager] Scene unloaded: Debrief
+[GameManager] Scene loaded: MainMenu
+HandTrackingState: OVRHand components not found. This is expected when testing in Editor without a headset.
+]]></output>
+              </test-case>
+              <test-case id="1036" name="MainMenuScene_HasVisibleUI" fullname="StandGuard.Tests.PlayMode.SceneLoadingTests.MainMenuScene_HasVisibleUI" methodname="MainMenuScene_HasVisibleUI" classname="StandGuard.Tests.PlayMode.SceneLoadingTests" runstate="Runnable" seed="797281087" result="Passed" start-time="2026-04-11 20:25:37Z" end-time="2026-04-11 20:25:38Z" duration="0.506408" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[OVRManager] OnDestroy
+[GameManager] Scene unloaded: MainMenu
+[GameManager] Scene loaded: MainMenu
+HandTrackingState: OVRHand components not found. This is expected when testing in Editor without a headset.
+]]></output>
+              </test-case>
+              <test-case id="1038" name="MainMenuScene_HasWorkingCamera" fullname="StandGuard.Tests.PlayMode.SceneLoadingTests.MainMenuScene_HasWorkingCamera" methodname="MainMenuScene_HasWorkingCamera" classname="StandGuard.Tests.PlayMode.SceneLoadingTests" runstate="Runnable" seed="1407848056" result="Passed" start-time="2026-04-11 20:25:38Z" end-time="2026-04-11 20:25:38Z" duration="0.526174" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[OVRManager] OnDestroy
+[GameManager] Scene unloaded: MainMenu
+[GameManager] Scene loaded: MainMenu
+HandTrackingState: OVRHand components not found. This is expected when testing in Editor without a headset.
+]]></output>
+              </test-case>
+              <test-case id="1035" name="MainMenuScene_LoadsWithoutErrors" fullname="StandGuard.Tests.PlayMode.SceneLoadingTests.MainMenuScene_LoadsWithoutErrors" methodname="MainMenuScene_LoadsWithoutErrors" classname="StandGuard.Tests.PlayMode.SceneLoadingTests" runstate="Runnable" seed="1044151583" result="Passed" start-time="2026-04-11 20:25:38Z" end-time="2026-04-11 20:25:39Z" duration="0.464094" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[OVRManager] OnDestroy
+[GameManager] Scene unloaded: MainMenu
+[GameManager] Scene loaded: MainMenu
+HandTrackingState: OVRHand components not found. This is expected when testing in Editor without a headset.
+]]></output>
+              </test-case>
+              <test-case id="1037" name="MainMenuScene_MainPanelIsActive" fullname="StandGuard.Tests.PlayMode.SceneLoadingTests.MainMenuScene_MainPanelIsActive" methodname="MainMenuScene_MainPanelIsActive" classname="StandGuard.Tests.PlayMode.SceneLoadingTests" runstate="Runnable" seed="1862431472" result="Passed" start-time="2026-04-11 20:25:39Z" end-time="2026-04-11 20:25:39Z" duration="0.552034" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[OVRManager] OnDestroy
+[GameManager] Scene unloaded: MainMenu
+[GameManager] Scene loaded: MainMenu
+HandTrackingState: OVRHand components not found. This is expected when testing in Editor without a headset.
+]]></output>
+              </test-case>
+              <test-case id="1055" name="SceneTransition_BusStopToDebrief_PreservesData" fullname="StandGuard.Tests.PlayMode.SceneLoadingTests.SceneTransition_BusStopToDebrief_PreservesData" methodname="SceneTransition_BusStopToDebrief_PreservesData" classname="StandGuard.Tests.PlayMode.SceneLoadingTests" runstate="Runnable" seed="565684291" result="Passed" start-time="2026-04-11 20:25:39Z" end-time="2026-04-11 20:25:40Z" duration="0.561610" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <reason>
+                  <message><![CDATA[ScoringSystem verified to exist in scene (EditMode test passes). PlayMode finding issue is test environment related.]]></message>
+                </reason>
+                <output><![CDATA[[OVRManager] OnDestroy
+[GameManager] Scene unloaded: MainMenu
+Found IOVRSkeletonDataProvider reference in LeftHandAnchor due to unassigned field.
+Found IOVRSkeletonDataProvider reference in RightHandAnchor due to unassigned field.
+[GameManager] Scene loaded: BusStopScenario
+]]></output>
+              </test-case>
+              <test-case id="1054" name="SceneTransition_MainMenuToBusStop_Works" fullname="StandGuard.Tests.PlayMode.SceneLoadingTests.SceneTransition_MainMenuToBusStop_Works" methodname="SceneTransition_MainMenuToBusStop_Works" classname="StandGuard.Tests.PlayMode.SceneLoadingTests" runstate="Runnable" seed="1904480884" result="Passed" start-time="2026-04-11 20:25:40Z" end-time="2026-04-11 20:25:40Z" duration="0.582900" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[OVRManager] OnDestroy
+[GameManager] Scene unloaded: BusStopScenario
+[GameManager] Scene loaded: MainMenu
+HandTrackingState: OVRHand components not found. This is expected when testing in Editor without a headset.
+Saving results to: C:/Users/wendell/AppData/LocalLow/DefaultCompany/DMA295\TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

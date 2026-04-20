@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-04-11 20:21:40Z" end-time="2026-04-11 20:21:41Z" duration="0.543152">
+  <test-suite type="TestSuite" id="1000" name="DMA295" fullname="DMA295" runstate="Runnable" testcasecount="72" result="Passed" start-time="2026-04-11 20:21:40Z" end-time="2026-04-11 20:21:41Z" duration="0.543152" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1079" name="StandGuard.Tests.EditMode.dll" fullname="C:/VR Projects/DMA295/DMA295/Library/ScriptAssemblies/StandGuard.Tests.EditMode.dll" runstate="Runnable" testcasecount="72" result="Passed" start-time="2026-04-11 20:21:40Z" end-time="2026-04-11 20:21:41Z" duration="0.533670" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="15000" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1080" name="StandGuard" fullname="StandGuard" runstate="Runnable" testcasecount="72" result="Passed" start-time="2026-04-11 20:21:40Z" end-time="2026-04-11 20:21:41Z" duration="0.532318" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1081" name="Tests" fullname="StandGuard.Tests" runstate="Runnable" testcasecount="72" result="Passed" start-time="2026-04-11 20:21:40Z" end-time="2026-04-11 20:21:41Z" duration="0.531328" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1082" name="EditMode" fullname="StandGuard.Tests.EditMode" runstate="Runnable" testcasecount="72" result="Passed" start-time="2026-04-11 20:21:40Z" end-time="2026-04-11 20:21:41Z" duration="0.530362" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1020" name="SceneValidationTests" fullname="StandGuard.Tests.EditMode.SceneValidationTests" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" testcasecount="23" result="Passed" start-time="2026-04-11 20:21:40Z" end-time="2026-04-11 20:21:41Z" duration="0.527708" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1033" name="BusStopScene_HasScoringSystem" fullname="StandGuard.Tests.EditMode.SceneValidationTests.BusStopScene_HasScoringSystem" methodname="BusStopScene_HasScoringSystem" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="1988710382" result="Passed" start-time="2026-04-11 20:21:40Z" end-time="2026-04-11 20:21:41Z" duration="0.509154" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Saving results to: C:/Users/wendell/AppData/LocalLow/DefaultCompany/DMA295\TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

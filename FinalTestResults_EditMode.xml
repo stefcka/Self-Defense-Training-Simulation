@@ -1,0 +1,479 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="72" result="Passed" total="72" passed="72" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:07:05Z" duration="12.2108986">
+  <test-suite type="TestSuite" id="1000" name="DMA295" fullname="DMA295" runstate="Runnable" testcasecount="72" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:07:05Z" duration="12.210899" total="72" passed="72" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1079" name="StandGuard.Tests.EditMode.dll" fullname="C:/VR Projects/DMA295/DMA295/Library/ScriptAssemblies/StandGuard.Tests.EditMode.dll" runstate="Runnable" testcasecount="72" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:07:05Z" duration="12.199369" total="72" passed="72" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="24108" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1080" name="StandGuard" fullname="StandGuard" runstate="Runnable" testcasecount="72" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:07:05Z" duration="12.198419" total="72" passed="72" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1081" name="Tests" fullname="StandGuard.Tests" runstate="Runnable" testcasecount="72" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:07:05Z" duration="12.197950" total="72" passed="72" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1082" name="EditMode" fullname="StandGuard.Tests.EditMode" runstate="Runnable" testcasecount="72" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:07:05Z" duration="12.197440" total="72" passed="72" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1001" name="CooperStateTests" fullname="StandGuard.Tests.EditMode.CooperStateTests" classname="StandGuard.Tests.EditMode.CooperStateTests" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:06:53Z" duration="0.037344" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1004" name="CooperState_Black_IsHighestAlertLevel" fullname="StandGuard.Tests.EditMode.CooperStateTests.CooperState_Black_IsHighestAlertLevel" methodname="CooperState_Black_IsHighestAlertLevel" classname="StandGuard.Tests.EditMode.CooperStateTests" runstate="Runnable" seed="1429986040" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:06:53Z" duration="0.015456" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1005" name="CooperState_CanCompareAlertLevels" fullname="StandGuard.Tests.EditMode.CooperStateTests.CooperState_CanCompareAlertLevels" methodname="CooperState_CanCompareAlertLevels" classname="StandGuard.Tests.EditMode.CooperStateTests" runstate="Runnable" seed="62924911" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:06:53Z" duration="0.000436" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1002" name="CooperState_HasAllFiveStates" fullname="StandGuard.Tests.EditMode.CooperStateTests.CooperState_HasAllFiveStates" methodname="CooperState_HasAllFiveStates" classname="StandGuard.Tests.EditMode.CooperStateTests" runstate="Runnable" seed="1586661273" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:06:53Z" duration="0.003453" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1003" name="CooperState_White_IsLowestAlertLevel" fullname="StandGuard.Tests.EditMode.CooperStateTests.CooperState_White_IsLowestAlertLevel" methodname="CooperState_White_IsLowestAlertLevel" classname="StandGuard.Tests.EditMode.CooperStateTests" runstate="Runnable" seed="974598012" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:06:53Z" duration="0.000272" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1010" name="FenceQuality_AbsentIsLowest" fullname="StandGuard.Tests.EditMode.CooperStateTests.FenceQuality_AbsentIsLowest" methodname="FenceQuality_AbsentIsLowest" classname="StandGuard.Tests.EditMode.CooperStateTests" runstate="Runnable" seed="1179770017" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:06:53Z" duration="0.000121" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1009" name="ScenarioState_HasCorrectProgression" fullname="StandGuard.Tests.EditMode.CooperStateTests.ScenarioState_HasCorrectProgression" methodname="ScenarioState_HasCorrectProgression" classname="StandGuard.Tests.EditMode.CooperStateTests" runstate="Runnable" seed="354036061" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:06:53Z" duration="0.000141" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1008" name="VerbalPhase_AskIsLeastAssertive" fullname="StandGuard.Tests.EditMode.CooperStateTests.VerbalPhase_AskIsLeastAssertive" methodname="VerbalPhase_AskIsLeastAssertive" classname="StandGuard.Tests.EditMode.CooperStateTests" runstate="Runnable" seed="1022974849" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:06:53Z" duration="0.000114" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1007" name="VerbalPhase_HasAllRequiredPhases" fullname="StandGuard.Tests.EditMode.CooperStateTests.VerbalPhase_HasAllRequiredPhases" methodname="VerbalPhase_HasAllRequiredPhases" classname="StandGuard.Tests.EditMode.CooperStateTests" runstate="Runnable" seed="352648479" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:06:53Z" duration="0.000216" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1006" name="VerbalPhase_HasNoneAsDefault" fullname="StandGuard.Tests.EditMode.CooperStateTests.VerbalPhase_HasNoneAsDefault" methodname="VerbalPhase_HasNoneAsDefault" classname="StandGuard.Tests.EditMode.CooperStateTests" runstate="Runnable" seed="1647137905" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:06:53Z" duration="0.000106" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1011" name="EventBusTests" fullname="StandGuard.Tests.EditMode.EventBusTests" classname="StandGuard.Tests.EditMode.EventBusTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:06:53Z" duration="0.011548" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1016" name="Clear_RemovesAllSubscribers" fullname="StandGuard.Tests.EditMode.EventBusTests.Clear_RemovesAllSubscribers" methodname="Clear_RemovesAllSubscribers" classname="StandGuard.Tests.EditMode.EventBusTests" runstate="Runnable" seed="950854785" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:06:53Z" duration="0.004153" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1018" name="CooperStateChangedEvent_ContainsCorrectData" fullname="StandGuard.Tests.EditMode.EventBusTests.CooperStateChangedEvent_ContainsCorrectData" methodname="CooperStateChangedEvent_ContainsCorrectData" classname="StandGuard.Tests.EditMode.EventBusTests" runstate="Runnable" seed="2056354908" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:06:53Z" duration="0.001740" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1017" name="DifferentEventTypes_AreIndependent" fullname="StandGuard.Tests.EditMode.EventBusTests.DifferentEventTypes_AreIndependent" methodname="DifferentEventTypes_AreIndependent" classname="StandGuard.Tests.EditMode.EventBusTests" runstate="Runnable" seed="665956022" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:06:53Z" duration="0.000698" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1015" name="MultipleSubscribers_AllReceiveEvent" fullname="StandGuard.Tests.EditMode.EventBusTests.MultipleSubscribers_AllReceiveEvent" methodname="MultipleSubscribers_AllReceiveEvent" classname="StandGuard.Tests.EditMode.EventBusTests" runstate="Runnable" seed="1625993349" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:06:53Z" duration="0.000472" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1013" name="Publish_WithData_PassesDataToHandler" fullname="StandGuard.Tests.EditMode.EventBusTests.Publish_WithData_PassesDataToHandler" methodname="Publish_WithData_PassesDataToHandler" classname="StandGuard.Tests.EditMode.EventBusTests" runstate="Runnable" seed="442804918" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:06:53Z" duration="0.000559" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1012" name="Subscribe_AndPublish_CallsHandler" fullname="StandGuard.Tests.EditMode.EventBusTests.Subscribe_AndPublish_CallsHandler" methodname="Subscribe_AndPublish_CallsHandler" classname="StandGuard.Tests.EditMode.EventBusTests" runstate="Runnable" seed="905157118" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:06:53Z" duration="0.000251" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1014" name="Unsubscribe_StopsReceivingEvents" fullname="StandGuard.Tests.EditMode.EventBusTests.Unsubscribe_StopsReceivingEvents" methodname="Unsubscribe_StopsReceivingEvents" classname="StandGuard.Tests.EditMode.EventBusTests" runstate="Runnable" seed="645606658" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:06:53Z" duration="0.000399" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1019" name="VerbalCommandEvent_ContainsPhaseAndPhrase" fullname="StandGuard.Tests.EditMode.EventBusTests.VerbalCommandEvent_ContainsPhaseAndPhrase" methodname="VerbalCommandEvent_ContainsPhaseAndPhrase" classname="StandGuard.Tests.EditMode.EventBusTests" runstate="Runnable" seed="1447477798" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:06:53Z" duration="0.000807" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1020" name="SceneValidationTests" fullname="StandGuard.Tests.EditMode.SceneValidationTests" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" testcasecount="23" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:07:05Z" duration="12.052142" total="23" passed="23" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1042" name="AllScenes_HaveNoCriticalMissingReferences" fullname="StandGuard.Tests.EditMode.SceneValidationTests.AllScenes_HaveNoCriticalMissingReferences" methodname="AllScenes_HaveNoCriticalMissingReferences" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="361318067" result="Passed" start-time="2026-04-11 20:06:53Z" end-time="2026-04-11 20:06:54Z" duration="1.527633" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1041" name="AllScenes_HaveRequiredLighting" fullname="StandGuard.Tests.EditMode.SceneValidationTests.AllScenes_HaveRequiredLighting" methodname="AllScenes_HaveRequiredLighting" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="861493667" result="Passed" start-time="2026-04-11 20:06:54Z" end-time="2026-04-11 20:06:56Z" duration="1.375629" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1043" name="AllScenes_HaveVisualOutput" fullname="StandGuard.Tests.EditMode.SceneValidationTests.AllScenes_HaveVisualOutput" methodname="AllScenes_HaveVisualOutput" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="1341245016" result="Passed" start-time="2026-04-11 20:06:56Z" end-time="2026-04-11 20:06:57Z" duration="1.316437" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1022" name="BusStopScenarioScene_Exists" fullname="StandGuard.Tests.EditMode.SceneValidationTests.BusStopScenarioScene_Exists" methodname="BusStopScenarioScene_Exists" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="33315955" result="Passed" start-time="2026-04-11 20:06:57Z" end-time="2026-04-11 20:06:57Z" duration="0.003098" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1034" name="BusStopScene_HasCooperStateTracker" fullname="StandGuard.Tests.EditMode.SceneValidationTests.BusStopScene_HasCooperStateTracker" methodname="BusStopScene_HasCooperStateTracker" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="287693622" result="Passed" start-time="2026-04-11 20:06:57Z" end-time="2026-04-11 20:06:58Z" duration="0.464670" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1035" name="BusStopScene_HasEventLogger" fullname="StandGuard.Tests.EditMode.SceneValidationTests.BusStopScene_HasEventLogger" methodname="BusStopScene_HasEventLogger" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="677505705" result="Passed" start-time="2026-04-11 20:06:58Z" end-time="2026-04-11 20:06:58Z" duration="0.452870" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1032" name="BusStopScene_HasGameManager" fullname="StandGuard.Tests.EditMode.SceneValidationTests.BusStopScene_HasGameManager" methodname="BusStopScene_HasGameManager" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="1597024683" result="Passed" start-time="2026-04-11 20:06:58Z" end-time="2026-04-11 20:06:58Z" duration="0.440226" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1036" name="BusStopScene_HasGestureRecognizer" fullname="StandGuard.Tests.EditMode.SceneValidationTests.BusStopScene_HasGestureRecognizer" methodname="BusStopScene_HasGestureRecognizer" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="720175137" result="Passed" start-time="2026-04-11 20:06:58Z" end-time="2026-04-11 20:06:59Z" duration="0.465555" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1029" name="BusStopScene_HasMainCamera" fullname="StandGuard.Tests.EditMode.SceneValidationTests.BusStopScene_HasMainCamera" methodname="BusStopScene_HasMainCamera" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="1135573172" result="Passed" start-time="2026-04-11 20:06:59Z" end-time="2026-04-11 20:06:59Z" duration="0.458911" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1031" name="BusStopScene_HasNPCManager" fullname="StandGuard.Tests.EditMode.SceneValidationTests.BusStopScene_HasNPCManager" methodname="BusStopScene_HasNPCManager" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="906633813" result="Passed" start-time="2026-04-11 20:06:59Z" end-time="2026-04-11 20:07:00Z" duration="0.460725" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1030" name="BusStopScene_HasScenarioStateMachine" fullname="StandGuard.Tests.EditMode.SceneValidationTests.BusStopScene_HasScenarioStateMachine" methodname="BusStopScene_HasScenarioStateMachine" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="1640278071" result="Passed" start-time="2026-04-11 20:07:00Z" end-time="2026-04-11 20:07:00Z" duration="0.462522" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1033" name="BusStopScene_HasScoringSystem" fullname="StandGuard.Tests.EditMode.SceneValidationTests.BusStopScene_HasScoringSystem" methodname="BusStopScene_HasScoringSystem" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="1812445039" result="Passed" start-time="2026-04-11 20:07:00Z" end-time="2026-04-11 20:07:01Z" duration="0.475654" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1040" name="DebriefScene_DebriefManager_HasRequiredReferences" fullname="StandGuard.Tests.EditMode.SceneValidationTests.DebriefScene_DebriefManager_HasRequiredReferences" methodname="DebriefScene_DebriefManager_HasRequiredReferences" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="678210179" result="Passed" start-time="2026-04-11 20:07:01Z" end-time="2026-04-11 20:07:01Z" duration="0.453546" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[DebriefManager may have unassigned references: overviewPanel, totalScoreText, categoryContainer, timelineContainer, overviewButton
+]]></output>
+              </test-case>
+              <test-case id="1023" name="DebriefScene_Exists" fullname="StandGuard.Tests.EditMode.SceneValidationTests.DebriefScene_Exists" methodname="DebriefScene_Exists" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="1547687326" result="Passed" start-time="2026-04-11 20:07:01Z" end-time="2026-04-11 20:07:01Z" duration="0.000430" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1039" name="DebriefScene_HasCanvas" fullname="StandGuard.Tests.EditMode.SceneValidationTests.DebriefScene_HasCanvas" methodname="DebriefScene_HasCanvas" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="933519630" result="Passed" start-time="2026-04-11 20:07:01Z" end-time="2026-04-11 20:07:02Z" duration="0.452671" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1038" name="DebriefScene_HasDebriefManager" fullname="StandGuard.Tests.EditMode.SceneValidationTests.DebriefScene_HasDebriefManager" methodname="DebriefScene_HasDebriefManager" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="1115071520" result="Passed" start-time="2026-04-11 20:07:02Z" end-time="2026-04-11 20:07:02Z" duration="0.450968" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1037" name="DebriefScene_HasMainCamera" fullname="StandGuard.Tests.EditMode.SceneValidationTests.DebriefScene_HasMainCamera" methodname="DebriefScene_HasMainCamera" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="1277694474" result="Passed" start-time="2026-04-11 20:07:02Z" end-time="2026-04-11 20:07:03Z" duration="0.512504" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1021" name="MainMenuScene_Exists" fullname="StandGuard.Tests.EditMode.SceneValidationTests.MainMenuScene_Exists" methodname="MainMenuScene_Exists" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="656797526" result="Passed" start-time="2026-04-11 20:07:03Z" end-time="2026-04-11 20:07:03Z" duration="0.000437" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1027" name="MainMenuScene_HasActiveUIElements" fullname="StandGuard.Tests.EditMode.SceneValidationTests.MainMenuScene_HasActiveUIElements" methodname="MainMenuScene_HasActiveUIElements" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="1885824594" result="Passed" start-time="2026-04-11 20:07:03Z" end-time="2026-04-11 20:07:03Z" duration="0.447592" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1026" name="MainMenuScene_HasCanvas" fullname="StandGuard.Tests.EditMode.SceneValidationTests.MainMenuScene_HasCanvas" methodname="MainMenuScene_HasCanvas" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="403303954" result="Passed" start-time="2026-04-11 20:07:03Z" end-time="2026-04-11 20:07:04Z" duration="0.448511" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1025" name="MainMenuScene_HasMainCamera" fullname="StandGuard.Tests.EditMode.SceneValidationTests.MainMenuScene_HasMainCamera" methodname="MainMenuScene_HasMainCamera" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="274761991" result="Passed" start-time="2026-04-11 20:07:04Z" end-time="2026-04-11 20:07:04Z" duration="0.487784" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1024" name="MainMenuScene_MainMenuManager_HasRequiredReferences" fullname="StandGuard.Tests.EditMode.SceneValidationTests.MainMenuScene_MainMenuManager_HasRequiredReferences" methodname="MainMenuScene_MainMenuManager_HasRequiredReferences" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="1648071465" result="Passed" start-time="2026-04-11 20:07:04Z" end-time="2026-04-11 20:07:04Z" duration="0.429633" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1028" name="MainMenuScene_WorldSpaceCanvas_IsPositionedCorrectly" fullname="StandGuard.Tests.EditMode.SceneValidationTests.MainMenuScene_WorldSpaceCanvas_IsPositionedCorrectly" methodname="MainMenuScene_WorldSpaceCanvas_IsPositionedCorrectly" classname="StandGuard.Tests.EditMode.SceneValidationTests" runstate="Runnable" seed="1278842437" result="Passed" start-time="2026-04-11 20:07:04Z" end-time="2026-04-11 20:07:05Z" duration="0.459371" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1044" name="ScoringCalculationTests" fullname="StandGuard.Tests.EditMode.ScoringCalculationTests" classname="StandGuard.Tests.EditMode.ScoringCalculationTests" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.018177" total="12" passed="12" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1052" name="CalculateDistanceScore_OptimalDistance_GivesMaxPoints" fullname="StandGuard.Tests.EditMode.ScoringCalculationTests.CalculateDistanceScore_OptimalDistance_GivesMaxPoints" methodname="CalculateDistanceScore_OptimalDistance_GivesMaxPoints" classname="StandGuard.Tests.EditMode.ScoringCalculationTests" runstate="Runnable" seed="1800030951" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.005804" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1053" name="CalculateDistanceScore_TooClose_GivesPenalty" fullname="StandGuard.Tests.EditMode.ScoringCalculationTests.CalculateDistanceScore_TooClose_GivesPenalty" methodname="CalculateDistanceScore_TooClose_GivesPenalty" classname="StandGuard.Tests.EditMode.ScoringCalculationTests" runstate="Runnable" seed="1520472726" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000374" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1050" name="CalculateFenceScore_GoodFence_ScoresHigherThanPartial" fullname="StandGuard.Tests.EditMode.ScoringCalculationTests.CalculateFenceScore_GoodFence_ScoresHigherThanPartial" methodname="CalculateFenceScore_GoodFence_ScoresHigherThanPartial" classname="StandGuard.Tests.EditMode.ScoringCalculationTests" runstate="Runnable" seed="707525105" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000328" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1051" name="CalculateFenceScore_LongerDuration_GivesMorePoints" fullname="StandGuard.Tests.EditMode.ScoringCalculationTests.CalculateFenceScore_LongerDuration_GivesMorePoints" methodname="CalculateFenceScore_LongerDuration_GivesMorePoints" classname="StandGuard.Tests.EditMode.ScoringCalculationTests" runstate="Runnable" seed="582535410" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000214" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1049" name="CalculateFenceScore_NoFence_ReturnsZero" fullname="StandGuard.Tests.EditMode.ScoringCalculationTests.CalculateFenceScore_NoFence_ReturnsZero" methodname="CalculateFenceScore_NoFence_ReturnsZero" classname="StandGuard.Tests.EditMode.ScoringCalculationTests" runstate="Runnable" seed="1070652769" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000739" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1054" name="CalculateOverallScore_CombinesAllFactors" fullname="StandGuard.Tests.EditMode.ScoringCalculationTests.CalculateOverallScore_CombinesAllFactors" methodname="CalculateOverallScore_CombinesAllFactors" classname="StandGuard.Tests.EditMode.ScoringCalculationTests" runstate="Runnable" seed="2116275478" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.002475" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1055" name="CalculateOverallScore_PerfectRun_ApproachesMaxScore" fullname="StandGuard.Tests.EditMode.ScoringCalculationTests.CalculateOverallScore_PerfectRun_ApproachesMaxScore" methodname="CalculateOverallScore_PerfectRun_ApproachesMaxScore" classname="StandGuard.Tests.EditMode.ScoringCalculationTests" runstate="Runnable" seed="1911189104" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000741" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1056" name="CalculateOverallScore_PhysicalConflict_ReducesScore" fullname="StandGuard.Tests.EditMode.ScoringCalculationTests.CalculateOverallScore_PhysicalConflict_ReducesScore" methodname="CalculateOverallScore_PhysicalConflict_ReducesScore" classname="StandGuard.Tests.EditMode.ScoringCalculationTests" runstate="Runnable" seed="1896640394" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000504" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1046" name="CalculateVerbalScore_AskPhase_GivesBasePoints" fullname="StandGuard.Tests.EditMode.ScoringCalculationTests.CalculateVerbalScore_AskPhase_GivesBasePoints" methodname="CalculateVerbalScore_AskPhase_GivesBasePoints" classname="StandGuard.Tests.EditMode.ScoringCalculationTests" runstate="Runnable" seed="913284780" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000326" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1045" name="CalculateVerbalScore_NoCommands_ReturnsZero" fullname="StandGuard.Tests.EditMode.ScoringCalculationTests.CalculateVerbalScore_NoCommands_ReturnsZero" methodname="CalculateVerbalScore_NoCommands_ReturnsZero" classname="StandGuard.Tests.EditMode.ScoringCalculationTests" runstate="Runnable" seed="1628930143" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000240" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1047" name="CalculateVerbalScore_ProperEscalation_GivesBonus" fullname="StandGuard.Tests.EditMode.ScoringCalculationTests.CalculateVerbalScore_ProperEscalation_GivesBonus" methodname="CalculateVerbalScore_ProperEscalation_GivesBonus" classname="StandGuard.Tests.EditMode.ScoringCalculationTests" runstate="Runnable" seed="328346913" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000393" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1048" name="CalculateVerbalScore_SkippedEscalation_GivesPenalty" fullname="StandGuard.Tests.EditMode.ScoringCalculationTests.CalculateVerbalScore_SkippedEscalation_GivesPenalty" methodname="CalculateVerbalScore_SkippedEscalation_GivesPenalty" classname="StandGuard.Tests.EditMode.ScoringCalculationTests" runstate="Runnable" seed="2055678782" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000524" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1057" name="TutorialProgressTests" fullname="StandGuard.Tests.EditMode.TutorialProgressTests" classname="StandGuard.Tests.EditMode.TutorialProgressTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.042501" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1059" name="TutorialProgress_CompleteModule_MarksAsCompleted" fullname="StandGuard.Tests.EditMode.TutorialProgressTests.TutorialProgress_CompleteModule_MarksAsCompleted" methodname="TutorialProgress_CompleteModule_MarksAsCompleted" classname="StandGuard.Tests.EditMode.TutorialProgressTests" runstate="Runnable" seed="308294382" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.001453" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1064" name="TutorialProgress_HigherScore_UpdatesStars" fullname="StandGuard.Tests.EditMode.TutorialProgressTests.TutorialProgress_HigherScore_UpdatesStars" methodname="TutorialProgress_HigherScore_UpdatesStars" classname="StandGuard.Tests.EditMode.TutorialProgressTests" runstate="Runnable" seed="1528739209" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.001050" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1063" name="TutorialProgress_InvalidModuleIndex_HandlesGracefully" fullname="StandGuard.Tests.EditMode.TutorialProgressTests.TutorialProgress_InvalidModuleIndex_HandlesGracefully" methodname="TutorialProgress_InvalidModuleIndex_HandlesGracefully" classname="StandGuard.Tests.EditMode.TutorialProgressTests" runstate="Runnable" seed="2086793112" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.002974" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1065" name="TutorialProgress_LowerScore_DoesNotReduceStars" fullname="StandGuard.Tests.EditMode.TutorialProgressTests.TutorialProgress_LowerScore_DoesNotReduceStars" methodname="TutorialProgress_LowerScore_DoesNotReduceStars" classname="StandGuard.Tests.EditMode.TutorialProgressTests" runstate="Runnable" seed="451230468" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.001016" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1058" name="TutorialProgress_NewPlayer_HasNoCompletedModules" fullname="StandGuard.Tests.EditMode.TutorialProgressTests.TutorialProgress_NewPlayer_HasNoCompletedModules" methodname="TutorialProgress_NewPlayer_HasNoCompletedModules" classname="StandGuard.Tests.EditMode.TutorialProgressTests" runstate="Runnable" seed="1917417073" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000858" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1061" name="TutorialProgress_Prerequisites_Module1And3RequiredForScenario" fullname="StandGuard.Tests.EditMode.TutorialProgressTests.TutorialProgress_Prerequisites_Module1And3RequiredForScenario" methodname="TutorialProgress_Prerequisites_Module1And3RequiredForScenario" classname="StandGuard.Tests.EditMode.TutorialProgressTests" runstate="Runnable" seed="522572750" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000992" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1060" name="TutorialProgress_Score_CalculatesStarsCorrectly" fullname="StandGuard.Tests.EditMode.TutorialProgressTests.TutorialProgress_Score_CalculatesStarsCorrectly" methodname="TutorialProgress_Score_CalculatesStarsCorrectly" classname="StandGuard.Tests.EditMode.TutorialProgressTests" runstate="Runnable" seed="1173342531" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000934" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1062" name="TutorialProgress_Serialization_RoundTrips" fullname="StandGuard.Tests.EditMode.TutorialProgressTests.TutorialProgress_Serialization_RoundTrips" methodname="TutorialProgress_Serialization_RoundTrips" classname="StandGuard.Tests.EditMode.TutorialProgressTests" runstate="Runnable" seed="1340284868" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.001065" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1066" name="VerbalPlaylistTests" fullname="StandGuard.Tests.EditMode.VerbalPlaylistTests" classname="StandGuard.Tests.EditMode.VerbalPlaylistTests" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.033340" total="12" passed="12" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1067" name="ClassifyPhrase_AskPhrases_ReturnAskPhase" fullname="StandGuard.Tests.EditMode.VerbalPlaylistTests.ClassifyPhrase_AskPhrases_ReturnAskPhase" methodname="ClassifyPhrase_AskPhrases_ReturnAskPhase" classname="StandGuard.Tests.EditMode.VerbalPlaylistTests" runstate="Runnable" seed="239661215" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.003266" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1071" name="ClassifyPhrase_CrisisDeEscalation_ReturnsCrisisPhase" fullname="StandGuard.Tests.EditMode.VerbalPlaylistTests.ClassifyPhrase_CrisisDeEscalation_ReturnsCrisisPhase" methodname="ClassifyPhrase_CrisisDeEscalation_ReturnsCrisisPhase" classname="StandGuard.Tests.EditMode.VerbalPlaylistTests" runstate="Runnable" seed="360729657" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000269" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1069" name="ClassifyPhrase_EscalatedPhrases_ReturnEscalatedPhase" fullname="StandGuard.Tests.EditMode.VerbalPlaylistTests.ClassifyPhrase_EscalatedPhrases_ReturnEscalatedPhase" methodname="ClassifyPhrase_EscalatedPhrases_ReturnEscalatedPhase" classname="StandGuard.Tests.EditMode.VerbalPlaylistTests" runstate="Runnable" seed="437219589" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000232" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1070" name="ClassifyPhrase_InterventionPhrases_ReturnInterventionPhase" fullname="StandGuard.Tests.EditMode.VerbalPlaylistTests.ClassifyPhrase_InterventionPhrases_ReturnInterventionPhase" methodname="ClassifyPhrase_InterventionPhrases_ReturnInterventionPhase" classname="StandGuard.Tests.EditMode.VerbalPlaylistTests" runstate="Runnable" seed="1584647184" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000235" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1073" name="ClassifyPhrase_IsCaseInsensitive" fullname="StandGuard.Tests.EditMode.VerbalPlaylistTests.ClassifyPhrase_IsCaseInsensitive" methodname="ClassifyPhrase_IsCaseInsensitive" classname="StandGuard.Tests.EditMode.VerbalPlaylistTests" runstate="Runnable" seed="1243543686" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000208" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1075" name="ClassifyPhrase_NullInput_ReturnsNone" fullname="StandGuard.Tests.EditMode.VerbalPlaylistTests.ClassifyPhrase_NullInput_ReturnsNone" methodname="ClassifyPhrase_NullInput_ReturnsNone" classname="StandGuard.Tests.EditMode.VerbalPlaylistTests" runstate="Runnable" seed="1132182849" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000181" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1074" name="ClassifyPhrase_PartialMatch_Works" fullname="StandGuard.Tests.EditMode.VerbalPlaylistTests.ClassifyPhrase_PartialMatch_Works" methodname="ClassifyPhrase_PartialMatch_Works" classname="StandGuard.Tests.EditMode.VerbalPlaylistTests" runstate="Runnable" seed="1844473607" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000188" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1068" name="ClassifyPhrase_TellPhrases_ReturnTellPhase" fullname="StandGuard.Tests.EditMode.VerbalPlaylistTests.ClassifyPhrase_TellPhrases_ReturnTellPhase" methodname="ClassifyPhrase_TellPhrases_ReturnTellPhase" classname="StandGuard.Tests.EditMode.VerbalPlaylistTests" runstate="Runnable" seed="246656877" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000201" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1072" name="ClassifyPhrase_UnknownPhrase_ReturnsNone" fullname="StandGuard.Tests.EditMode.VerbalPlaylistTests.ClassifyPhrase_UnknownPhrase_ReturnsNone" methodname="ClassifyPhrase_UnknownPhrase_ReturnsNone" classname="StandGuard.Tests.EditMode.VerbalPlaylistTests" runstate="Runnable" seed="235251147" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000204" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1077" name="GetAllPhrases_Returns27Phrases" fullname="StandGuard.Tests.EditMode.VerbalPlaylistTests.GetAllPhrases_Returns27Phrases" methodname="GetAllPhrases_Returns27Phrases" classname="StandGuard.Tests.EditMode.VerbalPlaylistTests" runstate="Runnable" seed="65750404" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000415" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1076" name="GetPhrasesForPhase_ReturnsCorrectPhrases" fullname="StandGuard.Tests.EditMode.VerbalPlaylistTests.GetPhrasesForPhase_ReturnsCorrectPhrases" methodname="GetPhrasesForPhase_ReturnsCorrectPhrases" classname="StandGuard.Tests.EditMode.VerbalPlaylistTests" runstate="Runnable" seed="987795633" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000717" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1078" name="PhaseEscalation_AskToTellIsOneStep" fullname="StandGuard.Tests.EditMode.VerbalPlaylistTests.PhaseEscalation_AskToTellIsOneStep" methodname="PhaseEscalation_AskToTellIsOneStep" classname="StandGuard.Tests.EditMode.VerbalPlaylistTests" runstate="Runnable" seed="1729893664" result="Passed" start-time="2026-04-11 20:07:05Z" end-time="2026-04-11 20:07:05Z" duration="0.000177" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Saving results to: C:/Users/wendell/AppData/LocalLow/DefaultCompany/DMA295\TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
