@@ -3,6 +3,7 @@ using UnityEngine.UI;
 using TMPro;
 using System.Collections;
 using System.Collections.Generic;
+using Meta.WitAi.Dictation;
 
 /// <summary>
 /// Manages instructional pauses that freeze the scenario at key teaching moments.
@@ -53,6 +54,11 @@ public class InstructionalPauseManager : MonoBehaviour
     [SerializeField] private float distanceFromCamera = 1.5f;
     [SerializeField] private float heightOffset = 0f;
 
+    [Header("Voice Commands")]
+    [SerializeField] private string[] startScenarioPhrases = { "start scenario", "start", "begin", "let's go", "ready" };
+    [SerializeField] private DictationService dictationService;
+    [SerializeField] private bool voiceCommandsEnabled = true;
+
     [Header("State")]
     [SerializeField] private bool isPaused = false;
     [SerializeField] private string currentPauseId = "";
@@ -60,6 +66,9 @@ public class InstructionalPauseManager : MonoBehaviour
 
     // Camera tracking
     private Transform cameraTransform;
+
+    // Voice command state
+    private bool isListeningForVoice = false;
 
     // Input blocking to prevent accidental dismissal
     private float pauseStartRealTime;
@@ -121,6 +130,9 @@ public class InstructionalPauseManager : MonoBehaviour
             audioSource.ignoreListenerPause = true; // Play during Time.timeScale = 0
         }
 
+        // Setup voice recognition
+        SetupVoiceRecognition();
+
         // Setup UI
         CreatePauseUI();
 
@@ -129,6 +141,97 @@ public class InstructionalPauseManager : MonoBehaviour
         {
             pauseCanvas.gameObject.SetActive(false);
         }
+    }
+
+    /// <summary>
+    /// Sets up voice recognition for "start scenario" command.
+    /// </summary>
+    private void SetupVoiceRecognition()
+    {
+        if (!voiceCommandsEnabled)
+        {
+            Debug.Log("[InstructionalPause] Voice commands disabled");
+            return;
+        }
+
+        // Try to find DictationService
+        if (dictationService == null)
+        {
+            dictationService = FindAnyObjectByType<DictationService>();
+        }
+
+        if (dictationService == null)
+        {
+            Debug.LogWarning("[InstructionalPause] No DictationService found. Voice commands for 'Start Scenario' won't work. " +
+                "Add [BuildingBlock] Dictation to scene.");
+            return;
+        }
+
+        // Subscribe to dictation events
+        if (dictationService.DictationEvents != null)
+        {
+            dictationService.DictationEvents.OnFullTranscription.AddListener(OnVoiceTranscription);
+            dictationService.DictationEvents.OnPartialTranscription.AddListener(OnVoiceTranscription);
+            Debug.Log("[InstructionalPause] Voice commands enabled. Say 'Start Scenario' to begin.");
+        }
+        else
+        {
+            Debug.LogWarning("[InstructionalPause] DictationService.DictationEvents is null");
+        }
+    }
+
+    /// <summary>
+    /// Handles voice transcription for "start scenario" command.
+    /// </summary>
+    private void OnVoiceTranscription(string transcription)
+    {
+        if (!isPaused || !voiceCommandsEnabled || string.IsNullOrEmpty(transcription))
+            return;
+
+        Debug.Log($"[InstructionalPause] Voice transcription received: \"{transcription}\"");
+
+        string lower = transcription.ToLower().Trim();
+
+        // Check for any of the start phrases
+        foreach (var phrase in startScenarioPhrases)
+        {
+            if (lower.Contains(phrase.ToLower()))
+            {
+                Debug.Log($"[InstructionalPause] Voice command matched: '{phrase}' in '{transcription}' - Dismissing pause!");
+                ResumePause();
+                return;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Starts voice listening for pause dismissal.
+    /// </summary>
+    private void StartVoiceListening()
+    {
+        if (!voiceCommandsEnabled || dictationService == null)
+        {
+            Debug.Log("[InstructionalPause] Cannot start voice listening - voiceCommandsEnabled=" +
+                voiceCommandsEnabled + ", dictationService=" + (dictationService != null ? "exists" : "null"));
+            return;
+        }
+
+        isListeningForVoice = true;
+        dictationService.Activate();
+        Debug.Log("[InstructionalPause] Voice listening STARTED - Say 'Start Scenario' to begin");
+    }
+
+    /// <summary>
+    /// Stops voice listening.
+    /// </summary>
+    private void StopVoiceListening()
+    {
+        if (!isListeningForVoice || dictationService == null)
+            return;
+
+        isListeningForVoice = false;
+        dictationService.Deactivate();
+        Debug.Log("[InstructionalPause] Voice listening STOPPED");
     }
 
     private void OnDestroy()
@@ -239,7 +342,7 @@ public class InstructionalPauseManager : MonoBehaviour
                      "This training scenario will present you with situations that test your " +
                      "awareness, verbal skills, and decision-making under pressure. " +
                      "Remember: your safety is the priority.",
-            Tip = "Stay relaxed but alert. The bus will arrive in about 5 minutes.",
+            Tip = "Say \"START SCENARIO\" or press any button to begin.",
             TriggerState = ScenarioState.Arrival,
             CanSkip = true
             // No narration clip for arrival intro
@@ -495,6 +598,9 @@ public class InstructionalPauseManager : MonoBehaviour
             audioSource.Play();
         }
 
+        // Start voice recognition for "start scenario" command
+        StartVoiceListening();
+
         // Fire event
         OnPauseTriggered?.Invoke(pause.Id);
 
@@ -514,6 +620,9 @@ public class InstructionalPauseManager : MonoBehaviour
 
     private IEnumerator ExecuteResume()
     {
+        // Stop voice listening
+        StopVoiceListening();
+
         // Stop narration
         if (audioSource != null)
         {

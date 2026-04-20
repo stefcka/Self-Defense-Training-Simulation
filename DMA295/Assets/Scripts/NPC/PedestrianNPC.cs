@@ -21,7 +21,7 @@ public class PedestrianNPC : NPCBase
     }
 
     [Header("Pedestrian Settings")]
-    [SerializeField] private float walkSpeed = 1.4f;
+    [SerializeField] private float walkSpeed = 2f;
     [SerializeField] private float approachTriggerDistance = 3f;
     [SerializeField] private float stopCloseDistance = 0.3f;
     [SerializeField] private float stopCloseDuration = 1f;
@@ -153,10 +153,16 @@ public class PedestrianNPC : NPCBase
                 break;
         }
 
-        // Update animator
-        if (animator != null && navAgent != null)
+        // Update animator - use walkSpeed when moving, 0 when stopped
+        if (animator != null)
         {
-            SetAnimatorFloat("Speed", navAgent.velocity.magnitude);
+            bool isMoving = pedestrianState == PedestrianState.Walking ||
+                           pedestrianState == PedestrianState.Approaching ||
+                           pedestrianState == PedestrianState.Continue ||
+                           pedestrianState == PedestrianState.Exit ||
+                           pedestrianState == PedestrianState.Sidestep;
+            float speed = isMoving ? walkSpeed : 0f;
+            SetAnimatorFloat("Speed", speed);
         }
     }
 

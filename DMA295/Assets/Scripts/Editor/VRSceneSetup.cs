@@ -214,6 +214,9 @@ public class VRSceneSetup : EditorWindow
         if (playerSystems.GetComponent<FencePositionDetector>() == null)
             playerSystems.AddComponent<FencePositionDetector>();
 
+        if (playerSystems.GetComponent<FencePositionGuide>() == null)
+            playerSystems.AddComponent<FencePositionGuide>();
+
         if (playerSystems.GetComponent<GestureRecognizer>() == null)
             playerSystems.AddComponent<GestureRecognizer>();
 

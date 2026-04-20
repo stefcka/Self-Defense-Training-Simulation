@@ -27,7 +27,7 @@ public class CriminalNPC : NPCBase
     }
 
     [Header("Criminal Settings")]
-    [SerializeField] private float approachSpeed = 1.0f; // Slow, controlled
+    [SerializeField] private float approachSpeed = 2f; // Default animator speed
     [SerializeField] private float fleeSpeed = 4f;
 
     [Header("References")]
@@ -49,6 +49,8 @@ public class CriminalNPC : NPCBase
     private CooperState lastObservedCooperState = CooperState.White;
     private bool playerIntervened = false;
     private Vector3 originalPosition;
+    private GameObject stolenPurse = null;
+    private Transform handTransform = null; // Where to hold stolen items
 
     protected override void Awake()
     {
@@ -192,10 +194,31 @@ public class CriminalNPC : NPCBase
                 break;
         }
 
-        // Update animator
-        if (animator != null && navAgent != null)
+        // Update animator - use approachSpeed when moving, fleeSpeed when fleeing, 0 when stopped
+        if (animator != null)
         {
-            SetAnimatorFloat("Speed", navAgent.velocity.magnitude);
+            float speed = 0f;
+            switch (criminalState)
+            {
+                case CriminalState.Approach:
+                case CriminalState.Positioning:
+                case CriminalState.Hesitate:
+                case CriminalState.Abort:
+                    speed = approachSpeed;
+                    break;
+                case CriminalState.Flee:
+                    speed = fleeSpeed;
+                    break;
+                case CriminalState.Interview:
+                case CriminalState.BoundaryTest_Verbal:
+                case CriminalState.BoundaryTest_HalfStep:
+                case CriminalState.BoundaryTest_PurseGlance:
+                case CriminalState.ExecuteTheft:
+                case CriminalState.Idle:
+                    speed = 0f;
+                    break;
+            }
+            SetAnimatorFloat("Speed", speed);
         }
     }
 
@@ -253,9 +276,25 @@ public class CriminalNPC : NPCBase
     {
         if (navAgent == null) return;
 
-        navAgent.speed = approachSpeed;
+        // Ensure on NavMesh
+        if (!navAgent.isOnNavMesh)
+        {
+            if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 5f, NavMesh.AllAreas))
+            {
+                navAgent.Warp(hit.position);
+                Debug.Log($"[CriminalNPC] Warped to NavMesh at {hit.position}");
+            }
+            else
+            {
+                Debug.LogWarning($"[CriminalNPC] Cannot find NavMesh near {transform.position}");
+                return;
+            }
+        }
 
-        // Walk past player toward old lady
+        navAgent.speed = approachSpeed;
+        navAgent.isStopped = false;
+
+        // Approach toward old lady (through player area)
         if (playerHead != null)
         {
             // First approach player for interview
@@ -269,6 +308,21 @@ public class CriminalNPC : NPCBase
             {
                 SetState(CriminalState.Interview);
             }
+        }
+        else if (oldLady != null)
+        {
+            // If no player reference, go directly toward old lady
+            navAgent.SetDestination(oldLady.transform.position);
+
+            float distToOldLady = Vector3.Distance(transform.position, oldLady.transform.position);
+            if (distToOldLady < 2f)
+            {
+                SetState(CriminalState.Positioning);
+            }
+        }
+        else
+        {
+            Debug.LogWarning("[CriminalNPC] No playerHead or oldLady reference - cannot navigate");
         }
     }
 
@@ -437,24 +491,65 @@ public class CriminalNPC : NPCBase
         // Shove-grab-flee sequence
         SetAnimatorTrigger("ShoveGrabFlee");
 
-        // Notify old lady
-        EventBus.Publish(new NPCInteractionEvent
+        // Grab the purse on first frame
+        if (stateTimer < 0.1f)
         {
-            NPCId = npcId,
-            InteractionType = "CriminalShove",
-            Timestamp = Time.time
-        });
+            GrabPurse();
 
-        // Trigger Black state for player
-        if (CooperStateTracker.Instance != null)
-        {
-            CooperStateTracker.Instance.TriggerBlackState();
+            // Notify old lady
+            EventBus.Publish(new NPCInteractionEvent
+            {
+                NPCId = npcId,
+                InteractionType = "CriminalShove",
+                Timestamp = Time.time
+            });
+
+            // Trigger Black state for player
+            if (CooperStateTracker.Instance != null)
+            {
+                CooperStateTracker.Instance.TriggerBlackState();
+            }
         }
 
         if (stateTimer > 1f)
         {
             SetState(CriminalState.Flee);
         }
+    }
+
+    /// <summary>
+    /// Grabs the purse from the old lady.
+    /// </summary>
+    private void GrabPurse()
+    {
+        if (oldLady == null || oldLady.Purse == null) return;
+
+        stolenPurse = oldLady.Purse;
+
+        // Find or create hand position
+        if (handTransform == null)
+        {
+            // Try to find a hand bone, otherwise use a position relative to the criminal
+            handTransform = transform.Find("Hand_R");
+            if (handTransform == null)
+            {
+                // Create a hand position offset
+                GameObject handObj = new GameObject("HandPosition");
+                handObj.transform.SetParent(transform);
+                handObj.transform.localPosition = new Vector3(0.3f, 0.8f, 0.3f); // Right hand area
+                handTransform = handObj.transform;
+            }
+        }
+
+        // Parent purse to criminal's hand
+        stolenPurse.transform.SetParent(handTransform);
+        stolenPurse.transform.localPosition = Vector3.zero;
+        stolenPurse.transform.localRotation = Quaternion.identity;
+
+        // Notify old lady her purse was stolen
+        oldLady.OnPurseStolen();
+
+        Debug.Log("[CriminalNPC] Grabbed purse from old lady!");
     }
 
     private void UpdateFlee()

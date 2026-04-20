@@ -15,8 +15,8 @@ public class VerbalPlaylistPanelManager : MonoBehaviour
     public static VerbalPlaylistPanelManager Instance { get; private set; }
 
     [Header("Panel Settings")]
-    [SerializeField] private float panelDistance = 0.8f;
-    [SerializeField] private float panelHeight = -0.3f; // Below eye level
+    [SerializeField] private float panelDistance = 1.2f;
+    [SerializeField] private float panelHeight = -0.2f; // Below eye level
     [SerializeField] private float lazyFollowSpeed = 2f;
     [SerializeField] private float followAngleThreshold = 90f;
 
@@ -24,6 +24,9 @@ public class VerbalPlaylistPanelManager : MonoBehaviour
     [SerializeField] private Color askColor = new Color(0.3f, 0.7f, 1f);
     [SerializeField] private Color tellColor = new Color(1f, 0.7f, 0.3f);
     [SerializeField] private Color escalatedColor = new Color(1f, 0.3f, 0.3f);
+    [SerializeField] private Color crisisColor = new Color(0.5f, 1f, 0.5f); // Green for de-escalation
+    [SerializeField] private Color interventionColor = new Color(1f, 0.5f, 1f); // Purple for intervention
+    [SerializeField] private Color headerColor = new Color(0.2f, 0.8f, 0.2f); // Green for header
 
     [Header("Current Context")]
     [SerializeField] private VerbalContext currentContext = VerbalContext.GeneralMUC;
@@ -37,6 +40,8 @@ public class VerbalPlaylistPanelManager : MonoBehaviour
     private List<VerbalPanel> activePanels = new List<VerbalPanel>();
     private Vector3 targetPosition;
     private Transform playerHead;
+    private GameObject headerObject;
+    private GameObject backgroundPanel;
 
     // Phrase database
     private Dictionary<VerbalContext, List<PhraseData>> phraseDatabase = new Dictionary<VerbalContext, List<PhraseData>>();
@@ -112,6 +117,7 @@ public class VerbalPlaylistPanelManager : MonoBehaviour
             // Qualified Cooperation
             new PhraseData { Id = "qual_talk", DisplayText = "I can talk if you stay over there.", Phase = VerbalPhase.QualifiedCooperation },
             new PhraseData { Id = "qual_help", DisplayText = "I want to help, but stay where you are.", Phase = VerbalPhase.QualifiedCooperation },
+            new PhraseData { Id = "qual_nomoney", DisplayText = "I don't have any money.", Phase = VerbalPhase.QualifiedCooperation },
 
             // Escalated
             new PhraseData { Id = "esc_backup", DisplayText = "I said back up! Now!", Phase = VerbalPhase.Escalated },
@@ -198,43 +204,144 @@ public class VerbalPlaylistPanelManager : MonoBehaviour
         activePanels.Clear();
         visiblePhrases.Clear();
 
+        // Clear header and background
+        if (headerObject != null)
+            Destroy(headerObject);
+        if (backgroundPanel != null)
+            Destroy(backgroundPanel);
+
         // Create new panels
         if (phraseDatabase.TryGetValue(currentContext, out var phrases))
         {
-            float yOffset = 0;
+            // Create header first
+            CreateHeader();
+
+            // Calculate total height for background (tight spacing - 1/4 of original)
+            float lineSpacing = 0.09f; // 1/4 of 0.35f
+            float totalHeight = 0.15f + (phrases.Count * lineSpacing);
+
+            // Create semi-transparent background
+            CreateBackground(totalHeight, phrases.Count);
+
+            // Create phrase panels
+            float yOffset = -0.12f; // Start below header
             foreach (var phrase in phrases)
             {
                 CreatePanel(phrase, yOffset);
                 visiblePhrases.Add(phrase.DisplayText);
-                yOffset -= 0.08f; // Stack vertically
+                yOffset -= lineSpacing; // Tight vertical spacing (1/4 of original)
             }
         }
     }
 
+    /// <summary>
+    /// Creates the header caption.
+    /// </summary>
+    private void CreateHeader()
+    {
+        headerObject = new GameObject("VoiceRecognitionHeader");
+        headerObject.transform.SetParent(panelContainer, false);
+        headerObject.transform.localPosition = new Vector3(0, 0.08f, 0);
+        headerObject.transform.localRotation = Quaternion.identity;
+        headerObject.transform.localScale = Vector3.one * 0.008f;
+
+        // Try to use TextMeshPro, fallback to TextMesh
+        var tmpComponent = headerObject.AddComponent<TextMeshPro>();
+        if (tmpComponent != null)
+        {
+            tmpComponent.text = "VOICE RECOGNITION ENABLED\nSay Any Of These Phrases:";
+            tmpComponent.fontSize = 16; // 4x larger (was 4)
+            tmpComponent.alignment = TextAlignmentOptions.Center;
+            tmpComponent.color = headerColor;
+            tmpComponent.fontStyle = FontStyles.Bold;
+            tmpComponent.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+        }
+        else
+        {
+            var textMesh = headerObject.AddComponent<TextMesh>();
+            textMesh.text = "VOICE RECOGNITION ENABLED\nSay Any Of These Phrases:";
+            textMesh.fontSize = 128; // 4x larger (was 32)
+            textMesh.anchor = TextAnchor.MiddleCenter;
+            textMesh.alignment = TextAlignment.Center;
+            textMesh.color = headerColor;
+            textMesh.fontStyle = FontStyle.Bold;
+        }
+    }
+
+    /// <summary>
+    /// Creates a semi-transparent background panel.
+    /// </summary>
+    private void CreateBackground(float height, int phraseCount)
+    {
+        backgroundPanel = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        backgroundPanel.name = "PanelBackground";
+        backgroundPanel.transform.SetParent(panelContainer, false);
+        backgroundPanel.transform.localPosition = new Vector3(0, -height / 2 + 0.15f, 0.01f);
+        backgroundPanel.transform.localRotation = Quaternion.identity;
+        backgroundPanel.transform.localScale = new Vector3(2.0f, height + 0.3f, 1f); // 4x wider for larger text
+
+        // Remove collider
+        var collider = backgroundPanel.GetComponent<Collider>();
+        if (collider != null)
+            Destroy(collider);
+
+        // Create semi-transparent material
+        var renderer = backgroundPanel.GetComponent<Renderer>();
+        Material bgMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        bgMaterial.SetFloat("_Surface", 1); // Transparent
+        bgMaterial.SetFloat("_Blend", 0); // Alpha blend
+        bgMaterial.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        bgMaterial.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        bgMaterial.SetInt("_ZWrite", 0);
+        bgMaterial.DisableKeyword("_ALPHATEST_ON");
+        bgMaterial.EnableKeyword("_ALPHABLEND_ON");
+        bgMaterial.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+        bgMaterial.renderQueue = 3000;
+        bgMaterial.color = new Color(0.1f, 0.1f, 0.15f, 0.85f); // Dark semi-transparent
+        renderer.material = bgMaterial;
+    }
+
     private void CreatePanel(PhraseData phrase, float yOffset)
     {
-        // Simple text panel creation
+        // Create panel with TextMeshPro for better VR readability
         GameObject panelObj = new GameObject(phrase.Id);
         panelObj.transform.SetParent(panelContainer, false);
         panelObj.transform.localPosition = new Vector3(0, yOffset, 0);
         panelObj.transform.localRotation = Quaternion.identity;
-        panelObj.transform.localScale = Vector3.one * 0.01f;
-
-        // Add TextMeshPro if available, otherwise use simple text
-        var textMesh = panelObj.AddComponent<TextMesh>();
-        textMesh.text = phrase.DisplayText;
-        textMesh.fontSize = 24;
-        textMesh.anchor = TextAnchor.MiddleCenter;
-        textMesh.alignment = TextAlignment.Center;
+        panelObj.transform.localScale = Vector3.one * 0.008f;
 
         // Color based on phase
-        textMesh.color = phrase.Phase switch
+        Color phraseColor = phrase.Phase switch
         {
             VerbalPhase.Ask => askColor,
             VerbalPhase.Tell => tellColor,
             VerbalPhase.Escalated => escalatedColor,
+            VerbalPhase.CrisisDeEscalation => crisisColor,
+            VerbalPhase.Intervention => interventionColor,
+            VerbalPhase.BystanderSupport => askColor,
+            VerbalPhase.QualifiedCooperation => Color.yellow,
             _ => Color.white
         };
+
+        // Try TextMeshPro first for better rendering
+        var tmpText = panelObj.AddComponent<TextMeshPro>();
+        if (tmpText != null)
+        {
+            tmpText.text = $"\"{phrase.DisplayText}\"";
+            tmpText.fontSize = 14f; // 4x larger (was 3.5f)
+            tmpText.alignment = TextAlignmentOptions.Center;
+            tmpText.color = phraseColor;
+            tmpText.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+        }
+        else
+        {
+            var textMesh = panelObj.AddComponent<TextMesh>();
+            textMesh.text = $"\"{phrase.DisplayText}\"";
+            textMesh.fontSize = 96; // 4x larger (was 24)
+            textMesh.anchor = TextAnchor.MiddleCenter;
+            textMesh.alignment = TextAlignment.Center;
+            textMesh.color = phraseColor;
+        }
 
         // Add interaction component
         var panel = panelObj.AddComponent<VerbalPanel>();
@@ -242,7 +349,7 @@ public class VerbalPlaylistPanelManager : MonoBehaviour
 
         // Add collider for pointing interaction
         var collider = panelObj.AddComponent<BoxCollider>();
-        collider.size = new Vector3(phrase.DisplayText.Length * 10f, 20f, 1f);
+        collider.size = new Vector3(phrase.DisplayText.Length * 8f, 15f, 1f);
         collider.isTrigger = true;
 
         activePanels.Add(panel);
@@ -286,23 +393,37 @@ public class VerbalPlaylistPanelManager : MonoBehaviour
 
     private void OnScenarioStateChanged(ScenarioStateChangedEvent e)
     {
-        // Change context based on scenario state
+        // Change context based on scenario state and show panels
         switch (e.NewState)
         {
             case ScenarioState.Phase1_SocialViolence:
                 SetContext(VerbalContext.CrisisDeEscalation);
+                ShowPanels();
+                Debug.Log("[VerbalPlaylist] Showing Crisis De-Escalation phrases for Phase 1");
                 break;
 
+            case ScenarioState.Phase2_CriminalEntry:
             case ScenarioState.Phase2_Approach:
+            case ScenarioState.Phase2_Interview:
                 SetContext(VerbalContext.Intervention);
+                ShowPanels();
+                Debug.Log("[VerbalPlaylist] Showing Intervention phrases for Phase 2");
                 break;
 
             case ScenarioState.PostIncident:
                 SetContext(VerbalContext.BystanderSupport);
+                ShowPanels();
+                Debug.Log("[VerbalPlaylist] Showing Bystander Support phrases for Post-Incident");
+                break;
+
+            case ScenarioState.Debrief:
+            case ScenarioState.None:
+                HidePanels();
                 break;
 
             default:
                 SetContext(VerbalContext.GeneralMUC);
+                // Keep panels hidden during non-verbal phases
                 break;
         }
     }

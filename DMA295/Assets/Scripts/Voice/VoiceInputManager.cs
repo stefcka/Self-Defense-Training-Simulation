@@ -304,7 +304,8 @@ public class VerbalPlaylistConfig : ScriptableObject
     public string[] qualifiedPhrases = {
         "if you stay back we can talk",
         "i don't want any trouble",
-        "let's keep this civil"
+        "let's keep this civil",
+        "i don't have any money"
     };
 
     [Header("Escalated Phase")]

@@ -24,7 +24,7 @@ public class HomelessNPC : NPCBase
     }
 
     [Header("Homeless Settings")]
-    [SerializeField] private float walkSpeed = 1.8f; // Fast, erratic
+    [SerializeField] private float walkSpeed = 2f; // Fast, erratic
     [SerializeField] private float harassmentDuration = 30f;
     [SerializeField] private float faceSavingExitWindow = 10f;
 
@@ -180,10 +180,15 @@ public class HomelessNPC : NPCBase
                 break;
         }
 
-        // Update animator
-        if (animator != null && navAgent != null)
+        // Update animator - use walkSpeed when moving, 0 when stopped
+        if (animator != null)
         {
-            SetAnimatorFloat("Speed", navAgent.velocity.magnitude);
+            bool isMoving = homelessState == HomelessState.Enter ||
+                           homelessState == HomelessState.Harassment ||
+                           homelessState == HomelessState.FaceSavingExit ||
+                           homelessState == HomelessState.Wander;
+            float speed = isMoving ? walkSpeed : 0f;
+            SetAnimatorFloat("Speed", speed);
             SetAnimatorBool("IsAgitated", homelessState == HomelessState.Escalate ||
                                           homelessState == HomelessState.ReEscalate);
         }
@@ -201,6 +206,21 @@ public class HomelessNPC : NPCBase
         // Walk erratically, muttering to hallucination
         if (navAgent != null)
         {
+            // Ensure on NavMesh
+            if (!navAgent.isOnNavMesh)
+            {
+                if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 5f, NavMesh.AllAreas))
+                {
+                    navAgent.Warp(hit.position);
+                    Debug.Log($"[HomelessNPC] Warped to NavMesh at {hit.position}");
+                }
+                else
+                {
+                    Debug.LogWarning($"[HomelessNPC] Cannot find NavMesh near {transform.position}");
+                    return;
+                }
+            }
+
             navAgent.speed = walkSpeed;
 
             // Head toward bus stop area

@@ -64,6 +64,13 @@ public class CooperIndicator : MonoBehaviour
     private float scanDisplayTimer = 0f;
     private const float SCAN_DISPLAY_DURATION = 3f;
 
+    // Voice dictation display
+    private GameObject voiceDictationPanel;
+    private TextMeshProUGUI voiceDictationText;
+    private Image voiceDictationBackground;
+    private float voiceDictationTimer = 0f;
+    private const float VOICE_DICTATION_DURATION = 3f;
+
     private void Awake()
     {
         if (_instance != null && _instance != this)
@@ -86,6 +93,12 @@ public class CooperIndicator : MonoBehaviour
         }
 
         EventBus.Subscribe<CooperStateChangedEvent>(OnCooperStateChangedEvent);
+
+        // Subscribe to voice dictation events
+        if (VoiceInputManager.Instance != null)
+        {
+            VoiceInputManager.Instance.OnPhraseRecognized += OnVoicePhraseRecognized;
+        }
     }
 
     private void OnDestroy()
@@ -96,6 +109,12 @@ public class CooperIndicator : MonoBehaviour
         }
 
         EventBus.Unsubscribe<CooperStateChangedEvent>(OnCooperStateChangedEvent);
+
+        // Unsubscribe from voice events
+        if (VoiceInputManager.Instance != null)
+        {
+            VoiceInputManager.Instance.OnPhraseRecognized -= OnVoicePhraseRecognized;
+        }
 
         // Clean up procedural texture
         if (circleTexture != null)
@@ -295,6 +314,53 @@ public class CooperIndicator : MonoBehaviour
 
         // Create scan highlight HUD panel below the caption
         CreateScanHighlightPanel(parent);
+
+        // Create voice dictation display panel below Cooper Code caption
+        CreateVoiceDictationPanel(parent);
+    }
+
+    private void CreateVoiceDictationPanel(Transform parent)
+    {
+        // Create container panel for voice dictation display - positioned just below "Cooper Code"
+        voiceDictationPanel = new GameObject("VoiceDictationPanel");
+        voiceDictationPanel.transform.SetParent(parent, false);
+
+        // Background for voice dictation text
+        voiceDictationBackground = voiceDictationPanel.AddComponent<Image>();
+        voiceDictationBackground.color = new Color(0.1f, 0.2f, 0.1f, 0.85f); // Dark green tint
+        voiceDictationBackground.raycastTarget = false;
+
+        RectTransform panelRect = voiceDictationPanel.GetComponent<RectTransform>();
+        panelRect.anchorMin = new Vector2(0.5f, 0f);
+        panelRect.anchorMax = new Vector2(0.5f, 0f);
+        panelRect.pivot = new Vector2(0.5f, 1f);
+        panelRect.sizeDelta = new Vector2(150f, 25f); // Wide enough for phrases
+        panelRect.anchoredPosition = new Vector2(0f, 5f); // Just below "Cooper Code" caption
+
+        // Voice dictation text - same font size as "Cooper Code" (14)
+        GameObject textObj = new GameObject("VoiceText");
+        textObj.transform.SetParent(voiceDictationPanel.transform, false);
+
+        voiceDictationText = textObj.AddComponent<TextMeshProUGUI>();
+        voiceDictationText.text = "";
+        voiceDictationText.fontSize = 14; // Same as Cooper Code caption
+        voiceDictationText.fontStyle = FontStyles.Normal;
+        voiceDictationText.color = new Color(0.5f, 1f, 0.5f); // Light green
+        voiceDictationText.alignment = TextAlignmentOptions.Center;
+        voiceDictationText.raycastTarget = false;
+        voiceDictationText.textWrappingMode = TextWrappingModes.NoWrap;
+        voiceDictationText.overflowMode = TextOverflowModes.Ellipsis;
+
+        RectTransform textRect = voiceDictationText.rectTransform;
+        textRect.anchorMin = Vector2.zero;
+        textRect.anchorMax = Vector2.one;
+        textRect.offsetMin = new Vector2(3f, 2f);
+        textRect.offsetMax = new Vector2(-3f, -2f);
+
+        // Start hidden
+        voiceDictationPanel.SetActive(false);
+
+        Debug.Log("[CooperIndicator] Created voice dictation display panel");
     }
 
     private void CreateScanHighlightPanel(Transform parent)
@@ -374,6 +440,94 @@ public class CooperIndicator : MonoBehaviour
 
         // Update scan highlight display timer
         UpdateScanHighlightDisplay();
+
+        // Update voice dictation display timer
+        UpdateVoiceDictationDisplay();
+    }
+
+    /// <summary>
+    /// Called when a voice phrase is recognized.
+    /// </summary>
+    private void OnVoicePhraseRecognized(string phrase)
+    {
+        ShowVoiceDictation(phrase);
+    }
+
+    /// <summary>
+    /// Displays a voice dictation phrase below Cooper Code for 3 seconds.
+    /// </summary>
+    public void ShowVoiceDictation(string phrase)
+    {
+        if (voiceDictationPanel == null || string.IsNullOrEmpty(phrase)) return;
+
+        voiceDictationText.text = $"\"{phrase}\"";
+
+        // Adjust panel width based on text length
+        var panelRect = voiceDictationPanel.GetComponent<RectTransform>();
+        float minWidth = 100f;
+        float charWidth = 7f;
+        float estimatedWidth = Mathf.Max(minWidth, phrase.Length * charWidth + 20f);
+        panelRect.sizeDelta = new Vector2(Mathf.Min(estimatedWidth, 200f), 25f);
+
+        // Reset colors
+        voiceDictationBackground.color = new Color(0.1f, 0.2f, 0.1f, 0.85f);
+        voiceDictationText.color = new Color(0.5f, 1f, 0.5f);
+
+        voiceDictationPanel.SetActive(true);
+        voiceDictationTimer = VOICE_DICTATION_DURATION;
+
+        Debug.Log($"[CooperIndicator] Showing voice dictation: \"{phrase}\"");
+    }
+
+    /// <summary>
+    /// Hides the voice dictation display.
+    /// </summary>
+    public void HideVoiceDictation()
+    {
+        if (voiceDictationPanel != null)
+        {
+            voiceDictationPanel.SetActive(false);
+        }
+        voiceDictationTimer = 0f;
+    }
+
+    /// <summary>
+    /// Updates the voice dictation display timer with fade out.
+    /// </summary>
+    private void UpdateVoiceDictationDisplay()
+    {
+        if (voiceDictationTimer > 0f)
+        {
+            voiceDictationTimer -= Time.deltaTime;
+
+            // Fade out during last 0.5 seconds
+            if (voiceDictationTimer <= 0.5f && voiceDictationTimer > 0f)
+            {
+                float alpha = voiceDictationTimer / 0.5f;
+                if (voiceDictationBackground != null)
+                {
+                    var bgColor = voiceDictationBackground.color;
+                    bgColor.a = 0.85f * alpha;
+                    voiceDictationBackground.color = bgColor;
+                }
+                if (voiceDictationText != null)
+                {
+                    var textColor = voiceDictationText.color;
+                    textColor.a = alpha;
+                    voiceDictationText.color = textColor;
+                }
+            }
+            else if (voiceDictationTimer <= 0f)
+            {
+                HideVoiceDictation();
+
+                // Reset colors for next display
+                if (voiceDictationBackground != null)
+                    voiceDictationBackground.color = new Color(0.1f, 0.2f, 0.1f, 0.85f);
+                if (voiceDictationText != null)
+                    voiceDictationText.color = new Color(0.5f, 1f, 0.5f);
+            }
+        }
     }
 
     private void UpdateIndicator()

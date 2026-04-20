@@ -34,6 +34,11 @@ public class OldLadyNPC : NPCBase
     [SerializeField] private Transform sittingPosition; // Optional: specific sitting spot
     [SerializeField] private NavMeshAgent navAgent;
 
+    [Header("Purse")]
+    [SerializeField] private GameObject pursePrefab; // Optional: custom purse model
+    [SerializeField] private Vector3 purseOffset = new Vector3(0.4f, 0.1f, 0f); // Position relative to sitting position (right side, on top of bench)
+    private GameObject purseInstance;
+
     [Header("State")]
     [SerializeField] private OldLadyState oldLadyState = OldLadyState.Enter;
 
@@ -53,6 +58,11 @@ public class OldLadyNPC : NPCBase
     /// Used by ScenarioStateMachine to gate progression to Phase1_SocialViolence.
     /// </summary>
     public bool HasReachedBench => oldLadyState == OldLadyState.Idle;
+
+    /// <summary>
+    /// The old lady's purse. Used by CriminalNPC during theft.
+    /// </summary>
+    public GameObject Purse => purseInstance;
 
     protected override void Awake()
     {
@@ -188,10 +198,12 @@ public class OldLadyNPC : NPCBase
                 break;
         }
 
-        // Update animator
-        if (animator != null && navAgent != null)
+        // Update animator - use walkSpeed when walking, 0 when stationary
+        if (animator != null)
         {
-            SetAnimatorFloat("Speed", navAgent.velocity.magnitude);
+            // Only walking during Enter state
+            float speed = (oldLadyState == OldLadyState.Enter && navAgent != null && navAgent.enabled) ? walkSpeed : 0f;
+            SetAnimatorFloat("Speed", speed);
         }
     }
 
@@ -317,6 +329,9 @@ public class OldLadyNPC : NPCBase
                 transform.rotation = sitRot;
 
                 Debug.Log($"[OldLadyNPC] Seated at {sitPos}, facing {benchPosition.forward}");
+
+                // Spawn purse next to her on the bench
+                SpawnPurse();
             }
         }
 
@@ -477,5 +492,99 @@ public class OldLadyNPC : NPCBase
     public void OfferHelp()
     {
         playerOfferedHelp = true;
+    }
+
+    /// <summary>
+    /// Spawns the purse on the bench next to the old lady.
+    /// Uses pursePrefab if assigned, otherwise creates a simple primitive purse.
+    /// </summary>
+    private void SpawnPurse()
+    {
+        // Don't spawn if already exists
+        if (purseInstance != null) return;
+
+        // Calculate purse position (to the right of the old lady on the bench)
+        Vector3 pursePos = transform.position + transform.right * purseOffset.x +
+                          transform.up * purseOffset.y + transform.forward * purseOffset.z;
+
+        if (pursePrefab != null)
+        {
+            // Use custom prefab
+            purseInstance = Instantiate(pursePrefab, pursePos, transform.rotation);
+        }
+        else
+        {
+            // Create a simple purse from primitives
+            purseInstance = CreateSimplePurse(pursePos);
+        }
+
+        purseInstance.name = "OldLadyPurse";
+        Debug.Log($"[OldLadyNPC] Spawned purse at {pursePos}");
+    }
+
+    /// <summary>
+    /// Creates a simple purse using Unity primitives.
+    /// </summary>
+    private GameObject CreateSimplePurse(Vector3 position)
+    {
+        // Create parent object
+        GameObject purse = new GameObject("Purse");
+        purse.transform.position = position;
+        purse.transform.rotation = transform.rotation;
+
+        // Main body - a flattened cube (handbag shape)
+        GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        body.name = "PurseBody";
+        body.transform.SetParent(purse.transform);
+        body.transform.localPosition = Vector3.zero;
+        body.transform.localScale = new Vector3(0.25f, 0.18f, 0.08f); // Width, height, depth
+
+        // Create cherry red leather material
+        Renderer bodyRenderer = body.GetComponent<Renderer>();
+        Material purseMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        purseMaterial.color = new Color(0.78f, 0.1f, 0.18f); // Cherry red color
+        bodyRenderer.material = purseMaterial;
+
+        // Handle/strap - a thin cylinder bent over top
+        GameObject handle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        handle.name = "PurseHandle";
+        handle.transform.SetParent(purse.transform);
+        handle.transform.localPosition = new Vector3(0f, 0.12f, 0f);
+        handle.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+        handle.transform.localScale = new Vector3(0.02f, 0.1f, 0.02f);
+
+        Renderer handleRenderer = handle.GetComponent<Renderer>();
+        handleRenderer.material = purseMaterial;
+
+        // Clasp - small gold-ish cube
+        GameObject clasp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        clasp.name = "PurseClasp";
+        clasp.transform.SetParent(purse.transform);
+        clasp.transform.localPosition = new Vector3(0f, 0.09f, 0.045f);
+        clasp.transform.localScale = new Vector3(0.04f, 0.02f, 0.01f);
+
+        Renderer claspRenderer = clasp.GetComponent<Renderer>();
+        Material claspMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        claspMaterial.color = new Color(0.83f, 0.69f, 0.22f); // Gold color
+        claspRenderer.material = claspMaterial;
+
+        // Remove colliders from decorative parts (keep only body collider for interaction)
+        Destroy(handle.GetComponent<Collider>());
+        Destroy(clasp.GetComponent<Collider>());
+
+        // Add a component to identify this as the purse (tags require Unity setup)
+        // To use tag-based detection, add "Interactable" tag via Edit > Project Settings > Tags and Layers
+        purse.AddComponent<PurseMarker>();
+
+        return purse;
+    }
+
+    /// <summary>
+    /// Called when the purse is stolen. Clears the reference.
+    /// </summary>
+    public void OnPurseStolen()
+    {
+        purseInstance = null;
+        Debug.Log("[OldLadyNPC] Purse was stolen!");
     }
 }
