@@ -524,7 +524,7 @@ public class ScanningHighlightManager : MonoBehaviour
 
                 var tacticalText = tacticalObj.AddComponent<TextMeshProUGUI>();
                 tacticalText.text = tacticalRelevance;
-                tacticalText.fontSize = 12;
+                tacticalText.fontSize = 18;
                 tacticalText.alignment = TextAlignmentOptions.Center;
                 tacticalText.color = new Color(0.8f, 0.8f, 0.8f); // Light gray
                 tacticalText.fontStyle = FontStyles.Italic;

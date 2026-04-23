@@ -19,15 +19,15 @@ public class DistanceRingRenderer : MonoBehaviour
     public static DistanceRingRenderer Instance { get; private set; }
 
     [Header("Ring Settings")]
-    [SerializeField] private float greenZoneMin = 1.8f;  // 6 feet
-    [SerializeField] private float greenZoneMax = 3f;    // 10 feet
-    [SerializeField] private float yellowZoneMin = 1.2f; // 4 feet
-    [SerializeField] private float yellowZoneMax = 1.8f; // 6 feet
-    [SerializeField] private float redZoneMax = 1.2f;    // 4 feet
+    [SerializeField] private float greenZoneMin = 3f;  
+    [SerializeField] private float greenZoneMax = 4f;    
+    [SerializeField] private float yellowZoneMin = 1.8f; 
+    [SerializeField] private float yellowZoneMax = 3f; 
+    [SerializeField] private float redZoneMax = 1.8f;    
 
-    [SerializeField] private float maxRenderDistance = 4.5f; // 15 feet
-    [SerializeField] private float ringWidth = 0.05f;
-    [SerializeField] private float ringHeight = 0.01f;
+    [SerializeField] private float maxRenderDistance = 6.3f; // 21 feet
+    [SerializeField] private float ringWidth = 0.06f;
+    [SerializeField] private float ringHeight = 0.10f;
 
     [Header("Colors")]
     [SerializeField] private Color greenColor = new Color(0.2f, 0.8f, 0.2f, 0.7f);
