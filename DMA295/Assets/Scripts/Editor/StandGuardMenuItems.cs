@@ -265,7 +265,7 @@ public class StandGuardMenuItems
         CheckScript(report, "PauseMenu");
         CheckScript(report, "DebriefManager");
         CheckScript(report, "CountdownTimerUI");
-        CheckScript(report, "CooperIndicator");
+        CheckScript(report, "StatusBar");
         CheckScript(report, "DistanceRingRenderer");
         CheckScript(report, "VerbalPlaylistPanelManager");
 

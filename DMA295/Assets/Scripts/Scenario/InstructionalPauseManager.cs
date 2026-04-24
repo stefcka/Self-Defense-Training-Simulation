@@ -732,7 +732,7 @@ public class InstructionalPauseManager : MonoBehaviour
         titleObj.transform.SetParent(bgObj.transform, false);
 
         titleText = titleObj.AddComponent<TextMeshProUGUI>();
-        titleText.fontSize = 36;
+        titleText.fontSize = 48;
         titleText.fontStyle = FontStyles.Bold;
         titleText.alignment = TextAlignmentOptions.Center;
         titleText.color = Color.white;
@@ -748,7 +748,7 @@ public class InstructionalPauseManager : MonoBehaviour
         contentObj.transform.SetParent(bgObj.transform, false);
 
         contentText = contentObj.AddComponent<TextMeshProUGUI>();
-        contentText.fontSize = 22;
+        contentText.fontSize = 36;
         contentText.alignment = TextAlignmentOptions.TopLeft;
         contentText.color = new Color(0.9f, 0.9f, 0.9f);
         contentText.textWrappingMode = TMPro.TextWrappingModes.Normal;
@@ -764,7 +764,7 @@ public class InstructionalPauseManager : MonoBehaviour
         tipObj.transform.SetParent(bgObj.transform, false);
 
         tipText = tipObj.AddComponent<TextMeshProUGUI>();
-        tipText.fontSize = 20;
+        tipText.fontSize = 30;
         tipText.fontStyle = FontStyles.Italic;
         tipText.alignment = TextAlignmentOptions.Center;
         tipText.color = new Color(0.7f, 0.9f, 0.7f);
@@ -798,7 +798,7 @@ public class InstructionalPauseManager : MonoBehaviour
 
         var buttonText = buttonTextObj.AddComponent<TextMeshProUGUI>();
         buttonText.text = "Press any button to continue";
-        buttonText.fontSize = 22;
+        buttonText.fontSize = 28;
         buttonText.alignment = TextAlignmentOptions.Center;
         buttonText.color = Color.white;
 

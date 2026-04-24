@@ -304,13 +304,13 @@ public class VRSceneSetup : EditorWindow
         }
 
         // Add Cooper Border Renderer
-        var cooperBorder = Object.FindAnyObjectByType<CooperIndicator>();
+        var cooperBorder = Object.FindAnyObjectByType<StatusBar>();
         if (cooperBorder == null)
         {
-            GameObject borderObj = new GameObject("CooperIndicator");
+            GameObject borderObj = new GameObject("StatusBar");
             borderObj.transform.SetParent(uiSystems.transform);
-            cooperBorder = borderObj.AddComponent<CooperIndicator>();
-            Debug.Log("Created CooperIndicator");
+            cooperBorder = borderObj.AddComponent<StatusBar>();
+            Debug.Log("Created StatusBar");
         }
 
         // Add Verbal Playlist Panel Manager
@@ -361,7 +361,7 @@ public class VRSceneSetup : EditorWindow
 
         EditorUtility.DisplayDialog("UI Systems Setup",
             "UI systems added to scene:\n\n" +
-            "- CooperIndicator (screen border effect)\n" +
+            "- StatusBar (screen border effect)\n" +
             "- VerbalPlaylistPanelManager (phrase panels)\n" +
             "- PauseMenu (palm-gaze activation)\n" +
             "- CountdownTimerUI (5-minute countdown)\n" +

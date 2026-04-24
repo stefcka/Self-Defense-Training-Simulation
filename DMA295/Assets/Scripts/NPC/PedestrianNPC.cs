@@ -68,6 +68,13 @@ public class PedestrianNPC : NPCBase
             navAgent.autoBraking = true;
             Debug.Log("[PedestrianNPC] Added NavMeshAgent component at runtime");
         }
+
+        // Add FirstGazeAudioTrigger for boundary test 2 audio
+        if (GetComponent<FirstGazeAudioTrigger>() == null)
+        {
+            var gazeTrigger = gameObject.AddComponent<FirstGazeAudioTrigger>();
+            Debug.Log("[PedestrianNPC] Added FirstGazeAudioTrigger for boundary test 2 audio");
+        }
     }
 
     protected override void Start()

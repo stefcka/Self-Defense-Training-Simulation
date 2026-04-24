@@ -919,8 +919,8 @@ public class TutorialSceneGenerator : EditorWindow
         // Create world-space UI canvas
         CreateModuleUI(moduleIndex);
 
-        // Create CooperIndicator (needed for Module 1 especially)
-        CreateCooperIndicator();
+        // Create StatusBar (needed for Module 1 especially)
+        CreateStatusBar();
     }
 
     private static void CreateModule1Content(GameObject parent)
@@ -1436,12 +1436,12 @@ public class TutorialSceneGenerator : EditorWindow
         buttonObj.AddComponent<ReturnToHubButton>();
     }
 
-    private static void CreateCooperIndicator()
+    private static void CreateStatusBar()
     {
-        if (Object.FindAnyObjectByType<CooperIndicator>() == null)
+        if (Object.FindAnyObjectByType<StatusBar>() == null)
         {
-            GameObject indicatorObj = new GameObject("CooperIndicator");
-            indicatorObj.AddComponent<CooperIndicator>();
+            GameObject indicatorObj = new GameObject("StatusBar");
+            indicatorObj.AddComponent<StatusBar>();
         }
     }
 

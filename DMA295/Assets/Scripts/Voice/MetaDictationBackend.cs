@@ -1,6 +1,10 @@
 using UnityEngine;
 using System;
+using System.Collections;
 using Meta.WitAi.Dictation;
+#if UNITY_ANDROID && !UNITY_EDITOR
+using UnityEngine.Android;
+#endif
 
 /// <summary>
 /// Voice backend using Meta's Dictation BuildingBlock for speech-to-text.
@@ -44,6 +48,8 @@ public class MetaDictationBackend : MonoBehaviour, IVoiceBackend
     private bool isListening = false;
     private bool isSubscribed = false;
     private bool initializedKeywords = false;
+    private bool permissionGranted = false;
+    private bool permissionRequested = false;
 
     public void Initialize(string[] keywords)
     {
@@ -176,6 +182,14 @@ public class MetaDictationBackend : MonoBehaviour, IVoiceBackend
         Debug.Log($"[MetaDictation] Current state: isListening={isListening}, isSubscribed={isSubscribed}");
         Debug.Log($"[MetaDictation] DictationService: {(dictationService != null ? dictationService.name : "NULL")}");
 
+        // Check microphone permission first
+        if (!CheckMicrophonePermission())
+        {
+            Debug.LogWarning("[MetaDictation] Microphone permission not granted, requesting...");
+            RequestMicrophonePermission();
+            return;
+        }
+
         // Try to find DictationService if we don't have one (e.g., scene changed)
         if (dictationService == null)
         {
@@ -210,6 +224,87 @@ public class MetaDictationBackend : MonoBehaviour, IVoiceBackend
             Debug.LogError($"[MetaDictation] EXCEPTION during Activate(): {e.Message}\n{e.StackTrace}");
         }
     }
+
+    /// <summary>
+    /// Checks if microphone permission has been granted.
+    /// </summary>
+    private bool CheckMicrophonePermission()
+    {
+#if UNITY_ANDROID && !UNITY_EDITOR
+        bool hasPermission = Permission.HasUserAuthorizedPermission(Permission.Microphone);
+        Debug.Log($"[MetaDictation] Microphone permission check: {(hasPermission ? "GRANTED" : "NOT GRANTED")}");
+        permissionGranted = hasPermission;
+        return hasPermission;
+#else
+        // In editor or non-Android, assume permission granted
+        Debug.Log("[MetaDictation] Non-Android platform, assuming microphone permission granted");
+        permissionGranted = true;
+        return true;
+#endif
+    }
+
+    /// <summary>
+    /// Requests microphone permission from the user.
+    /// </summary>
+    private void RequestMicrophonePermission()
+    {
+#if UNITY_ANDROID && !UNITY_EDITOR
+        if (permissionRequested)
+        {
+            Debug.Log("[MetaDictation] Permission already requested, waiting for user response...");
+            return;
+        }
+
+        permissionRequested = true;
+        debugStatus = "Requesting permission...";
+        Debug.Log("[MetaDictation] Requesting microphone permission...");
+
+        var callbacks = new PermissionCallbacks();
+        callbacks.PermissionGranted += OnPermissionGranted;
+        callbacks.PermissionDenied += OnPermissionDenied;
+        callbacks.PermissionDeniedAndDontAskAgain += OnPermissionDeniedPermanently;
+
+        Permission.RequestUserPermission(Permission.Microphone, callbacks);
+#else
+        Debug.Log("[MetaDictation] Non-Android platform, no permission request needed");
+        permissionGranted = true;
+        StartListening();
+#endif
+    }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+    private void OnPermissionGranted(string permissionName)
+    {
+        Debug.Log($"[MetaDictation] *** PERMISSION GRANTED: {permissionName} ***");
+        permissionGranted = true;
+        debugStatus = "Permission granted";
+
+        // Now start listening
+        StartCoroutine(StartListeningDelayed());
+    }
+
+    private void OnPermissionDenied(string permissionName)
+    {
+        Debug.LogError($"[MetaDictation] *** PERMISSION DENIED: {permissionName} ***");
+        Debug.LogError("[MetaDictation] Voice commands will not work without microphone permission.");
+        debugStatus = "ERROR: Permission denied";
+        permissionRequested = false; // Allow retry
+    }
+
+    private void OnPermissionDeniedPermanently(string permissionName)
+    {
+        Debug.LogError($"[MetaDictation] *** PERMISSION PERMANENTLY DENIED: {permissionName} ***");
+        Debug.LogError("[MetaDictation] User selected 'Don't ask again'. Go to Settings > Apps > StandGuard > Permissions to enable microphone.");
+        debugStatus = "ERROR: Permission permanently denied";
+    }
+
+    private IEnumerator StartListeningDelayed()
+    {
+        // Brief delay after permission grant
+        yield return new WaitForSeconds(0.5f);
+        StartListening();
+    }
+#endif
 
     public void StopListening()
     {

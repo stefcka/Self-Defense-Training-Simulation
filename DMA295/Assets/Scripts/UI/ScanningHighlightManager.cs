@@ -120,8 +120,6 @@ public class ScanningHighlightManager : MonoBehaviour
         EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
         EventBus.Subscribe<InstructionalPauseEndedEvent>(OnInstructionalPauseEnded);
 
-        CreateScanModeIndicator();
-
         Debug.Log($"[ScanningHighlight] Started - playerHead: {(playerHead != null ? playerHead.name : "NULL")}");
     }
 
@@ -143,7 +141,7 @@ public class ScanningHighlightManager : MonoBehaviour
 
         UpdateGazeDetection();
         UpdateHighlights();
-        UpdateScanModeIndicator();
+        //UpdateScanModeIndicator();
     }
 
     #region Scan Mode Indicator
@@ -384,9 +382,7 @@ public class ScanningHighlightManager : MonoBehaviour
                 }
             }
 
-            // Only allow scanning if: has highlight data, not currently highlighted, and not already scanned
-            int objectId = hitObject.GetHashCode();
-            if (highlightData != null && !highlightedObjects.ContainsKey(hitObject) && !alreadyScannedObjects.Contains(objectId))
+            if (highlightData != null && !highlightedObjects.ContainsKey(hitObject))
             {
                 if (currentGazeTarget == hitObject)
                 {
@@ -452,15 +448,13 @@ public class ScanningHighlightManager : MonoBehaviour
         renderer.material = highlight.HighlightMaterial;
 
         // Create label with tactical relevance
-        highlight.Label = CreateLabel(obj, data.Label, data.TacticalRelevance);
+        //highlight.Label = CreateLabel(obj, data.Label, data.TacticalRelevance);
 
         highlightedObjects[obj] = highlight;
         highlightedCount = highlightedObjects.Count;
         totalScannedCount++;
-
         // Mark as scanned so it can't be scanned again
         alreadyScannedObjects.Add(obj.GetHashCode());
-
         // Log the scan event
         EventBus.Publish(new ScanningHighlightEvent
         {
@@ -470,9 +464,9 @@ public class ScanningHighlightManager : MonoBehaviour
         });
 
         // Update Cooper Indicator HUD with scan highlight info
-        if (CooperIndicator.Instance != null)
+        if (StatusBar.Instance != null)
         {
-            CooperIndicator.Instance.ShowScanHighlight(data.Label, data.TacticalRelevance);
+            StatusBar.Instance.ShowScanHighlight(data.Label, data.TacticalRelevance);
         }
 
         Debug.Log($"[ScanningHighlight] Highlighted: {obj.name} - {data.Label}");
@@ -488,35 +482,34 @@ public class ScanningHighlightManager : MonoBehaviour
         }
         else
         {
-            // Create simple label (half size for better VR readability)
+            // Create simple label
             labelObj = new GameObject("ScanLabel");
 
             var canvas = labelObj.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
 
-            // Use half the normal scale
-            labelObj.transform.localScale = Vector3.one * (labelScale * 0.5f);
+            labelObj.transform.localScale = Vector3.one * labelScale;
 
-            // Calculate sizes based on whether we have tactical relevance (halved)
+            // Calculate sizes based on whether we have tactical relevance
             bool hasTactical = !string.IsNullOrEmpty(tacticalRelevance);
-            float totalHeight = hasTactical ? 60f : 30f;
+            float totalHeight = hasTactical ? 120f : 60f;
 
-            // Main label text (halved font size)
+            // Main label text
             var textObj = new GameObject("Text");
             textObj.transform.SetParent(labelObj.transform, false);
 
             var text = textObj.AddComponent<TextMeshProUGUI>();
             text.text = labelText;
-            text.fontSize = 18;
+            text.fontSize = 36;
             text.alignment = TextAlignmentOptions.Center;
             text.color = highlightColor;
             text.fontStyle = FontStyles.Bold;
 
             var rect = textObj.GetComponent<RectTransform>();
-            rect.sizeDelta = new Vector2(250, 25);
-            rect.anchoredPosition = hasTactical ? new Vector2(0, 15) : Vector2.zero;
+            rect.sizeDelta = new Vector2(500, 50);
+            rect.anchoredPosition = hasTactical ? new Vector2(0, 30) : Vector2.zero;
 
-            // Add tactical relevance text if provided (halved)
+            // Add tactical relevance text if provided
             if (hasTactical)
             {
                 var tacticalObj = new GameObject("TacticalRelevance");
@@ -524,17 +517,17 @@ public class ScanningHighlightManager : MonoBehaviour
 
                 var tacticalText = tacticalObj.AddComponent<TextMeshProUGUI>();
                 tacticalText.text = tacticalRelevance;
-                tacticalText.fontSize = 18;
+                tacticalText.fontSize = 24;
                 tacticalText.alignment = TextAlignmentOptions.Center;
                 tacticalText.color = new Color(0.8f, 0.8f, 0.8f); // Light gray
                 tacticalText.fontStyle = FontStyles.Italic;
 
                 var tacticalRect = tacticalObj.GetComponent<RectTransform>();
-                tacticalRect.sizeDelta = new Vector2(250, 20);
-                tacticalRect.anchoredPosition = new Vector2(0, -12);
+                tacticalRect.sizeDelta = new Vector2(500, 40);
+                tacticalRect.anchoredPosition = new Vector2(0, -25);
             }
 
-            // Add background (halved)
+            // Add background
             var bgObj = new GameObject("Background");
             bgObj.transform.SetParent(labelObj.transform, false);
             bgObj.transform.SetAsFirstSibling();
@@ -543,7 +536,7 @@ public class ScanningHighlightManager : MonoBehaviour
             bgImage.color = new Color(0, 0, 0, 0.6f);
 
             var bgRect = bgObj.GetComponent<RectTransform>();
-            bgRect.sizeDelta = new Vector2(260, totalHeight + 5);
+            bgRect.sizeDelta = new Vector2(520, totalHeight + 10);
         }
 
         // Position label in user's view with top at eye level
@@ -753,9 +746,9 @@ public class ScanningHighlightManager : MonoBehaviour
         ClearAllHighlights();
 
         // Hide Cooper Indicator scan highlight HUD
-        if (CooperIndicator.Instance != null)
+        if (StatusBar.Instance != null)
         {
-            CooperIndicator.Instance.HideScanHighlight();
+            StatusBar.Instance.HideScanHighlight();
         }
 
         Debug.Log("[ScanningHighlight] Deactivated.");
@@ -833,13 +826,13 @@ public class ScanningHighlightManager : MonoBehaviour
             else
             {
                 Activate();
-                ShowScanModeIndicator();
+                //ShowScanModeIndicator();
             }
         }
         else if (e.PreviousState == ScenarioState.Scanning)
         {
             Deactivate();
-            HideScanModeIndicator();
+            //HideScanModeIndicator();
             waitingForPauseEnd = false;
         }
     }
@@ -852,13 +845,13 @@ public class ScanningHighlightManager : MonoBehaviour
         if (waitingForPauseEnd && isActive)
         {
             waitingForPauseEnd = false;
-            ShowScanModeIndicator();
+            //ShowScanModeIndicator();
             Debug.Log("[ScanningHighlight] Pause ended - showing scan mode indicator");
         }
         else if (isActive && !waitingForPauseEnd)
         {
             // Also show if we're active but weren't waiting (backup case)
-            ShowScanModeIndicator();
+            //ShowScanModeIndicator();
             Debug.Log("[ScanningHighlight] Pause ended - showing scan mode indicator (backup)");
         }
     }

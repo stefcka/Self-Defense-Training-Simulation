@@ -180,7 +180,7 @@ public class DuplicateControllerCleaner : EditorWindow
         }
 
         // Clean duplicate BuildingBlocks (keep only one of each type)
-        var allObjects = Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var allObjects = Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include);
         var buildingBlockGroups = allObjects
             .Where(g => g != null && g.name.Contains("[BuildingBlock]"))
             .GroupBy(g => g.name)
@@ -206,7 +206,7 @@ public class DuplicateControllerCleaner : EditorWindow
 
     private static List<GameObject> FindAllByName(string name)
     {
-        return Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+        return Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include)
             .Where(g => g.name == name)
             .ToList();
     }

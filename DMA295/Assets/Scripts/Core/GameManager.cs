@@ -119,6 +119,22 @@ public class GameManager : MonoBehaviour
                         Debug.Log($"[GameManager] Tracking origin already FloorLevel on attempt {attempt + 1}");
                     }
 
+                    // Enable hand tracking support (hands + controllers simultaneously)
+                    OVRManager.instance.isInsightPassthroughEnabled = false;
+
+                    // Try to set hand tracking support via reflection (property may vary by SDK version)
+                    var handTrackingProp = typeof(OVRManager).GetProperty("HandTrackingSupport");
+                    if (handTrackingProp != null)
+                    {
+                        // HandTrackingSupport enum: 0=ControllersOnly, 1=HandsOnly, 2=ControllersAndHands
+                        handTrackingProp.SetValue(OVRManager.instance, 2); // ControllersAndHands
+                        Debug.Log("[GameManager] Set HandTrackingSupport to ControllersAndHands");
+                    }
+                    else
+                    {
+                        Debug.Log("[GameManager] HandTrackingSupport property not found - may need manual configuration");
+                    }
+
                     // Also try to recenter
                     #if UNITY_ANDROID && !UNITY_EDITOR
                     if (OVRManager.display != null)

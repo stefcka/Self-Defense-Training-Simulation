@@ -6,16 +6,16 @@ using TMPro;
 /// Displays the Cooper Color Code as a circle indicator in the lower left corner.
 /// The indicator changes color based on the player's Cooper state.
 /// </summary>
-public class CooperIndicator : MonoBehaviour
+public class StatusBar : MonoBehaviour
 {
-    private static CooperIndicator _instance;
-    public static CooperIndicator Instance
+    private static StatusBar _instance;
+    public static StatusBar Instance
     {
         get
         {
             if (_instance == null)
             {
-                _instance = FindAnyObjectByType<CooperIndicator>();
+                _instance = FindAnyObjectByType<StatusBar>();
             }
             return _instance;
         }
@@ -43,10 +43,9 @@ public class CooperIndicator : MonoBehaviour
     [SerializeField] private float transitionSpeed = 5f;
 
     [Header("Position Settings")]
-    [SerializeField] private float distanceFromCamera = 0.6f;
-    [SerializeField] private Vector2 offsetFromCenter = new Vector2(-0.25f, 0.15f); // Upper left
-    [SerializeField] private float positionSmoothSpeed = 8f; // Smoothing to reduce wobble
-    [SerializeField] private float rotationSmoothSpeed = 6f;
+    [SerializeField] private float distanceFromCamera = 0.5f;
+    [SerializeField] private float widthPercent = 0.8f;  // 80% of screen width
+    [SerializeField] private float heightPercent = 0.2f; // 20% of screen height
 
     // Canvas components
     private Canvas overlayCanvas;
@@ -56,7 +55,6 @@ public class CooperIndicator : MonoBehaviour
     // Circle indicator
     private RawImage circleIndicator;
     private Texture2D circleTexture;
-    private TextMeshProUGUI captionText;
 
     // Scan highlight HUD display
     private GameObject scanHighlightPanel;
@@ -72,6 +70,10 @@ public class CooperIndicator : MonoBehaviour
     private Image voiceDictationBackground;
     private float voiceDictationTimer = 0f;
     private const float VOICE_DICTATION_DURATION = 3f;
+
+    // Mic status indicator
+    private TextMeshProUGUI micStatusText;
+    private bool isMicOn = false;
 
     private void Awake()
     {
@@ -98,6 +100,10 @@ public class CooperIndicator : MonoBehaviour
 
         // Subscribe to voice dictation events via EventBus (works across all scenes)
         EventBus.Subscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognizedEvent);
+
+        // Subscribe to voice activation events for mic indicator
+        EventBus.Subscribe<VoiceActivatedEvent>(OnVoiceActivatedEvent);
+        EventBus.Subscribe<VoiceDeactivatedEvent>(OnVoiceDeactivatedEvent);
     }
 
     private void OnDestroy()
@@ -109,6 +115,8 @@ public class CooperIndicator : MonoBehaviour
 
         EventBus.Unsubscribe<CooperStateChangedEvent>(OnCooperStateChangedEvent);
         EventBus.Unsubscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognizedEvent);
+        EventBus.Unsubscribe<VoiceActivatedEvent>(OnVoiceActivatedEvent);
+        EventBus.Unsubscribe<VoiceDeactivatedEvent>(OnVoiceDeactivatedEvent);
 
         // Clean up procedural texture
         if (circleTexture != null)
@@ -123,13 +131,21 @@ public class CooperIndicator : MonoBehaviour
 
         if (cameraTransform == null)
         {
-            Debug.LogWarning("[CooperIndicator] No camera found! Canvas will not be visible.");
+            Debug.LogWarning("[StatusBar] No camera found! Canvas will not be visible.");
             return;
         }
 
-        // Create canvas as child of THIS object (not the camera) - positioning happens in Update
-        GameObject canvasObj = new GameObject("CooperIndicatorCanvas");
-        canvasObj.transform.SetParent(transform, false);
+        // Calculate canvas size based on FOV and distance
+        // At 0.5m with ~90 degree FOV, visible width is roughly 1m
+        float visibleWidth = distanceFromCamera * 2f * Mathf.Tan(45f * Mathf.Deg2Rad);
+        float visibleHeight = visibleWidth * 0.6f; // Approximate aspect ratio
+
+        float canvasWidth = visibleWidth * widthPercent;   // 80% of visible width
+        float canvasHeight = visibleHeight * heightPercent; // 20% of visible height
+
+        // Create canvas as child of CAMERA for screen-space-like behavior
+        GameObject canvasObj = new GameObject("StatusBarCanvas");
+        canvasObj.transform.SetParent(cameraTransform, false);
         canvasObj.layer = LayerMask.NameToLayer("UI");
 
         overlayCanvas = canvasObj.AddComponent<Canvas>();
@@ -143,18 +159,20 @@ public class CooperIndicator : MonoBehaviour
         // Add graphic raycaster for interaction support
         canvasObj.AddComponent<GraphicRaycaster>();
 
-        // Set canvas size - will be positioned in Update (half size for less intrusion)
+        // Set canvas size in pixels (will be scaled down)
         RectTransform canvasRect = overlayCanvas.GetComponent<RectTransform>();
-        canvasRect.sizeDelta = new Vector2(100, 100);  // Half size
-        canvasRect.localScale = Vector3.one * 0.001f; // Scale down to meters
+        canvasRect.sizeDelta = new Vector2(800f, 100f);  // Horizontal bar proportions
+        canvasRect.localScale = new Vector3(canvasWidth / 800f, canvasHeight / 100f * 0.5f, 1f);
 
-        Debug.Log($"[CooperIndicator] Canvas created - will be positioned relative to camera: {cameraTransform.name}");
+        // Position at bottom of view, centered horizontally
+        float bottomOffset = -visibleHeight * 0.4f; // Position at bottom 20% of view
+        canvasRect.localPosition = new Vector3(0f, bottomOffset, distanceFromCamera);
+        canvasRect.localRotation = Quaternion.identity;
 
-        // Create circle indicator
-        CreateCircleIndicator(canvasObj.transform);
+        Debug.Log($"[StatusBar] Canvas created as child of camera: {cameraTransform.name}, size: {canvasWidth}x{canvasHeight}m");
 
-        // Position immediately
-        PositionCanvas();
+        // Create horizontal bar layout
+        CreateHorizontalBarLayout(canvasObj.transform);
     }
 
     private void FindCamera()
@@ -164,7 +182,7 @@ public class CooperIndicator : MonoBehaviour
         if (cameraRig != null)
         {
             cameraTransform = cameraRig.centerEyeAnchor;
-            Debug.Log($"[CooperIndicator] Found OVRCameraRig, using centerEyeAnchor: {cameraTransform?.name}");
+            Debug.Log($"[StatusBar] Found OVRCameraRig, using centerEyeAnchor: {cameraTransform?.name}");
             return;
         }
 
@@ -176,7 +194,7 @@ public class CooperIndicator : MonoBehaviour
             if (centerEye != null)
             {
                 cameraTransform = centerEye;
-                Debug.Log("[CooperIndicator] Found Building Blocks CenterEyeAnchor");
+                Debug.Log("[StatusBar] Found Building Blocks CenterEyeAnchor");
                 return;
             }
         }
@@ -186,7 +204,7 @@ public class CooperIndicator : MonoBehaviour
         if (centerEyeByName != null)
         {
             cameraTransform = centerEyeByName.transform;
-            Debug.Log("[CooperIndicator] Found CenterEyeAnchor by name");
+            Debug.Log("[StatusBar] Found CenterEyeAnchor by name");
             return;
         }
 
@@ -194,48 +212,29 @@ public class CooperIndicator : MonoBehaviour
         if (Camera.main != null)
         {
             cameraTransform = Camera.main.transform;
-            Debug.Log($"[CooperIndicator] Using Camera.main: {cameraTransform.name}");
+            Debug.Log($"[StatusBar] Using Camera.main: {cameraTransform.name}");
         }
     }
 
     private void PositionCanvas()
     {
-        if (overlayCanvas == null || cameraTransform == null) return;
-
-        // Get camera forward direction (flattened to horizon)
-        Vector3 forward = cameraTransform.forward;
-        forward.y = 0;
-        forward.Normalize();
-
-        // If forward is zero (looking straight up/down), use camera's forward
-        if (forward.sqrMagnitude < 0.01f)
+        // Canvas is now parented to camera, no need to update position every frame
+        // Re-parent if camera changed
+        if (overlayCanvas != null && cameraTransform != null && overlayCanvas.transform.parent != cameraTransform)
         {
-            forward = cameraTransform.forward;
+            overlayCanvas.transform.SetParent(cameraTransform, false);
+
+            float visibleWidth = distanceFromCamera * 2f * Mathf.Tan(45f * Mathf.Deg2Rad);
+            float visibleHeight = visibleWidth * 0.6f;
+            float bottomOffset = -visibleHeight * 0.4f;
+
+            var canvasRect = overlayCanvas.GetComponent<RectTransform>();
+            canvasRect.localPosition = new Vector3(0f, bottomOffset, distanceFromCamera);
+            canvasRect.localRotation = Quaternion.identity;
         }
-
-        // Calculate target position: in front of camera with offset for upper-left
-        Vector3 targetPosition = cameraTransform.position + cameraTransform.forward * distanceFromCamera;
-        targetPosition += cameraTransform.right * offsetFromCenter.x;
-        targetPosition += cameraTransform.up * offsetFromCenter.y;
-
-        // Calculate target rotation: face the camera
-        Quaternion targetRotation = Quaternion.LookRotation(targetPosition - cameraTransform.position);
-
-        // Smooth position and rotation to reduce wobble
-        overlayCanvas.transform.position = Vector3.Lerp(
-            overlayCanvas.transform.position,
-            targetPosition,
-            Time.deltaTime * positionSmoothSpeed
-        );
-
-        overlayCanvas.transform.rotation = Quaternion.Slerp(
-            overlayCanvas.transform.rotation,
-            targetRotation,
-            Time.deltaTime * rotationSmoothSpeed
-        );
     }
 
-    private void CreateCircleIndicator(Transform parent)
+    private void CreateHorizontalBarLayout(Transform parent)
     {
         // Create a circle texture procedurally
         int textureSize = 128;
@@ -267,11 +266,11 @@ public class CooperIndicator : MonoBehaviour
         }
         circleTexture.Apply();
 
-        // Create semi-transparent dark background for contrast
+        // Create semi-transparent dark background for the horizontal bar
         GameObject bgObj = new GameObject("Background");
         bgObj.transform.SetParent(parent, false);
         var bgImage = bgObj.AddComponent<Image>();
-        bgImage.color = new Color(0.1f, 0.1f, 0.1f, 0.7f);
+        bgImage.color = new Color(0.05f, 0.05f, 0.08f, 0.85f);
         bgImage.raycastTarget = false;
 
         RectTransform bgRect = bgObj.GetComponent<RectTransform>();
@@ -280,7 +279,10 @@ public class CooperIndicator : MonoBehaviour
         bgRect.offsetMin = Vector2.zero;
         bgRect.offsetMax = Vector2.zero;
 
-        // Create circle indicator image
+        // === LEFT SECTION: Cooper Circle ===
+        float circleSize = 70f;
+        float leftMargin = 15f;
+
         GameObject circleObj = new GameObject("CooperCircle");
         circleObj.transform.SetParent(parent, false);
 
@@ -289,71 +291,101 @@ public class CooperIndicator : MonoBehaviour
         circleIndicator.color = whiteColor;
         circleIndicator.raycastTarget = false;
 
-        // Center the circle in the canvas (scaled for half-size canvas)
-        float circleSize = 60f;
+        RectTransform circleRect = circleIndicator.rectTransform;
+        circleRect.anchorMin = new Vector2(0f, 0.5f);
+        circleRect.anchorMax = new Vector2(0f, 0.5f);
+        circleRect.pivot = new Vector2(0f, 0.5f);
+        circleRect.sizeDelta = new Vector2(circleSize, circleSize);
+        circleRect.anchoredPosition = new Vector2(leftMargin, 0f);
 
-        RectTransform rect = circleIndicator.rectTransform;
-        rect.anchorMin = new Vector2(0.5f, 0.55f);
-        rect.anchorMax = new Vector2(0.5f, 0.55f);
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.sizeDelta = new Vector2(circleSize, circleSize);
-        rect.anchoredPosition = Vector2.zero;
+        // === MIC STATUS: Next to circle ===
+        float micStatusX = leftMargin + circleSize + 15f;
 
-        // Create caption text below the circle
-        GameObject textObj = new GameObject("CooperCaption");
-        textObj.transform.SetParent(parent, false);
+        GameObject micStatusObj = new GameObject("MicStatus");
+        micStatusObj.transform.SetParent(parent, false);
 
-        captionText = textObj.AddComponent<TextMeshProUGUI>();
-        captionText.text = "Cooper Code";
-        captionText.fontSize = 14;  // Scaled for half-size canvas
-        captionText.color = Color.white;
-        captionText.alignment = TextAlignmentOptions.Center;
-        captionText.raycastTarget = false;
+        micStatusText = micStatusObj.AddComponent<TextMeshProUGUI>();
+        micStatusText.text = "MIC OFF";
+        micStatusText.fontSize = 28;
+        micStatusText.color = new Color(0.2f, 0.8f, 0.2f); // Green for OFF
+        micStatusText.alignment = TextAlignmentOptions.Left;
+        micStatusText.verticalAlignment = VerticalAlignmentOptions.Middle;
+        micStatusText.raycastTarget = false;
+        micStatusText.fontStyle = FontStyles.Bold;
 
-        RectTransform textRect = captionText.rectTransform;
-        textRect.anchorMin = new Vector2(0.5f, 0.15f);
-        textRect.anchorMax = new Vector2(0.5f, 0.15f);
-        textRect.pivot = new Vector2(0.5f, 0.5f);
-        textRect.sizeDelta = new Vector2(90f, 20f);  // Scaled for half-size canvas
-        textRect.anchoredPosition = Vector2.zero;
+        RectTransform micRect = micStatusText.rectTransform;
+        micRect.anchorMin = new Vector2(0f, 0.5f);
+        micRect.anchorMax = new Vector2(0f, 0.5f);
+        micRect.pivot = new Vector2(0f, 0.5f);
+        micRect.sizeDelta = new Vector2(120f, 40f);
+        micRect.anchoredPosition = new Vector2(micStatusX, 0f);
 
-        Debug.Log("[CooperIndicator] Created indicator with circle and caption");
+        // === CENTER/RIGHT SECTION: Message Text Area ===
+        float messageLeftEdge = micStatusX + 130f;
 
-        // Create scan highlight HUD panel below the caption
-        CreateScanHighlightPanel(parent);
+        GameObject messageObj = new GameObject("MessageText");
+        messageObj.transform.SetParent(parent, false);
 
-        // Create voice dictation display panel below Cooper Code caption
-        CreateVoiceDictationPanel(parent);
+        messageText = messageObj.AddComponent<TextMeshProUGUI>();
+        messageText.text = "";
+        messageText.fontSize = 24;
+        messageText.color = Color.white;
+        messageText.alignment = TextAlignmentOptions.Left;
+        messageText.verticalAlignment = VerticalAlignmentOptions.Middle;
+        messageText.raycastTarget = false;
+        messageText.textWrappingMode = TextWrappingModes.Normal;
+        messageText.overflowMode = TextOverflowModes.Ellipsis;
+
+        RectTransform messageRect = messageText.rectTransform;
+        messageRect.anchorMin = new Vector2(0f, 0f);
+        messageRect.anchorMax = new Vector2(1f, 1f);
+        messageRect.pivot = new Vector2(0f, 0.5f);
+        messageRect.offsetMin = new Vector2(messageLeftEdge, 10f);
+        messageRect.offsetMax = new Vector2(-20f, -10f);
+
+        Debug.Log("[StatusBar] Created horizontal bar with circle, mic status, and message area");
+
+        // Create voice dictation panel (overlays message area when active)
+        CreateVoiceDictationPanel(parent, messageLeftEdge);
+
+        // Create scan highlight panel (overlays message area when active)
+        CreateScanHighlightPanel(parent, messageLeftEdge);
     }
 
-    private void CreateVoiceDictationPanel(Transform parent)
+    // Main message text area
+    private TextMeshProUGUI messageText;
+    private float messageTimer = 0f;
+    private const float MESSAGE_DISPLAY_DURATION = 5f;
+
+    private void CreateVoiceDictationPanel(Transform parent, float leftEdge)
     {
-        // Create container panel for voice dictation display - positioned just below "Cooper Code"
+        // Create container panel for voice dictation display - in message area
         voiceDictationPanel = new GameObject("VoiceDictationPanel");
         voiceDictationPanel.transform.SetParent(parent, false);
 
         // Background for voice dictation text
         voiceDictationBackground = voiceDictationPanel.AddComponent<Image>();
-        voiceDictationBackground.color = new Color(0.1f, 0.2f, 0.1f, 0.85f); // Dark green tint
+        voiceDictationBackground.color = new Color(0.1f, 0.2f, 0.1f, 0.9f); // Dark green tint
         voiceDictationBackground.raycastTarget = false;
 
         RectTransform panelRect = voiceDictationPanel.GetComponent<RectTransform>();
-        panelRect.anchorMin = new Vector2(0.5f, 0f);
-        panelRect.anchorMax = new Vector2(0.5f, 0f);
-        panelRect.pivot = new Vector2(0.5f, 1f);
-        panelRect.sizeDelta = new Vector2(150f, 25f); // Wide enough for phrases
-        panelRect.anchoredPosition = new Vector2(0f, 5f); // Just below "Cooper Code" caption
+        panelRect.anchorMin = new Vector2(0f, 0f);
+        panelRect.anchorMax = new Vector2(1f, 1f);
+        panelRect.pivot = new Vector2(0f, 0.5f);
+        panelRect.offsetMin = new Vector2(leftEdge, 8f);
+        panelRect.offsetMax = new Vector2(-20f, -8f);
 
-        // Voice dictation text - same font size as "Cooper Code" (14)
+        // Voice dictation text
         GameObject textObj = new GameObject("VoiceText");
         textObj.transform.SetParent(voiceDictationPanel.transform, false);
 
         voiceDictationText = textObj.AddComponent<TextMeshProUGUI>();
         voiceDictationText.text = "";
-        voiceDictationText.fontSize = 14; // Same as Cooper Code caption
+        voiceDictationText.fontSize = 22;
         voiceDictationText.fontStyle = FontStyles.Normal;
         voiceDictationText.color = new Color(0.5f, 1f, 0.5f); // Light green
-        voiceDictationText.alignment = TextAlignmentOptions.Center;
+        voiceDictationText.alignment = TextAlignmentOptions.Left;
+        voiceDictationText.verticalAlignment = VerticalAlignmentOptions.Middle;
         voiceDictationText.raycastTarget = false;
         voiceDictationText.textWrappingMode = TextWrappingModes.NoWrap;
         voiceDictationText.overflowMode = TextOverflowModes.Ellipsis;
@@ -361,32 +393,32 @@ public class CooperIndicator : MonoBehaviour
         RectTransform textRect = voiceDictationText.rectTransform;
         textRect.anchorMin = Vector2.zero;
         textRect.anchorMax = Vector2.one;
-        textRect.offsetMin = new Vector2(3f, 2f);
-        textRect.offsetMax = new Vector2(-3f, -2f);
+        textRect.offsetMin = new Vector2(10f, 5f);
+        textRect.offsetMax = new Vector2(-10f, -5f);
 
         // Start hidden
         voiceDictationPanel.SetActive(false);
 
-        Debug.Log("[CooperIndicator] Created voice dictation display panel");
+        Debug.Log("[StatusBar] Created voice dictation display panel");
     }
 
-    private void CreateScanHighlightPanel(Transform parent)
+    private void CreateScanHighlightPanel(Transform parent, float leftEdge)
     {
-        // Create container panel for scan highlight info
+        // Create container panel for scan highlight info - in message area
         scanHighlightPanel = new GameObject("ScanHighlightPanel");
         scanHighlightPanel.transform.SetParent(parent, false);
 
         // Background for scan highlight info
         scanBackgroundImage = scanHighlightPanel.AddComponent<Image>();
-        scanBackgroundImage.color = new Color(0.05f, 0.15f, 0.25f, 0.85f); // Dark blue tint
+        scanBackgroundImage.color = new Color(0.05f, 0.15f, 0.25f, 0.9f); // Dark blue tint
         scanBackgroundImage.raycastTarget = false;
 
         RectTransform panelRect = scanHighlightPanel.GetComponent<RectTransform>();
-        panelRect.anchorMin = new Vector2(0.5f, 0f);
-        panelRect.anchorMax = new Vector2(0.5f, 0f);
-        panelRect.pivot = new Vector2(0.5f, 1f);
-        panelRect.sizeDelta = new Vector2(95f, 45f);
-        panelRect.anchoredPosition = new Vector2(0f, -5f); // Below the main panel
+        panelRect.anchorMin = new Vector2(0f, 0f);
+        panelRect.anchorMax = new Vector2(1f, 1f);
+        panelRect.pivot = new Vector2(0f, 0.5f);
+        panelRect.offsetMin = new Vector2(leftEdge, 8f);
+        panelRect.offsetMax = new Vector2(-20f, -8f);
 
         // Scan label text
         GameObject labelObj = new GameObject("ScanLabel");
@@ -394,18 +426,19 @@ public class CooperIndicator : MonoBehaviour
 
         scanLabelText = labelObj.AddComponent<TextMeshProUGUI>();
         scanLabelText.text = "";
-        scanLabelText.fontSize = 12;
+        scanLabelText.fontSize = 20;
         scanLabelText.fontStyle = FontStyles.Bold;
-        scanLabelText.color = new Color(0.5f, 0.8f, 1f); // Light blue to match highlight color
-        scanLabelText.alignment = TextAlignmentOptions.Center;
+        scanLabelText.color = new Color(0.5f, 0.8f, 1f); // Light blue
+        scanLabelText.alignment = TextAlignmentOptions.Left;
+        scanLabelText.verticalAlignment = VerticalAlignmentOptions.Middle;
         scanLabelText.raycastTarget = false;
         scanLabelText.textWrappingMode = TextWrappingModes.Normal;
 
         RectTransform labelRect = scanLabelText.rectTransform;
-        labelRect.anchorMin = new Vector2(0f, 0.5f);
-        labelRect.anchorMax = new Vector2(1f, 1f);
-        labelRect.offsetMin = new Vector2(3f, 0f);
-        labelRect.offsetMax = new Vector2(-3f, -2f);
+        labelRect.anchorMin = new Vector2(0f, 0f);
+        labelRect.anchorMax = new Vector2(0.4f, 1f);
+        labelRect.offsetMin = new Vector2(10f, 5f);
+        labelRect.offsetMax = new Vector2(-5f, -5f);
 
         // Tactical relevance text
         GameObject tacticalObj = new GameObject("ScanTactical");
@@ -413,18 +446,19 @@ public class CooperIndicator : MonoBehaviour
 
         scanTacticalText = tacticalObj.AddComponent<TextMeshProUGUI>();
         scanTacticalText.text = "";
-        scanTacticalText.fontSize = 9;
+        scanTacticalText.fontSize = 16;
         scanTacticalText.fontStyle = FontStyles.Italic;
         scanTacticalText.color = new Color(0.7f, 0.7f, 0.7f); // Light gray
-        scanTacticalText.alignment = TextAlignmentOptions.Center;
+        scanTacticalText.alignment = TextAlignmentOptions.Left;
+        scanTacticalText.verticalAlignment = VerticalAlignmentOptions.Middle;
         scanTacticalText.raycastTarget = false;
         scanTacticalText.textWrappingMode = TextWrappingModes.Normal;
 
         RectTransform tacticalRect = scanTacticalText.rectTransform;
-        tacticalRect.anchorMin = new Vector2(0f, 0f);
-        tacticalRect.anchorMax = new Vector2(1f, 0.5f);
-        tacticalRect.offsetMin = new Vector2(3f, 2f);
-        tacticalRect.offsetMax = new Vector2(-3f, 0f);
+        tacticalRect.anchorMin = new Vector2(0.4f, 0f);
+        tacticalRect.anchorMax = new Vector2(1f, 1f);
+        tacticalRect.offsetMin = new Vector2(5f, 5f);
+        tacticalRect.offsetMax = new Vector2(-10f, -5f);
 
         // Start hidden
         scanHighlightPanel.SetActive(false);
@@ -439,10 +473,10 @@ public class CooperIndicator : MonoBehaviour
             if (cameraTransform == null) return;
         }
 
-        // Position canvas relative to camera
+        // Position canvas relative to camera (re-parent if needed)
         PositionCanvas();
 
-        // Update colors
+        // Update Cooper state colors
         UpdateIndicator();
 
         // Update scan highlight display timer
@@ -450,6 +484,16 @@ public class CooperIndicator : MonoBehaviour
 
         // Update voice dictation display timer
         UpdateVoiceDictationDisplay();
+
+        // Update message display timer
+        if (messageTimer > 0f)
+        {
+            messageTimer -= Time.deltaTime;
+            if (messageTimer <= 0f)
+            {
+                ClearMessage();
+            }
+        }
     }
 
     /// <summary>
@@ -461,29 +505,83 @@ public class CooperIndicator : MonoBehaviour
     }
 
     /// <summary>
-    /// Displays a voice dictation phrase below Cooper Code for 3 seconds.
+    /// Called when voice input is activated (mic on).
+    /// </summary>
+    private void OnVoiceActivatedEvent(VoiceActivatedEvent e)
+    {
+        isMicOn = true;
+        UpdateMicStatus();
+        Debug.Log("[StatusBar] Mic status: ON");
+    }
+
+    /// <summary>
+    /// Called when voice input is deactivated (mic off).
+    /// </summary>
+    private void OnVoiceDeactivatedEvent(VoiceDeactivatedEvent e)
+    {
+        isMicOn = false;
+        UpdateMicStatus();
+        Debug.Log("[StatusBar] Mic status: OFF");
+    }
+
+    /// <summary>
+    /// Updates the mic status text display.
+    /// </summary>
+    private void UpdateMicStatus()
+    {
+        if (micStatusText == null) return;
+
+        if (isMicOn)
+        {
+            micStatusText.text = "MIC ON";
+            micStatusText.color = new Color(1f, 0.2f, 0.2f); // Red for ON
+        }
+        else
+        {
+            micStatusText.text = "MIC OFF";
+            micStatusText.color = new Color(0.2f, 0.8f, 0.2f); // Green for OFF
+        }
+    }
+
+    /// <summary>
+    /// Displays a voice dictation phrase in the status bar for 3 seconds.
     /// </summary>
     public void ShowVoiceDictation(string phrase)
     {
         if (voiceDictationPanel == null || string.IsNullOrEmpty(phrase)) return;
 
-        voiceDictationText.text = $"\"{phrase}\"";
-
-        // Adjust panel width based on text length
-        var panelRect = voiceDictationPanel.GetComponent<RectTransform>();
-        float minWidth = 100f;
-        float charWidth = 7f;
-        float estimatedWidth = Mathf.Max(minWidth, phrase.Length * charWidth + 20f);
-        panelRect.sizeDelta = new Vector2(Mathf.Min(estimatedWidth, 200f), 25f);
+        voiceDictationText.text = $"Player: \"{phrase}\"";
 
         // Reset colors
-        voiceDictationBackground.color = new Color(0.1f, 0.2f, 0.1f, 0.85f);
+        voiceDictationBackground.color = new Color(0.1f, 0.2f, 0.1f, 0.9f);
         voiceDictationText.color = new Color(0.5f, 1f, 0.5f);
 
         voiceDictationPanel.SetActive(true);
         voiceDictationTimer = VOICE_DICTATION_DURATION;
 
-        Debug.Log($"[CooperIndicator] Showing voice dictation: \"{phrase}\"");
+        Debug.Log($"[StatusBar] Showing voice dictation: \"{phrase}\"");
+    }
+
+    /// <summary>
+    /// Displays a message in the status bar message area.
+    /// </summary>
+    public void ShowMessage(string text, float duration = 5f)
+    {
+        if (messageText == null) return;
+        messageText.text = text;
+        messageTimer = duration;
+    }
+
+    /// <summary>
+    /// Clears the message area.
+    /// </summary>
+    public void ClearMessage()
+    {
+        if (messageText != null)
+        {
+            messageText.text = "";
+        }
+        messageTimer = 0f;
     }
 
     /// <summary>
@@ -620,31 +718,27 @@ public class CooperIndicator : MonoBehaviour
     }
 
     /// <summary>
-    /// Disables the indicator.
+    /// Disables the status bar.
     /// </summary>
     public void Disable()
     {
-        if (circleIndicator != null)
-            circleIndicator.enabled = false;
-        if (captionText != null)
-            captionText.enabled = false;
+        if (overlayCanvas != null)
+            overlayCanvas.gameObject.SetActive(false);
     }
 
     /// <summary>
-    /// Enables the indicator.
+    /// Enables the status bar.
     /// </summary>
     public void Enable()
     {
-        if (circleIndicator != null)
-            circleIndicator.enabled = true;
-        if (captionText != null)
-            captionText.enabled = true;
+        if (overlayCanvas != null)
+            overlayCanvas.gameObject.SetActive(true);
     }
 
     /// <summary>
-    /// Gets whether the indicator is currently enabled.
+    /// Gets whether the status bar is currently enabled.
     /// </summary>
-    public bool IsEnabled => circleIndicator != null && circleIndicator.enabled;
+    public bool IsEnabled => overlayCanvas != null && overlayCanvas.gameObject.activeSelf;
 
     /// <summary>
     /// Gets the current Cooper state being displayed.
@@ -674,7 +768,7 @@ public class CooperIndicator : MonoBehaviour
         scanHighlightPanel.SetActive(true);
         scanDisplayTimer = SCAN_DISPLAY_DURATION;
 
-        Debug.Log($"[CooperIndicator] Showing scan highlight: {label}");
+        Debug.Log($"[StatusBar] Showing scan highlight: {label}");
     }
 
     /// <summary>

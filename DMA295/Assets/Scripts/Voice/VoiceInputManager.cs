@@ -16,6 +16,12 @@ public class VoiceInputManager : MonoBehaviour
     [SerializeField] private VoiceBackend activeBackend = VoiceBackend.MetaDictation;
     [SerializeField] private float activationPointTime = 0.5f;
     [SerializeField] private bool requirePointingGesture = true;
+    [SerializeField] private bool autoStartListening = true;
+
+    [Header("Debug Commands")]
+    [SerializeField] private bool enableDebugCommands = true;
+    [SerializeField] private string[] debugStartCommands = { "start scenario", "start", "begin" };
+    [SerializeField] private string[] debugSkipCommands = { "skip scenario", "skip", "skip to old lady" };
 
     [Header("Verbal Playlist Phrases")]
     [SerializeField] private VerbalPlaylistConfig playlistConfig;
@@ -72,6 +78,37 @@ public class VoiceInputManager : MonoBehaviour
         {
             GestureRecognizer.Instance.OnVoiceActivationTriggered += OnPointingVoiceActivation;
         }
+
+        // Auto-start listening if enabled (always-on mode for debug commands)
+        if (autoStartListening)
+        {
+            Debug.Log("[VoiceInput] Auto-start enabled - will start listening in 2 seconds...");
+            Invoke(nameof(AutoStartVoice), 2f); // Delay to let DictationService initialize
+        }
+    }
+
+    private void AutoStartVoice()
+    {
+        if (isActivated)
+        {
+            Debug.Log("[VoiceInput] Voice already activated, skipping auto-start");
+            return;
+        }
+
+        // Check if backend is ready
+        if (currentBackend == null)
+        {
+            Debug.LogWarning("[VoiceInput] Backend not ready, retrying auto-start in 1 second...");
+            Invoke(nameof(AutoStartVoice), 1f);
+            return;
+        }
+
+        // Temporarily disable pointing requirement for auto-start
+        bool wasRequirePointing = requirePointingGesture;
+        requirePointingGesture = false;
+        ActivateVoice();
+        requirePointingGesture = wasRequirePointing;
+        Debug.Log("[VoiceInput] Voice auto-started - listening for commands. Say 'start scenario' or 'skip scenario'");
     }
 
     private void OnDestroy()
@@ -87,6 +124,9 @@ public class VoiceInputManager : MonoBehaviour
     private void Update()
     {
         if (!isActivated) return;
+
+        // Don't deactivate if auto-start is enabled (always-on mode)
+        if (autoStartListening) return;
 
         // Check if still pointing (if required)
         if (requirePointingGesture && GestureRecognizer.Instance != null)
@@ -232,12 +272,18 @@ public class VoiceInputManager : MonoBehaviour
         lastRecognizedPhrase = phrase;
         OnPhraseRecognized?.Invoke(phrase);
 
-        // Publish to EventBus for cross-scene listeners (like CooperIndicator)
+        // Publish to EventBus for cross-scene listeners (like StatusBar)
         EventBus.Publish(new VoicePhraseRecognizedEvent
         {
             Phrase = phrase,
             Timestamp = Time.time
         });
+
+        // Check for debug commands first
+        if (enableDebugCommands && TryHandleDebugCommand(phrase))
+        {
+            return; // Debug command handled, don't process as verbal phrase
+        }
 
         // Classify the phrase
         VerbalPhase phase = ClassifyPhrase(phrase);
@@ -255,6 +301,71 @@ public class VoiceInputManager : MonoBehaviour
             });
 
             Debug.Log($"[VoiceInput] Verbal command detected: {phase} - \"{phrase}\"");
+        }
+    }
+
+    private bool TryHandleDebugCommand(string phrase)
+    {
+        if (!enableDebugCommands)
+        {
+            Debug.Log("[VoiceInput] Debug commands disabled");
+            return false;
+        }
+
+        string lower = phrase.ToLower().Trim();
+        Debug.Log($"[VoiceInput] Checking debug command: \"{lower}\"");
+
+        // Check for skip commands
+        foreach (var cmd in debugSkipCommands)
+        {
+            if (lower.Contains(cmd.ToLower()))
+            {
+                Debug.Log($"[VoiceInput] DEBUG: Skip command matched - \"{phrase}\" contains \"{cmd}\"");
+                HandleSkipScenarioCommand();
+                return true;
+            }
+        }
+
+        // Check for start commands
+        foreach (var cmd in debugStartCommands)
+        {
+            if (lower.Contains(cmd.ToLower()))
+            {
+                Debug.Log($"[VoiceInput] DEBUG: Start command matched - \"{phrase}\" contains \"{cmd}\"");
+                HandleStartScenarioCommand();
+                return true;
+            }
+        }
+
+        Debug.Log($"[VoiceInput] No debug command matched for: \"{phrase}\"");
+        return false;
+    }
+
+    private void HandleStartScenarioCommand()
+    {
+        var stateMachine = FindAnyObjectByType<ScenarioStateMachine>();
+        if (stateMachine != null)
+        {
+            Debug.Log("[VoiceInput] Starting scenario via voice command");
+            stateMachine.StartScenario();
+        }
+        else
+        {
+            Debug.LogWarning("[VoiceInput] No ScenarioStateMachine found to start");
+        }
+    }
+
+    private void HandleSkipScenarioCommand()
+    {
+        var stateMachine = FindAnyObjectByType<ScenarioStateMachine>();
+        if (stateMachine != null)
+        {
+            Debug.Log("[VoiceInput] Skipping to OldLadyArrival via voice command");
+            stateMachine.TransitionTo(ScenarioState.OldLadyArrival);
+        }
+        else
+        {
+            Debug.LogWarning("[VoiceInput] No ScenarioStateMachine found to skip");
         }
     }
 

@@ -269,7 +269,7 @@ public class Module1SituationalAwareness : TutorialModuleBase
 #endif
 
         // Check for Cooper Border Renderer
-        var cooperBorder = FindAnyObjectByType<CooperIndicator>();
+        var cooperBorder = FindAnyObjectByType<StatusBar>();
         return cooperBorder != null;
     }
 
