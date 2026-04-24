@@ -113,6 +113,9 @@ public class VoiceInputManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        // Cancel any pending Invoke calls to prevent memory leaks
+        CancelInvoke();
+
         if (GestureRecognizer.Instance != null)
         {
             GestureRecognizer.Instance.OnVoiceActivationTriggered -= OnPointingVoiceActivation;
@@ -167,7 +170,34 @@ public class VoiceInputManager : MonoBehaviour
 
     private void InitializeBackend()
     {
-        switch (activeBackend)
+        VoiceBackend backendToUse = activeBackend;
+
+        // In Editor with Quest Link, Meta's Voice SDK Mic.cs doesn't detect Quest microphone
+        // Fall back to UnityKeyword which uses Unity's Microphone API (works with Quest Link)
+#if UNITY_EDITOR
+        if (activeBackend == VoiceBackend.MetaDictation)
+        {
+            // Log available microphones for debugging
+            string[] mics = Microphone.devices;
+            Debug.Log($"[VoiceInput] Available microphones ({mics.Length}):");
+            foreach (var mic in mics)
+            {
+                Debug.Log($"  - {mic}");
+            }
+
+            if (mics.Length > 0)
+            {
+                Debug.LogWarning("[VoiceInput] MetaDictation doesn't work with Quest Link - switching to UnityKeyword backend");
+                backendToUse = VoiceBackend.UnityKeyword;
+            }
+            else
+            {
+                Debug.LogError("[VoiceInput] No microphones found! Check Quest Link audio settings.");
+            }
+        }
+#endif
+
+        switch (backendToUse)
         {
             case VoiceBackend.Porcupine:
                 currentBackend = gameObject.AddComponent<PorcupineVoiceBackend>();
@@ -185,6 +215,7 @@ public class VoiceInputManager : MonoBehaviour
             case VoiceBackend.UnityKeyword:
             default:
                 currentBackend = gameObject.AddComponent<UnityKeywordBackend>();
+                Debug.Log("[VoiceInput] Using Unity Keyword backend");
                 break;
         }
 
@@ -201,6 +232,13 @@ public class VoiceInputManager : MonoBehaviour
 
         // Add wake words
         keywords.AddRange(wakeWords);
+
+        // Add debug commands (start scenario, skip scenario, etc.)
+        if (enableDebugCommands)
+        {
+            keywords.AddRange(debugStartCommands);
+            keywords.AddRange(debugSkipCommands);
+        }
 
         // Add verbal playlist phrases
         if (playlistConfig != null)
@@ -343,6 +381,15 @@ public class VoiceInputManager : MonoBehaviour
 
     private void HandleStartScenarioCommand()
     {
+        // If instructional pause is active, resume it instead of starting scenario
+        var pauseManager = InstructionalPauseManager.Instance;
+        if (pauseManager != null && pauseManager.IsPaused)
+        {
+            Debug.Log("[VoiceInput] Resuming instructional pause via voice command");
+            pauseManager.ResumePause();
+            return;
+        }
+
         var stateMachine = FindAnyObjectByType<ScenarioStateMachine>();
         if (stateMachine != null)
         {

@@ -67,14 +67,10 @@ public class NPCManager : MonoBehaviour
 
     private void OnNPCDestroying(NPCBase npc, string stackTrace)
     {
-        // Check if this NPC was spawned by us (is in our registry)
-        bool wasOurNPC = npc != null && npcRegistry.ContainsKey(npc.NPCId);
-        Debug.LogWarning($"[NPCManager] NPC DESTROYING: {npc?.Type} ({npc?.NPCId}), wasRegistered={wasOurNPC}, activeNPCs.Count={activeNPCs.Count}");
-
-        // If it's our NPC but we didn't call DespawnNPC, something external is destroying it
-        if (wasOurNPC)
+        // Only log if an NPC we're tracking is being destroyed externally (not through DespawnNPC)
+        if (npc != null && npcRegistry.ContainsKey(npc.NPCId))
         {
-            Debug.LogError($"[NPCManager] UNEXPECTED DESTRUCTION of registered NPC {npc.NPCId}! This was NOT through DespawnNPC!");
+            Debug.LogWarning($"[NPCManager] NPC {npc.NPCId} destroyed externally (not via DespawnNPC)");
         }
     }
 
@@ -189,12 +185,10 @@ public class NPCManager : MonoBehaviour
         GameObject found = GameObject.Find(placeholderName);
         if (found != null) return found;
 
-        // Search all objects including inactive
-        var allTransforms = Resources.FindObjectsOfTypeAll<Transform>();
-        foreach (var t in allTransforms)
+        // Search all objects including inactive (more efficient than Resources.FindObjectsOfTypeAll)
+        var allObjects = FindObjectsByType<Transform>(FindObjectsInactive.Include);
+        foreach (var t in allObjects)
         {
-            // Skip prefab assets - only look at scene objects
-            if (!t.gameObject.scene.IsValid()) continue;
             if (t.gameObject.name == placeholderName)
             {
                 return t.gameObject;
@@ -306,21 +300,9 @@ public class NPCManager : MonoBehaviour
 
         // Re-enable renderers (they may be disabled if spawning from hidden template)
         var renderers = npcObj.GetComponentsInChildren<Renderer>(true); // Include inactive
-        Debug.Log($"[NPCManager] Found {renderers.Length} renderers on {type}");
         foreach (var renderer in renderers)
         {
             renderer.enabled = true;
-            Debug.Log($"[NPCManager]   - Enabled renderer: {renderer.name} ({renderer.GetType().Name})");
-        }
-
-        // Check transform
-        Debug.Log($"[NPCManager] {type} transform: pos={npcObj.transform.position}, scale={npcObj.transform.localScale}");
-
-        // Check if NavMeshAgent exists and might be warping position
-        var navAgent = npcObj.GetComponent<UnityEngine.AI.NavMeshAgent>();
-        if (navAgent != null)
-        {
-            Debug.Log($"[NPCManager] {type} has NavMeshAgent: enabled={navAgent.enabled}, isOnNavMesh={navAgent.isOnNavMesh}");
         }
 
         NPCBase npc = npcObj.GetComponent<NPCBase>();
@@ -351,16 +333,11 @@ public class NPCManager : MonoBehaviour
     /// </summary>
     public void DespawnNPC(NPCBase npc)
     {
-        // DEBUG: Log who is calling DespawnNPC to diagnose unexpected NPC destruction
-        Debug.Log($"[NPCManager] DespawnNPC called for {npc?.Type} ({npc?.NPCId})\n{System.Environment.StackTrace}");
-
         if (npc == null) return;
 
         npc.Deactivate();
         activeNPCs.Remove(npc);
         npcRegistry.Remove(npc.NPCId);
-
-        Debug.Log($"[NPCManager] Despawned {npc.Type}");
 
         Destroy(npc.gameObject);
     }

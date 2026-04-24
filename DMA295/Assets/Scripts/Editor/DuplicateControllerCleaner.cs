@@ -128,7 +128,7 @@ public class DuplicateControllerCleaner : EditorWindow
         }
 
         // Check for duplicate BuildingBlocks
-        var buildingBlocks = Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+        var buildingBlocks = Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include)
             .Where(g => g.name.Contains("[BuildingBlock]"))
             .GroupBy(g => g.name)
             .Where(group => group.Count() > 1);

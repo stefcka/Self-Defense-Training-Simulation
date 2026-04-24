@@ -396,10 +396,10 @@ public class CriminalNPC : NPCBase
                 UpdateBoundaryTest_PurseGlance();
                 break;
             default:
-                // Invalid phase - reset to phase 1 or exit boundary testing
-                Debug.LogWarning($"[CriminalNPC] Invalid boundaryTestPhase: {boundaryTestPhase}, resetting to phase 1");
-                boundaryTestPhase = 1;
-                break;
+                // Invalid phase - this should never happen, exit boundary testing
+                Debug.LogError($"[CriminalNPC] Invalid boundaryTestPhase: {boundaryTestPhase}, exiting boundary test");
+                criminalState = CriminalState.Idle;
+                return;
         }
     }
 

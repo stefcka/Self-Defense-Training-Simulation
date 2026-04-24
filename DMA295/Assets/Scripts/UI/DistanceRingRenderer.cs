@@ -26,8 +26,8 @@ public class DistanceRingRenderer : MonoBehaviour
     [SerializeField] private float redZoneMax = 1.8f;    
 
     [SerializeField] private float maxRenderDistance = 6.3f; // 21 feet
-    [SerializeField] private float ringWidth = 0.06f;
-    [SerializeField] private float ringHeight = 0.10f;
+    [SerializeField] private float ringWidth = 0.08f;
+    [SerializeField] private float ringHeight = 0.02f; // Height of ring mesh above ground position
 
     [Header("Colors")]
     [SerializeField] private Color greenColor = new Color(0.2f, 0.8f, 0.2f, 0.7f);
@@ -77,6 +77,7 @@ public class DistanceRingRenderer : MonoBehaviour
 
             ringMaterial = new Material(shader);
             ringMaterial.EnableKeyword("_EMISSION");
+            ringMaterial.renderQueue = 3100; // Render on top of geometry
         }
     }
 
@@ -224,7 +225,7 @@ public class DistanceRingRenderer : MonoBehaviour
     private void UpdateRingSet(NPCBase npc, RingSet ringSet)
     {
         Vector3 npcPos = npc.transform.position;
-        npcPos.y = 0.01f; // Slightly above ground
+        npcPos.y = 0.08f; // Above sidewalk level
 
         // Position rings at NPC location
         if (ringSet.GreenRing != null)

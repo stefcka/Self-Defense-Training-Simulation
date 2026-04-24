@@ -22,12 +22,12 @@ public class StatusBar : MonoBehaviour
         private set => _instance = value;
     }
 
-    [Header("Colors")]
-    [SerializeField] private Color whiteColor = new Color(0.9f, 0.9f, 0.9f, 1f);
-    [SerializeField] private Color yellowColor = new Color(1f, 0.9f, 0.2f, 0.8f);
-    [SerializeField] private Color orangeColor = new Color(1f, 0.5f, 0.1f, 0.9f);
-    [SerializeField] private Color redColor = new Color(1f, 0.1f, 0.1f, 1f);
-    [SerializeField] private Color blackFlashColor = new Color(0.1f, 0f, 0f, 1f);
+    [Header("Colors (boosted to compensate for post-processing desaturation)")]
+    [SerializeField] private Color whiteColor = new Color(1f, 1f, 1f, 1f);
+    [SerializeField] private Color yellowColor = new Color(1f, 1f, 0f, 0.9f);  // Pure yellow, more saturated
+    [SerializeField] private Color orangeColor = new Color(1f, 0.5f, 0f, 1f);  // Pure orange, more saturated
+    [SerializeField] private Color redColor = new Color(1f, 0f, 0f, 1f);       // Pure red, more saturated
+    [SerializeField] private Color blackFlashColor = new Color(0.15f, 0f, 0f, 1f);
 
     [Header("Pulse Settings")]
     [SerializeField] private float yellowPulseRate = 1f;
@@ -161,8 +161,8 @@ public class StatusBar : MonoBehaviour
 
         // Set canvas size in pixels (will be scaled down)
         RectTransform canvasRect = overlayCanvas.GetComponent<RectTransform>();
-        canvasRect.sizeDelta = new Vector2(800f, 100f);  // Horizontal bar proportions
-        canvasRect.localScale = new Vector3(canvasWidth / 800f, canvasHeight / 100f * 0.5f, 1f);
+        canvasRect.sizeDelta = new Vector2(800f, 200f);  // Horizontal bar proportions (2x height)
+        canvasRect.localScale = new Vector3(canvasWidth / 800f, canvasHeight / 100f, 1f);
 
         // Position at bottom of view, centered horizontally
         float bottomOffset = -visibleHeight * 0.4f; // Position at bottom 20% of view
@@ -280,8 +280,8 @@ public class StatusBar : MonoBehaviour
         bgRect.offsetMax = Vector2.zero;
 
         // === LEFT SECTION: Cooper Circle ===
-        float circleSize = 70f;
-        float leftMargin = 15f;
+        float circleSize = 140f;  // 2x for doubled height
+        float leftMargin = 20f;
 
         GameObject circleObj = new GameObject("CooperCircle");
         circleObj.transform.SetParent(parent, false);
@@ -306,8 +306,17 @@ public class StatusBar : MonoBehaviour
 
         micStatusText = micStatusObj.AddComponent<TextMeshProUGUI>();
         micStatusText.text = "MIC OFF";
-        micStatusText.fontSize = 28;
-        micStatusText.color = new Color(0.2f, 0.8f, 0.2f); // Green for OFF
+        micStatusText.fontSize = 36;  // Larger for doubled height
+        micStatusText.color = new Color(0.1f, 1f, 0.1f); // Bright green for OFF (boosted to compensate for post-processing)
+
+        // Check if voice is already active
+        var voiceManager = FindAnyObjectByType<VoiceInputManager>();
+        if (voiceManager != null && voiceManager.IsListening)
+        {
+            isMicOn = true;
+            micStatusText.text = "MIC ON";
+            micStatusText.color = new Color(1f, 0.1f, 0.1f); // Bright red for ON (boosted)
+        }
         micStatusText.alignment = TextAlignmentOptions.Left;
         micStatusText.verticalAlignment = VerticalAlignmentOptions.Middle;
         micStatusText.raycastTarget = false;
@@ -317,18 +326,18 @@ public class StatusBar : MonoBehaviour
         micRect.anchorMin = new Vector2(0f, 0.5f);
         micRect.anchorMax = new Vector2(0f, 0.5f);
         micRect.pivot = new Vector2(0f, 0.5f);
-        micRect.sizeDelta = new Vector2(120f, 40f);
+        micRect.sizeDelta = new Vector2(150f, 60f);  // Larger for doubled height
         micRect.anchoredPosition = new Vector2(micStatusX, 0f);
 
         // === CENTER/RIGHT SECTION: Message Text Area ===
-        float messageLeftEdge = micStatusX + 130f;
+        float messageLeftEdge = micStatusX + 160f;  // Adjusted for larger mic status
 
         GameObject messageObj = new GameObject("MessageText");
         messageObj.transform.SetParent(parent, false);
 
         messageText = messageObj.AddComponent<TextMeshProUGUI>();
         messageText.text = "";
-        messageText.fontSize = 24;
+        messageText.fontSize = 32;  // Larger for doubled height
         messageText.color = Color.white;
         messageText.alignment = TextAlignmentOptions.Left;
         messageText.verticalAlignment = VerticalAlignmentOptions.Middle;
@@ -340,8 +349,8 @@ public class StatusBar : MonoBehaviour
         messageRect.anchorMin = new Vector2(0f, 0f);
         messageRect.anchorMax = new Vector2(1f, 1f);
         messageRect.pivot = new Vector2(0f, 0.5f);
-        messageRect.offsetMin = new Vector2(messageLeftEdge, 10f);
-        messageRect.offsetMax = new Vector2(-20f, -10f);
+        messageRect.offsetMin = new Vector2(messageLeftEdge, 20f);
+        messageRect.offsetMax = new Vector2(-20f, -20f);
 
         Debug.Log("[StatusBar] Created horizontal bar with circle, mic status, and message area");
 
@@ -365,15 +374,15 @@ public class StatusBar : MonoBehaviour
 
         // Background for voice dictation text
         voiceDictationBackground = voiceDictationPanel.AddComponent<Image>();
-        voiceDictationBackground.color = new Color(0.1f, 0.2f, 0.1f, 0.9f); // Dark green tint
+        voiceDictationBackground.color = new Color(0.1f, 0.1f, 0.1f, 0.9f); // Dark neutral
         voiceDictationBackground.raycastTarget = false;
 
         RectTransform panelRect = voiceDictationPanel.GetComponent<RectTransform>();
         panelRect.anchorMin = new Vector2(0f, 0f);
         panelRect.anchorMax = new Vector2(1f, 1f);
         panelRect.pivot = new Vector2(0f, 0.5f);
-        panelRect.offsetMin = new Vector2(leftEdge, 8f);
-        panelRect.offsetMax = new Vector2(-20f, -8f);
+        panelRect.offsetMin = new Vector2(leftEdge, 15f);
+        panelRect.offsetMax = new Vector2(-20f, -15f);
 
         // Voice dictation text
         GameObject textObj = new GameObject("VoiceText");
@@ -381,9 +390,9 @@ public class StatusBar : MonoBehaviour
 
         voiceDictationText = textObj.AddComponent<TextMeshProUGUI>();
         voiceDictationText.text = "";
-        voiceDictationText.fontSize = 22;
+        voiceDictationText.fontSize = 32;  // Larger for doubled height
         voiceDictationText.fontStyle = FontStyles.Normal;
-        voiceDictationText.color = new Color(0.5f, 1f, 0.5f); // Light green
+        voiceDictationText.color = new Color(0.9f, 0.9f, 0.9f); // White
         voiceDictationText.alignment = TextAlignmentOptions.Left;
         voiceDictationText.verticalAlignment = VerticalAlignmentOptions.Middle;
         voiceDictationText.raycastTarget = false;
@@ -417,8 +426,8 @@ public class StatusBar : MonoBehaviour
         panelRect.anchorMin = new Vector2(0f, 0f);
         panelRect.anchorMax = new Vector2(1f, 1f);
         panelRect.pivot = new Vector2(0f, 0.5f);
-        panelRect.offsetMin = new Vector2(leftEdge, 8f);
-        panelRect.offsetMax = new Vector2(-20f, -8f);
+        panelRect.offsetMin = new Vector2(leftEdge, 15f);
+        panelRect.offsetMax = new Vector2(-20f, -15f);
 
         // Scan label text
         GameObject labelObj = new GameObject("ScanLabel");
@@ -426,7 +435,7 @@ public class StatusBar : MonoBehaviour
 
         scanLabelText = labelObj.AddComponent<TextMeshProUGUI>();
         scanLabelText.text = "";
-        scanLabelText.fontSize = 20;
+        scanLabelText.fontSize = 28;  // Larger for doubled height
         scanLabelText.fontStyle = FontStyles.Bold;
         scanLabelText.color = new Color(0.5f, 0.8f, 1f); // Light blue
         scanLabelText.alignment = TextAlignmentOptions.Left;
@@ -446,7 +455,7 @@ public class StatusBar : MonoBehaviour
 
         scanTacticalText = tacticalObj.AddComponent<TextMeshProUGUI>();
         scanTacticalText.text = "";
-        scanTacticalText.fontSize = 16;
+        scanTacticalText.fontSize = 24;  // Larger for doubled height
         scanTacticalText.fontStyle = FontStyles.Italic;
         scanTacticalText.color = new Color(0.7f, 0.7f, 0.7f); // Light gray
         scanTacticalText.alignment = TextAlignmentOptions.Left;
@@ -534,12 +543,12 @@ public class StatusBar : MonoBehaviour
         if (isMicOn)
         {
             micStatusText.text = "MIC ON";
-            micStatusText.color = new Color(1f, 0.2f, 0.2f); // Red for ON
+            micStatusText.color = new Color(1f, 0.1f, 0.1f); // Bright red for ON (boosted for post-processing)
         }
         else
         {
             micStatusText.text = "MIC OFF";
-            micStatusText.color = new Color(0.2f, 0.8f, 0.2f); // Green for OFF
+            micStatusText.color = new Color(0.1f, 1f, 0.1f); // Bright green for OFF (boosted for post-processing)
         }
     }
 
@@ -553,8 +562,8 @@ public class StatusBar : MonoBehaviour
         voiceDictationText.text = $"Player: \"{phrase}\"";
 
         // Reset colors
-        voiceDictationBackground.color = new Color(0.1f, 0.2f, 0.1f, 0.9f);
-        voiceDictationText.color = new Color(0.5f, 1f, 0.5f);
+        voiceDictationBackground.color = new Color(0.1f, 0.1f, 0.1f, 0.9f);
+        voiceDictationText.color = new Color(0.9f, 0.9f, 0.9f);
 
         voiceDictationPanel.SetActive(true);
         voiceDictationTimer = VOICE_DICTATION_DURATION;
@@ -628,9 +637,9 @@ public class StatusBar : MonoBehaviour
 
                 // Reset colors for next display
                 if (voiceDictationBackground != null)
-                    voiceDictationBackground.color = new Color(0.1f, 0.2f, 0.1f, 0.85f);
+                    voiceDictationBackground.color = new Color(0.1f, 0.1f, 0.1f, 0.85f);
                 if (voiceDictationText != null)
-                    voiceDictationText.color = new Color(0.5f, 1f, 0.5f);
+                    voiceDictationText.color = new Color(0.9f, 0.9f, 0.9f);
             }
         }
     }

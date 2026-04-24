@@ -209,15 +209,28 @@ public class InstructionalPauseManager : MonoBehaviour
     /// </summary>
     private void StartVoiceListening()
     {
-        if (!voiceCommandsEnabled || dictationService == null)
+        if (!voiceCommandsEnabled)
         {
-            Debug.Log("[InstructionalPause] Cannot start voice listening - voiceCommandsEnabled=" +
-                voiceCommandsEnabled + ", dictationService=" + (dictationService != null ? "exists" : "null"));
+            Debug.Log("[InstructionalPause] Voice commands disabled");
             return;
         }
 
         isListeningForVoice = true;
-        dictationService.Activate();
+
+        // Activate VoiceInputManager which handles MetaDictationBackend
+        var voiceInputManager = FindAnyObjectByType<VoiceInputManager>();
+        if (voiceInputManager != null)
+        {
+            voiceInputManager.ActivateVoice();
+            Debug.Log("[InstructionalPause] Activated VoiceInputManager for pause");
+        }
+
+        // Also activate dictation service directly as backup
+        if (dictationService != null)
+        {
+            dictationService.Activate();
+        }
+
         Debug.Log("[InstructionalPause] Voice listening STARTED - Say 'Start Scenario' to begin");
     }
 
@@ -226,11 +239,18 @@ public class InstructionalPauseManager : MonoBehaviour
     /// </summary>
     private void StopVoiceListening()
     {
-        if (!isListeningForVoice || dictationService == null)
+        if (!isListeningForVoice)
             return;
 
         isListeningForVoice = false;
-        dictationService.Deactivate();
+
+        // Note: Don't deactivate VoiceInputManager here as it should keep running
+        // Only deactivate the direct dictation service if we activated it
+        if (dictationService != null)
+        {
+            dictationService.Deactivate();
+        }
+
         Debug.Log("[InstructionalPause] Voice listening STOPPED");
     }
 
@@ -850,6 +870,12 @@ public class InstructionalPauseManager : MonoBehaviour
 
         if (tipText != null)
             tipText.text = pause.Tip;
+
+        // Hide continue button for arrival_intro (voice/button press only, no visual button)
+        if (continueButton != null)
+        {
+            continueButton.gameObject.SetActive(pause.Id != "arrival_intro");
+        }
     }
 
     private IEnumerator FadeIn()

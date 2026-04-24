@@ -229,6 +229,9 @@ public class VRSceneSetup : EditorWindow
         if (playerSystems.GetComponent<StrikeDetector>() == null)
             playerSystems.AddComponent<StrikeDetector>();
 
+        if (playerSystems.GetComponent<FenceVisualFeedback>() == null)
+            playerSystems.AddComponent<FenceVisualFeedback>();
+
         // Create NPC Manager
         var npcManager = Object.FindAnyObjectByType<NPCManager>();
         if (npcManager == null)
@@ -281,6 +284,7 @@ public class VRSceneSetup : EditorWindow
             "- GameManager (with EventLogger, ScoringSystem)\n" +
             "- PlayerSystems:\n" +
             "  - FencePositionDetector\n" +
+            "  - FenceVisualFeedback\n" +
             "  - GestureRecognizer\n" +
             "  - CooperStateTracker\n" +
             "  - DodgeDetector\n" +

@@ -1,0 +1,112 @@
+StandGuard VR - Discord Session Logging Setup
+==============================================
+
+Overview
+--------
+The SessionLogger system automatically sends session reports to a Discord channel when users complete a scenario or exit the app. Reports include:
+- Oculus User ID (numeric identifier)
+- Session duration
+- Device model and app version
+- Scenario states visited
+- Recent gameplay events (verbal commands, gestures, NPC interactions)
+
+
+Step 1: Create a Discord Webhook
+--------------------------------
+1. Open Discord and go to your server
+2. Right-click the channel where you want reports sent
+3. Click "Edit Channel"
+4. Click "Integrations" in the left sidebar
+5. Click "Webhooks"
+6. Click "Create Webhook"
+7. Give it a name (e.g., "StandGuard Reports")
+8. Click "Copy Webhook URL"
+9. Save and close
+
+
+Step 2: Add SessionLogger to Unity
+-----------------------------------
+1. Open your Unity project
+2. Open the BusStopScenario scene (or whichever scene contains GameManager)
+3. In the Hierarchy, select the GameManager object
+4. In the Inspector, click "Add Component"
+5. Search for "SessionLogger" and add it
+
+
+Step 3: Configure SessionLogger
+-------------------------------
+In the SessionLogger component Inspector:
+
+Field                      Description                              Recommended
+-------------------------  ---------------------------------------  -----------
+Discord Webhook Url        Paste your webhook URL here              Required
+Notify On Session Start    Send message when app launches           Off
+Send Report On Session End Send full report when app closes         On
+Notify On Debrief          Send report when scenario completes      On
+Recent Events To Include   Number of events in report               20
+Debug Mode                 Log to Unity console                     Off for builds
+
+
+Step 4: Build and Test
+----------------------
+1. Build to Quest via File > Build Settings > Build
+2. Run the app on Quest
+3. Complete a scenario (reach Debrief) or close the app
+4. Check your Discord channel for the report
+
+
+Example Discord Report
+----------------------
+StandGuard VR - Session Report
+------------------------------
+User ID:        8472619503
+Session ID:     a1b2c3d4
+Device:         Quest 3
+App Version:    1.0.0
+Duration:       4m 32s
+Events Logged:  47
+Final State:    Debrief
+
+Scenario Flow:
+Arrival > Scanning > Pedestrian > OldLadyArrival >
+Phase1_SocialViolence > Phase2_CriminalEntry >
+Phase2_Interview > Phase2_Approach > Debrief
+
+Recent Events:
+[12.3s] VerbalCommand: "Back off" (Boundary)
+[18.7s] FenceStateChange: Partial > Good
+[24.1s] CooperStateChange: Yellow > Orange
+[31.5s] GestureDetected: FencePosition (Right)
+[45.2s] NPCStateChange: Criminal Approach > Interview
+
+
+Troubleshooting
+---------------
+No reports appearing:
+- Verify webhook URL is correct (starts with https://discord.com/api/webhooks/)
+- Check Unity console for [SessionLogger] or [DiscordWebhook] errors
+- Ensure "Send Report On Session End" or "Notify On Debrief" is enabled
+
+Reports cut off or missing data:
+- Increase "Recent Events To Include" value
+- Discord has a 6000 character limit per embed; very long sessions may be truncated
+
+Testing in Editor:
+- Reports only send on app quit or pause
+- Use the context menu: Right-click SessionLogger > "Send Intermediate Report" to test
+
+
+Privacy Notes
+-------------
+- Oculus User ID is a numeric identifier, not a username or email
+- No personal information is collected
+- Session data is sent only to your configured Discord webhook
+- Users on Quest see no indication that logging is occurring
+
+
+Files
+-----
+The logging system consists of three scripts in Assets/Scripts/Analytics/:
+- SessionLogger.cs   - Main component
+- SessionData.cs     - Data structures
+- DiscordWebhook.cs  - HTTP communication

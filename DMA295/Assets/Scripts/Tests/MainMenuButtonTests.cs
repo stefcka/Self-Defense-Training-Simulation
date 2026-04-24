@@ -1,17 +1,18 @@
+#if UNITY_EDITOR
 using UnityEngine;
 using UnityEngine.UI;
 using System.Collections;
 using System.Collections.Generic;
 
 /// <summary>
-/// Runtime tests for MainMenu button functionality.
+/// Runtime tests for MainMenu button functionality (Editor only).
 /// Attach to any GameObject in MainMenu scene to run tests on Start.
 /// Results are logged to Debug Console.
 /// </summary>
 public class MainMenuButtonTests : MonoBehaviour
 {
     [Header("Test Settings")]
-    [SerializeField] private bool runOnStart = true;
+    [SerializeField] private bool runOnStart = false; // Disabled by default
     [SerializeField] private bool testClickEvents = false; // Set true to actually invoke clicks
 
     private List<string> testResults = new List<string>();
@@ -274,3 +275,4 @@ public class MainMenuButtonTests : MonoBehaviour
         Debug.LogError($"[FAIL] {message}");
     }
 }
+#endif

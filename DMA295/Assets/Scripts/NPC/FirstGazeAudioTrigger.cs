@@ -53,9 +53,7 @@ public class FirstGazeAudioTrigger : MonoBehaviour
         Debug.Log($"[FirstGazeAudioTrigger] ===== AWAKE on {gameObject.name} =====");
         Debug.Log($"[FirstGazeAudioTrigger] enabled={enabled}, activeInHierarchy={gameObject.activeInHierarchy}");
 
-        // TEMP: Force disable scenario wait for audio testing
-        waitForScenarioStart = false;
-        Debug.Log("[FirstGazeAudioTrigger] FORCED waitForScenarioStart = false for testing");
+        // Use inspector value for waitForScenarioStart (removed TEMP override)
 
         // Ensure component is enabled (it may have been disabled in editor)
         if (!enabled)
