@@ -65,8 +65,8 @@ public class DistanceRingRenderer : MonoBehaviour
 
         CreateRingMaterial();
 
-        // Start deactivated - will activate when entering Pedestrian state
-        enabled = false;
+        // Start active - rings will show for any NPC within range
+        enabled = true;
     }
 
     private void Start()
@@ -81,16 +81,10 @@ public class DistanceRingRenderer : MonoBehaviour
 
     private void OnScenarioStateChanged(ScenarioStateChangedEvent e)
     {
-        if (e.NewState == ScenarioState.Pedestrian)
-        {
-            Activate();
-            Debug.Log("[DistanceRingRenderer] Activated for Pedestrian state");
-        }
-        else if (e.PreviousState == ScenarioState.Pedestrian)
-        {
-            Deactivate();
-            Debug.Log("[DistanceRingRenderer] Deactivated after Pedestrian state");
-        }
+        // Log state changes for debugging
+        Debug.Log($"[DistanceRingRenderer] State changed: {e.PreviousState} -> {e.NewState}");
+
+        // Keep rings active - they will show for any NPC within maxRenderDistance
     }
 
     private void CreateRingMaterial()
@@ -116,13 +110,19 @@ public class DistanceRingRenderer : MonoBehaviour
     private void UpdateRings()
     {
         if (NPCManager.Instance == null)
+        {
+            Debug.LogWarning("[DistanceRingRenderer] NPCManager.Instance is null");
             return;
+        }
 
         var activeNPCs = NPCManager.Instance.ActiveNPCs;
         Transform playerHead = HandTrackingState.Instance?.HeadTransform;
 
         if (playerHead == null)
+        {
+            Debug.LogWarning("[DistanceRingRenderer] playerHead is null");
             return;
+        }
 
         // Update or create rings for each NPC
         foreach (var npc in activeNPCs)
@@ -138,6 +138,7 @@ public class DistanceRingRenderer : MonoBehaviour
                 // Ensure ring set exists
                 if (!npcRings.ContainsKey(npc))
                 {
+                    Debug.Log($"[DistanceRingRenderer] Creating rings for {npc.name} at distance {distance:F1}m");
                     CreateRingSet(npc);
                 }
 
