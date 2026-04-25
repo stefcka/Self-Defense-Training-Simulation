@@ -201,7 +201,7 @@ public class InstructionalPauseManager : MonoBehaviour
 
                 if (wasArrivalStart)
                 {
-                    StartCoroutine(DelayedTriggerPause("scanning_intro", 1f));
+                    StartCoroutine(StartScanningAfterDelay(1f));
                 }
                 return;
             }
@@ -592,6 +592,20 @@ public class InstructionalPauseManager : MonoBehaviour
     {
         yield return new WaitForSeconds(delay);
         TriggerPause(pauseId);
+    }
+
+    private IEnumerator StartScanningAfterDelay(float delay)
+    {
+        yield return new WaitForSeconds(delay);
+
+        // Advance to Scanning state
+        if (ScenarioStateMachine.Instance != null)
+        {
+            ScenarioStateMachine.Instance.TransitionTo(ScenarioState.Scanning);
+            Debug.Log("[InstructionalPause] Advanced to Scanning state");
+        }
+
+        // The scanning_intro tip will be triggered by the state change event
     }
 
     private IEnumerator ExecutePause(InstructionalPause pause)
