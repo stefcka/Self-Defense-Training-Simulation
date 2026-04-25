@@ -40,11 +40,6 @@ public class ScanningHighlightManager : MonoBehaviour
     [SerializeField] private Color highlightColor = new Color(0.5f, 0.8f, 1f); // Light blue
     [SerializeField] private float maxEmissionIntensity = 2f;
 
-    [Header("Label Settings")]
-    [SerializeField] private float labelDistance = 0.5f; // Above object
-    [SerializeField] private float labelScale = 0.001f;
-    [SerializeField] private GameObject labelPrefab;
-
     [Header("Scan Mode Indicator")]
     [SerializeField] private bool showScanModeIndicator = true;
     [SerializeField] private float indicatorDisplayDuration = 5f;
@@ -89,7 +84,6 @@ public class ScanningHighlightManager : MonoBehaviour
         public Renderer Renderer;
         public Material OriginalMaterial;
         public Material HighlightMaterial;
-        public GameObject Label;
         public float Timer;
         public HighlightPhase Phase;
         public Color OriginalEmission;
@@ -382,7 +376,8 @@ public class ScanningHighlightManager : MonoBehaviour
                 }
             }
 
-            if (highlightData != null && !highlightedObjects.ContainsKey(hitObject))
+            // Check if object has already been scanned or is currently highlighted
+            if (highlightData != null && !highlightedObjects.ContainsKey(hitObject) && !alreadyScannedObjects.Contains(hitObject.GetHashCode()))
             {
                 if (currentGazeTarget == hitObject)
                 {
@@ -447,9 +442,6 @@ public class ScanningHighlightManager : MonoBehaviour
         highlight.HighlightMaterial.EnableKeyword("_EMISSION");
         renderer.material = highlight.HighlightMaterial;
 
-        // Create label with tactical relevance
-        //highlight.Label = CreateLabel(obj, data.Label, data.TacticalRelevance);
-
         highlightedObjects[obj] = highlight;
         highlightedCount = highlightedObjects.Count;
         totalScannedCount++;
@@ -472,134 +464,6 @@ public class ScanningHighlightManager : MonoBehaviour
         Debug.Log($"[ScanningHighlight] Highlighted: {obj.name} - {data.Label}");
     }
 
-    private GameObject CreateLabel(GameObject targetObj, string labelText, string tacticalRelevance = "")
-    {
-        GameObject labelObj;
-
-        if (labelPrefab != null)
-        {
-            labelObj = Instantiate(labelPrefab);
-        }
-        else
-        {
-            // Create simple label
-            labelObj = new GameObject("ScanLabel");
-
-            var canvas = labelObj.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.WorldSpace;
-
-            labelObj.transform.localScale = Vector3.one * labelScale;
-
-            // Calculate sizes based on whether we have tactical relevance
-            bool hasTactical = !string.IsNullOrEmpty(tacticalRelevance);
-            float totalHeight = hasTactical ? 120f : 60f;
-
-            // Main label text
-            var textObj = new GameObject("Text");
-            textObj.transform.SetParent(labelObj.transform, false);
-
-            var text = textObj.AddComponent<TextMeshProUGUI>();
-            text.text = labelText;
-            text.fontSize = 36;
-            text.alignment = TextAlignmentOptions.Center;
-            text.color = highlightColor;
-            text.fontStyle = FontStyles.Bold;
-
-            var rect = textObj.GetComponent<RectTransform>();
-            rect.sizeDelta = new Vector2(500, 50);
-            rect.anchoredPosition = hasTactical ? new Vector2(0, 30) : Vector2.zero;
-
-            // Add tactical relevance text if provided
-            if (hasTactical)
-            {
-                var tacticalObj = new GameObject("TacticalRelevance");
-                tacticalObj.transform.SetParent(labelObj.transform, false);
-
-                var tacticalText = tacticalObj.AddComponent<TextMeshProUGUI>();
-                tacticalText.text = tacticalRelevance;
-                tacticalText.fontSize = 24;
-                tacticalText.alignment = TextAlignmentOptions.Center;
-                tacticalText.color = new Color(0.8f, 0.8f, 0.8f); // Light gray
-                tacticalText.fontStyle = FontStyles.Italic;
-
-                var tacticalRect = tacticalObj.GetComponent<RectTransform>();
-                tacticalRect.sizeDelta = new Vector2(500, 40);
-                tacticalRect.anchoredPosition = new Vector2(0, -25);
-            }
-
-            // Add background
-            var bgObj = new GameObject("Background");
-            bgObj.transform.SetParent(labelObj.transform, false);
-            bgObj.transform.SetAsFirstSibling();
-
-            var bgImage = bgObj.AddComponent<Image>();
-            bgImage.color = new Color(0, 0, 0, 0.6f);
-
-            var bgRect = bgObj.GetComponent<RectTransform>();
-            bgRect.sizeDelta = new Vector2(520, totalHeight + 10);
-        }
-
-        // Position label in user's view with top at eye level
-        PositionLabelInView(labelObj);
-
-        return labelObj;
-    }
-
-    /// <summary>
-    /// Positions a label in the user's view, with the top of the label at eye level.
-    /// </summary>
-    private void PositionLabelInView(GameObject labelObj)
-    {
-        if (playerHead == null)
-        {
-            FindPlayerHead();
-        }
-
-        if (playerHead == null)
-        {
-            Debug.LogWarning("[ScanningHighlight] Cannot position label - playerHead is null");
-            return;
-        }
-
-        // Get forward direction (flattened to horizontal)
-        Vector3 forward = playerHead.forward;
-        forward.y = 0;
-        forward.Normalize();
-
-        if (forward.sqrMagnitude < 0.01f)
-        {
-            forward = playerHead.forward;
-        }
-
-        // Position 1.5 meters in front of player
-        Vector3 position = playerHead.position + forward * 1.5f;
-
-        // Calculate label height in world units (label uses 0.001 scale, canvas is ~120 units tall)
-        float labelWorldHeight = 120f * labelScale;
-
-        // Position so TOP of label is at eye level
-        position.y = playerHead.position.y - (labelWorldHeight * 0.5f);
-
-        labelObj.transform.position = position;
-        labelObj.transform.rotation = Quaternion.LookRotation(forward);
-    }
-
-    private Bounds GetObjectBounds(GameObject obj)
-    {
-        var renderers = obj.GetComponentsInChildren<Renderer>();
-        if (renderers.Length == 0)
-        {
-            return new Bounds(obj.transform.position, Vector3.one);
-        }
-
-        Bounds bounds = renderers[0].bounds;
-        for (int i = 1; i < renderers.Length; i++)
-        {
-            bounds.Encapsulate(renderers[i].bounds);
-        }
-        return bounds;
-    }
-
     private void UpdateHighlights()
     {
         objectsToRemove.Clear();
@@ -608,12 +472,6 @@ public class ScanningHighlightManager : MonoBehaviour
         {
             var highlight = kvp.Value;
             highlight.Timer += Time.deltaTime;
-
-            // Keep label positioned in user's view
-            if (highlight.Label != null && playerHead != null)
-            {
-                PositionLabelInView(highlight.Label);
-            }
 
             // Update emission based on phase
             float emission = 0f;
@@ -640,28 +498,6 @@ public class ScanningHighlightManager : MonoBehaviour
 
                 case HighlightPhase.Fading:
                     emission = Mathf.Lerp(maxEmissionIntensity * 0.3f, 0f, highlight.Timer / fadeDuration);
-
-                    // Fade label too
-                    if (highlight.Label != null)
-                    {
-                        var texts = highlight.Label.GetComponentsInChildren<TextMeshProUGUI>();
-                        var images = highlight.Label.GetComponentsInChildren<Image>();
-                        float alpha = 1f - (highlight.Timer / fadeDuration);
-
-                        foreach (var text in texts)
-                        {
-                            var c = text.color;
-                            c.a = alpha;
-                            text.color = c;
-                        }
-
-                        foreach (var img in images)
-                        {
-                            var c = img.color;
-                            c.a = alpha * 0.6f;
-                            img.color = c;
-                        }
-                    }
 
                     if (highlight.Timer >= fadeDuration)
                     {
@@ -703,12 +539,6 @@ public class ScanningHighlightManager : MonoBehaviour
         if (highlight.HighlightMaterial != null)
         {
             Destroy(highlight.HighlightMaterial);
-        }
-
-        // Destroy label
-        if (highlight.Label != null)
-        {
-            Destroy(highlight.Label);
         }
 
         highlightedObjects.Remove(obj);
