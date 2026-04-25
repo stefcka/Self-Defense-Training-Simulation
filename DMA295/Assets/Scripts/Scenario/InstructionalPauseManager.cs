@@ -360,10 +360,11 @@ public class InstructionalPauseManager : MonoBehaviour
         {
             Id = "scanning_intro",
             Title = "Situational Awareness",
-            Content = "Before any encounter, it's crucial to scan your environment. " +
-                     "Look for exits, obstacles, potential witnesses, and anything that " +
+            Content = "Scan your environment. " +
+                     "Look for exits, obstacles, and things that " +
                      "could help or hinder you in an emergency.",
-            Tip = "Look around to identify key features of this bus stop.",
+            Tip = "Look around for exits, obstacles, and things that " +
+                     "could help or hinder you in an emergency.",
             NarrationClip = LoadNarrationClip("N_First Cooper Transition_1"),
             TriggerState = ScenarioState.Scanning,
             CanSkip = true,
@@ -373,10 +374,10 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "pedestrian_intro",
-            Title = "Situational Awareness",
-            Content = "Be aware of your environment and other people in it to identify potential threats.",
-            Tip = "Look around now...",
-            NarrationClip = LoadNarrationClip("N_First Cooper Transition_1"),
+            Title = "Distance Awareness",
+            Content = "The colored rings show safe distances from others.",
+            Tip = "Green is conversation distance. Yellow is your reactionary gap - maintain this distance. Red means danger - too close.",
+            NarrationClip = LoadNarrationClip("N_Boundary Testing_2"),
             TriggerState = ScenarioState.Pedestrian,
             CanSkip = true
         });
