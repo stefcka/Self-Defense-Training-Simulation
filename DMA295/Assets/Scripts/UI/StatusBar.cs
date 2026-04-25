@@ -399,8 +399,8 @@ public class StatusBar : MonoBehaviour
             lineText.alignment = TextAlignmentOptions.Left;
             lineText.verticalAlignment = VerticalAlignmentOptions.Middle;
             lineText.raycastTarget = false;
-            lineText.textWrappingMode = TextWrappingModes.NoWrap;
-            lineText.overflowMode = TextOverflowModes.Ellipsis;
+            lineText.textWrappingMode = TextWrappingModes.Normal;
+            lineText.overflowMode = TextOverflowModes.Overflow;
 
             RectTransform lineRect = lineText.rectTransform;
             // Position from top to bottom (i=0 at top, i=2 at bottom)
