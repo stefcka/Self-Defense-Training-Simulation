@@ -62,7 +62,7 @@ public class StatusBar : MonoBehaviour
     private Image infoBackground;
     private float infoDisplayTimer = 0f;
     private const float INFO_DISPLAY_DURATION = 5f;
-    private const int MAX_INFO_LINES = 3;
+    private const int MAX_INFO_LINES = 5;
 
     // Line history - index 0 is newest (top), index 2 is oldest (bottom)
     private struct InfoLine
@@ -423,7 +423,7 @@ public class StatusBar : MonoBehaviour
         // Start hidden
         infoPanel.SetActive(false);
 
-        Debug.Log("[StatusBar] Created unified info panel with 3 lines");
+        Debug.Log($"[StatusBar] Created unified info panel with {MAX_INFO_LINES} lines");
     }
 
     private void Update()
@@ -582,7 +582,7 @@ public class StatusBar : MonoBehaviour
 
         // Tip style - green text (matches original instructional pause tip color)
         Color tipColor = new Color(0.7f, 0.9f, 0.7f);
-        AddInfoLine($"TIP: {tip}", tipColor);
+        AddInfoLine($"{tip}", tipColor);
 
         Debug.Log($"[StatusBar] Showing tip: \"{tip}\"");
     }
@@ -802,8 +802,8 @@ public class StatusBar : MonoBehaviour
 
         // Combine label and tactical relevance if provided
         string displayText = string.IsNullOrEmpty(tacticalRelevance)
-            ? $"[Scan] {label}"
-            : $"[Scan] {label} - {tacticalRelevance}";
+            ? label
+            : $"{label} - {tacticalRelevance}";
 
         AddInfoLine(displayText, scanColor);
 
