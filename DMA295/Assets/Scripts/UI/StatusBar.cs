@@ -58,7 +58,7 @@ public class StatusBar : MonoBehaviour
 
     // Unified info panel (for voice dictation and scan highlights)
     private GameObject infoPanel;
-    private TextMeshProUGUI[] infoLineTexts = new TextMeshProUGUI[3];
+    private TextMeshProUGUI[] infoLineTexts;
     private Image infoBackground;
     private float infoDisplayTimer = 0f;
     private const float INFO_DISPLAY_DURATION = 5f;
@@ -383,7 +383,8 @@ public class StatusBar : MonoBehaviour
         panelRect.offsetMin = new Vector2(leftEdge, 5f);
         panelRect.offsetMax = new Vector2(-20f, -5f);
 
-        // Create three text lines (top to bottom: newest to oldest)
+        // Create MAX_INFO_LINES text lines (top to bottom: newest to oldest)
+        infoLineTexts = new TextMeshProUGUI[MAX_INFO_LINES];
         float lineHeight = 1f / MAX_INFO_LINES;
         for (int i = 0; i < MAX_INFO_LINES; i++)
         {
@@ -392,7 +393,7 @@ public class StatusBar : MonoBehaviour
 
             var lineText = lineObj.AddComponent<TextMeshProUGUI>();
             lineText.text = "";
-            lineText.fontSize = 26;
+            lineText.fontSize = 13;
             lineText.fontStyle = FontStyles.Normal;
             lineText.color = new Color(0.9f, 0.9f, 0.9f);
             lineText.alignment = TextAlignmentOptions.Left;

@@ -39,7 +39,7 @@ public class SessionLogger : MonoBehaviour
 
     [Tooltip("Number of recent events to include in the report")]
     [SerializeField]
-    private int recentEventsToInclude = 20;
+    private int recentEventsToInclude = 40;
 
     [Header("Debug")]
     [SerializeField]

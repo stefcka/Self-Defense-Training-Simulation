@@ -58,7 +58,7 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 186757882122740016, guid: bcc8732b8b44622449c23934f89e68c0, type: 3}
-      insertIndex: -1
+      insertIndex: 1
       addedObject: {fileID: 8481381716405178472}
     - targetCorrespondingSourceObject: {fileID: 186757882122740016, guid: bcc8732b8b44622449c23934f89e68c0, type: 3}
       insertIndex: -1
@@ -143,6 +143,8 @@ MonoBehaviour:
   benchPosition: {fileID: 0}
   sittingPosition: {fileID: 0}
   navAgent: {fileID: 0}
+  pursePrefab: {fileID: 8517937995866996763, guid: b6d83d549d1481744abc962687384e0c, type: 3}
+  purseOffset: {x: 0.4, y: 0.1, z: 0}
   oldLadyState: 0
   idleChatter: []
   distressedSounds: []

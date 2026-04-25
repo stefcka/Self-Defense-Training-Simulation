@@ -94,6 +94,7 @@ public class InstructionalPauseManager : MonoBehaviour
         public ScenarioState TriggerState;
         public string TriggerEvent; // Additional event trigger
         public bool CanSkip;
+        public bool ShowTipOnly; // If true, show tip without freezing time
     }
 
     private void Awake()
@@ -362,10 +363,11 @@ public class InstructionalPauseManager : MonoBehaviour
             Content = "Before any encounter, it's crucial to scan your environment. " +
                      "Look for exits, obstacles, potential witnesses, and anything that " +
                      "could help or hinder you in an emergency.",
-            Tip = "Look around now to identify key features of this bus stop.",
+            Tip = "Look around to identify key features of this bus stop.",
             NarrationClip = LoadNarrationClip("N_First Cooper Transition_1"),
             TriggerState = ScenarioState.Scanning,
-            CanSkip = true
+            CanSkip = true,
+            ShowTipOnly = true // Don't freeze time, just show the tip
         });
 
         AddPauseDefinition(new InstructionalPause
@@ -571,10 +573,36 @@ public class InstructionalPauseManager : MonoBehaviour
 
     private IEnumerator ExecutePause(InstructionalPause pause)
     {
-        isPaused = true;
-        pauseStartRealTime = Time.realtimeSinceStartup; // Block input for a short delay
         currentPauseId = pause.Id;
         triggeredPauses.Add(pause.Id);
+
+        // ShowTipOnly: just display the tip without freezing
+        if (pause.ShowTipOnly)
+        {
+            // Post tip to StatusBar
+            if (!string.IsNullOrEmpty(pause.Tip) && StatusBar.Instance != null)
+            {
+                StatusBar.Instance.ShowTip(pause.Tip);
+            }
+
+            // Play narration if available
+            if (pause.NarrationClip != null && audioSource != null)
+            {
+                audioSource.clip = pause.NarrationClip;
+                audioSource.Play();
+            }
+
+            // Log and fire event
+            LogPauseEvent("TipShown", pause.Id);
+            OnPauseTriggered?.Invoke(pause.Id);
+
+            currentPauseId = "";
+            yield break;
+        }
+
+        // Full pause behavior
+        isPaused = true;
+        pauseStartRealTime = Time.realtimeSinceStartup; // Block input for a short delay
 
         // Wait for camera to be properly initialized (not at origin)
         FindCamera();
