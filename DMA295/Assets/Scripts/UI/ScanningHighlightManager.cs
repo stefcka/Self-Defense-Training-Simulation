@@ -58,7 +58,7 @@ public class ScanningHighlightManager : MonoBehaviour
     /// <summary>
     /// Minimum scans required to advance from Scanning state.
     /// </summary>
-    public const int RequiredScansToAdvance = 3;
+    public const int RequiredScansToAdvance = 4;
 
     // Currently gazed object
     private GameObject currentGazeTarget = null;

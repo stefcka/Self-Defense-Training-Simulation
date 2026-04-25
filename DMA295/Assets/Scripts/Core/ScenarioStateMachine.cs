@@ -118,7 +118,7 @@ public class ScenarioStateMachine : MonoBehaviour
         nextStates[ScenarioState.Arrival] = ScenarioState.Scanning;
         nextStates[ScenarioState.Scanning] = ScenarioState.Pedestrian;
 
-        // Scanning state requires player to scan at least 3 objects before advancing
+        // Scanning state requires player to scan at least 4 objects before advancing
         transitionConditions[ScenarioState.Scanning] = () =>
             ScanningHighlightManager.Instance != null &&
             ScanningHighlightManager.Instance.HasScannedEnoughObjects();
