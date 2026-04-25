@@ -33,6 +33,11 @@ public class PedestrianNPC : NPCBase
     [Header("State")]
     [SerializeField] private PedestrianState pedestrianState = PedestrianState.Idle;
 
+    [Header("Audio")]
+    [SerializeField] private AudioSource matteringAudioSource;
+    private AudioClip[] mutteringClips;
+    private int currentMutteringIndex = 0;
+
     private float stateTimer = 0f;
     private bool playerDodged = false;
 
@@ -74,6 +79,75 @@ public class PedestrianNPC : NPCBase
         {
             var gazeTrigger = gameObject.AddComponent<FirstGazeAudioTrigger>();
             Debug.Log("[PedestrianNPC] Added FirstGazeAudioTrigger for boundary test 2 audio");
+        }
+
+        // Setup audio source for muttering
+        if (matteringAudioSource == null)
+        {
+            matteringAudioSource = gameObject.AddComponent<AudioSource>();
+            matteringAudioSource.spatialBlend = 1f; // 3D audio
+            matteringAudioSource.minDistance = 1f;
+            matteringAudioSource.maxDistance = 10f;
+            matteringAudioSource.playOnAwake = false;
+        }
+
+        // Load muttering clips
+        LoadMutteringClips();
+    }
+
+    private void LoadMutteringClips()
+    {
+        mutteringClips = new AudioClip[5];
+        for (int i = 0; i < 5; i++)
+        {
+            string path = $"Audio/NPC/Homeless/H_AmbientMuttering_{i + 1}";
+            mutteringClips[i] = Resources.Load<AudioClip>(path);
+            if (mutteringClips[i] == null)
+            {
+                Debug.LogWarning($"[PedestrianNPC] Could not load audio clip: {path}");
+            }
+        }
+    }
+
+    private void StartMuttering()
+    {
+        if (mutteringClips == null || mutteringClips.Length == 0) return;
+        if (matteringAudioSource == null) return;
+
+        currentMutteringIndex = Random.Range(0, mutteringClips.Length);
+        PlayNextMutteringClip();
+    }
+
+    private void PlayNextMutteringClip()
+    {
+        if (matteringAudioSource == null || mutteringClips == null) return;
+
+        var clip = mutteringClips[currentMutteringIndex];
+        if (clip != null)
+        {
+            matteringAudioSource.clip = clip;
+            matteringAudioSource.Play();
+        }
+
+        // Advance to next clip (loop through 1-5)
+        currentMutteringIndex = (currentMutteringIndex + 1) % mutteringClips.Length;
+    }
+
+    private void Update()
+    {
+        // Loop muttering audio when clip finishes
+        if (matteringAudioSource != null && !matteringAudioSource.isPlaying &&
+            pedestrianState == PedestrianState.Walking || pedestrianState == PedestrianState.Approaching)
+        {
+            PlayNextMutteringClip();
+        }
+    }
+
+    private void StopMuttering()
+    {
+        if (matteringAudioSource != null)
+        {
+            matteringAudioSource.Stop();
         }
     }
 
@@ -178,6 +252,17 @@ public class PedestrianNPC : NPCBase
         pedestrianState = newState;
         stateTimer = 0f;
         ChangeState(newState.ToString());
+
+        // Start muttering when walking
+        if (newState == PedestrianState.Walking)
+        {
+            StartMuttering();
+        }
+        // Stop muttering when exiting or stopping
+        else if (newState == PedestrianState.Exit || newState == PedestrianState.StopClose)
+        {
+            StopMuttering();
+        }
     }
 
     private void UpdateWalking()
