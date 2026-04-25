@@ -118,6 +118,9 @@ public class InstructionalPauseManager : MonoBehaviour
         EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
         EventBus.Subscribe<NPCStateChangedEvent>(OnNPCStateChanged);
 
+        // Chain arrival pauses
+        OnPauseResumed += OnPauseResumedChain;
+
         // Ensure we have an AudioSource for narration
         if (audioSource == null)
         {
@@ -346,14 +349,20 @@ public class InstructionalPauseManager : MonoBehaviour
         {
             Id = "arrival_intro",
             Title = "Welcome to StandGuard VR",
-            Content = "You've just arrived at a bus stop to wait for your ride. " +
-                     "This training scenario will present you with situations that test your " +
-                     "awareness, verbal skills, and decision-making under pressure. " +
-                     "Remember: your safety is the priority.",
-            Tip = "Say \"START SCENARIO\" or press any button to begin.",
+            Content = "You've arrived at a bus stop to wait for your ride.",
+            Tip = "This scenario tests your awareness and decision-making.",
             TriggerState = ScenarioState.Arrival,
             CanSkip = true
-            // No narration clip for arrival intro
+        });
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "arrival_start",
+            Title = "Ready to Begin",
+            Content = "Your safety is the priority.",
+            Tip = "Say \"START SCENARIO\" or press any button to begin.",
+            TriggerState = ScenarioState.None, // Triggered manually after arrival_intro
+            CanSkip = true
         });
 
         AddPauseDefinition(new InstructionalPause
@@ -375,8 +384,8 @@ public class InstructionalPauseManager : MonoBehaviour
         {
             Id = "pedestrian_intro",
             Title = "Distance Awareness",
-            Content = "The colored rings show safe distances from others.",
-            Tip = "Green is conversation distance. Yellow is your reactionary gap - maintain this distance. Red means danger - too close.",
+            Content = "The colored rings show safe distances from others. Stay outside the green ring.",
+            Tip = "Green is conversation distance, Yellow is your reactionary gap, red is danger - too close.",
             NarrationClip = LoadNarrationClip("N_Boundary Testing_2"),
             TriggerState = ScenarioState.Pedestrian,
             CanSkip = true
@@ -497,6 +506,15 @@ public class InstructionalPauseManager : MonoBehaviour
 
     #region Event Handlers
 
+    private void OnPauseResumedChain(string pauseId)
+    {
+        // Chain arrival_intro -> arrival_start
+        if (pauseId == "arrival_intro")
+        {
+            TriggerPause("arrival_start");
+        }
+    }
+
     private void OnScenarioStateChanged(ScenarioStateChangedEvent e)
     {
         Debug.Log($"[InstructionalPause] State changed: {e.PreviousState} -> {e.NewState}, pausesEnabled={pausesEnabled}, isPaused={isPaused}");
@@ -583,7 +601,7 @@ public class InstructionalPauseManager : MonoBehaviour
             // Post tip to StatusBar
             if (!string.IsNullOrEmpty(pause.Tip) && StatusBar.Instance != null)
             {
-                StatusBar.Instance.ShowTip(pause.Tip);
+                StatusBar.Instance.ShowTip($"{pause.Title}: {pause.Content} {pause.Tip}");
             }
 
             // Play narration if available
@@ -621,10 +639,10 @@ public class InstructionalPauseManager : MonoBehaviour
         // Play pause sound (unaffected by time scale)
         PlaySound(pauseSound);
 
-        // Post tip to StatusBar info panel instead of showing full canvas
+        // Post tip to StatusBar
         if (!string.IsNullOrEmpty(pause.Tip) && StatusBar.Instance != null)
         {
-            StatusBar.Instance.ShowTip(pause.Tip);
+            StatusBar.Instance.ShowTip($"{pause.Title}: {pause.Content} {pause.Tip}");
         }
 
         // Play narration if available
@@ -880,10 +898,11 @@ public class InstructionalPauseManager : MonoBehaviour
         if (tipText != null)
             tipText.text = pause.Tip;
 
-        // Hide continue button for arrival_intro (voice/button press only, no visual button)
+        // Hide continue button for arrival pauses (voice/button press only, no visual button)
         if (continueButton != null)
         {
-            continueButton.gameObject.SetActive(pause.Id != "arrival_intro");
+            bool isArrivalPause = pause.Id == "arrival_intro" || pause.Id == "arrival_start";
+            continueButton.gameObject.SetActive(!isArrivalPause);
         }
     }
 
