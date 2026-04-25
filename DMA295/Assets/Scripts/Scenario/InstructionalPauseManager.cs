@@ -95,6 +95,7 @@ public class InstructionalPauseManager : MonoBehaviour
         public string TriggerEvent; // Additional event trigger
         public bool CanSkip;
         public bool ShowTipOnly; // If true, show tip without freezing time
+        public float AutoResumeAfter; // If > 0, auto-resume after this many seconds (uses realtime)
     }
 
     private void Awake()
@@ -370,8 +371,7 @@ public class InstructionalPauseManager : MonoBehaviour
             Content = "Scan your environment. " +
                      "Look for exits, obstacles, and things that " +
                      "could help or hinder you in an emergency.",
-            Tip = "Look around for exits, obstacles, and things that " +
-                     "could help or hinder you in an emergency.",
+            Tip = "Do a 360 degree 'lifeguard scan' now.",
             NarrationClip = LoadNarrationClip("N_First Cooper Transition_1"),
             TriggerState = ScenarioState.Scanning,
             CanSkip = true,
@@ -382,11 +382,11 @@ public class InstructionalPauseManager : MonoBehaviour
         {
             Id = "pedestrian_intro",
             Title = "Distance Awareness",
-            Content = "The colored rings show safe distances from others. Stay outside the green ring.",
-            Tip = "Green is conversation distance, Yellow is your reactionary gap, red is danger - too close.",
+            Content = "The colored rings show safe distances from others.",
+            Tip = "Green = safe, Yellow = reactionary gap, Red = danger.",
             NarrationClip = LoadNarrationClip("N_Boundary Testing_2"),
             TriggerState = ScenarioState.Pedestrian,
-            CanSkip = true
+            AutoResumeAfter = 2f // Auto-continue after 2 seconds
         });
 
         AddPauseDefinition(new InstructionalPause
@@ -656,11 +656,26 @@ public class InstructionalPauseManager : MonoBehaviour
         // Start voice recognition for "start scenario" command
         StartVoiceListening();
 
+        // Auto-resume after delay if configured
+        if (pause.AutoResumeAfter > 0f)
+        {
+            StartCoroutine(AutoResumeAfterDelay(pause.AutoResumeAfter));
+        }
+
         // Fire event
         OnPauseTriggered?.Invoke(pause.Id);
 
         // Log pause
         LogPauseEvent("PauseTriggered", pause.Id);
+    }
+
+    private IEnumerator AutoResumeAfterDelay(float delay)
+    {
+        yield return new WaitForSecondsRealtime(delay);
+        if (isPaused)
+        {
+            ResumePause();
+        }
     }
 
     /// <summary>
