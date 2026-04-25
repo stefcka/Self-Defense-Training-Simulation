@@ -64,6 +64,33 @@ public class DistanceRingRenderer : MonoBehaviour
         Instance = this;
 
         CreateRingMaterial();
+
+        // Start deactivated - will activate when entering Pedestrian state
+        enabled = false;
+    }
+
+    private void Start()
+    {
+        EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
+    }
+
+    private void OnDestroy()
+    {
+        EventBus.Unsubscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
+    }
+
+    private void OnScenarioStateChanged(ScenarioStateChangedEvent e)
+    {
+        if (e.NewState == ScenarioState.Pedestrian)
+        {
+            Activate();
+            Debug.Log("[DistanceRingRenderer] Activated for Pedestrian state");
+        }
+        else if (e.PreviousState == ScenarioState.Pedestrian)
+        {
+            Deactivate();
+            Debug.Log("[DistanceRingRenderer] Deactivated after Pedestrian state");
+        }
     }
 
     private void CreateRingMaterial()
