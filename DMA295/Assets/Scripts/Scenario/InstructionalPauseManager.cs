@@ -118,9 +118,6 @@ public class InstructionalPauseManager : MonoBehaviour
         EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
         EventBus.Subscribe<NPCStateChangedEvent>(OnNPCStateChanged);
 
-        // Chain arrival pauses
-        OnPauseResumed += OnPauseResumedChain;
-
         // Ensure we have an AudioSource for narration
         if (audioSource == null)
         {
@@ -352,7 +349,8 @@ public class InstructionalPauseManager : MonoBehaviour
             Content = "You've arrived at a bus stop to wait for your ride.",
             Tip = "This scenario tests your awareness and decision-making.",
             TriggerState = ScenarioState.Arrival,
-            CanSkip = true
+            CanSkip = true,
+            ShowTipOnly = true // Don't freeze, auto-advance to arrival_start after delay
         });
 
         AddPauseDefinition(new InstructionalPause
@@ -506,15 +504,6 @@ public class InstructionalPauseManager : MonoBehaviour
 
     #region Event Handlers
 
-    private void OnPauseResumedChain(string pauseId)
-    {
-        // Chain arrival_intro -> arrival_start
-        if (pauseId == "arrival_intro")
-        {
-            TriggerPause("arrival_start");
-        }
-    }
-
     private void OnScenarioStateChanged(ScenarioStateChangedEvent e)
     {
         Debug.Log($"[InstructionalPause] State changed: {e.PreviousState} -> {e.NewState}, pausesEnabled={pausesEnabled}, isPaused={isPaused}");
@@ -590,6 +579,12 @@ public class InstructionalPauseManager : MonoBehaviour
         StartCoroutine(ExecutePause(pause));
     }
 
+    private IEnumerator DelayedTriggerPause(string pauseId, float delay)
+    {
+        yield return new WaitForSeconds(delay);
+        TriggerPause(pauseId);
+    }
+
     private IEnumerator ExecutePause(InstructionalPause pause)
     {
         currentPauseId = pause.Id;
@@ -614,6 +609,12 @@ public class InstructionalPauseManager : MonoBehaviour
             // Log and fire event
             LogPauseEvent("TipShown", pause.Id);
             OnPauseTriggered?.Invoke(pause.Id);
+
+            // Chain arrival_intro -> arrival_start with 1 second delay
+            if (pause.Id == "arrival_intro")
+            {
+                StartCoroutine(DelayedTriggerPause("arrival_start", 1f));
+            }
 
             currentPauseId = "";
             yield break;
