@@ -133,14 +133,7 @@ public class InstructionalPauseManager : MonoBehaviour
         // Setup voice recognition
         SetupVoiceRecognition();
 
-        // Setup UI
-        CreatePauseUI();
-
-        // Initially hide
-        if (pauseCanvas != null)
-        {
-            pauseCanvas.gameObject.SetActive(false);
-        }
+        // Note: Canvas UI no longer created - tips now display in StatusBar info panel
     }
 
     /// <summary>
@@ -262,16 +255,10 @@ public class InstructionalPauseManager : MonoBehaviour
 
     private void Update()
     {
-        // Position canvas when visible
-        if (isPaused && pauseCanvas != null && pauseCanvas.gameObject.activeInHierarchy)
+        // Check for button press to resume when paused
+        if (isPaused)
         {
-            if (cameraTransform == null)
-            {
-                FindCamera();
-            }
-            PositionCanvas();
-
-            // Direct controller input - any button dismisses the pause (bypass raycast issues)
+            // Direct controller input - any button dismisses the pause
             // Only accept input after a short delay to prevent accidental dismissal
             if (canAcceptDismissInput &&
                 (OVRInput.GetDown(OVRInput.Button.One) ||          // A button
@@ -605,11 +592,11 @@ public class InstructionalPauseManager : MonoBehaviour
         // Play pause sound (unaffected by time scale)
         PlaySound(pauseSound);
 
-        // Show UI
-        ShowPauseUI(pause);
-
-        // Fade in
-        yield return FadeIn();
+        // Post tip to StatusBar info panel instead of showing full canvas
+        if (!string.IsNullOrEmpty(pause.Tip) && StatusBar.Instance != null)
+        {
+            StatusBar.Instance.ShowTip(pause.Tip);
+        }
 
         // Play narration if available
         if (pause.NarrationClip != null && audioSource != null)
@@ -649,16 +636,7 @@ public class InstructionalPauseManager : MonoBehaviour
             audioSource.Stop();
         }
 
-        // Fade out
-        yield return FadeOut();
-
-        // Hide UI
-        if (pauseCanvas != null)
-        {
-            pauseCanvas.gameObject.SetActive(false);
-        }
-
-        // Resume game
+        // Resume game (tip in StatusBar will auto-fade via normal timer)
         Time.timeScale = 1f;
         AudioListener.pause = false;
 
@@ -676,6 +654,8 @@ public class InstructionalPauseManager : MonoBehaviour
 
         // Publish event bus event
         EventBus.Publish(new InstructionalPauseEndedEvent());
+
+        yield return null;
     }
 
     #endregion

@@ -18,11 +18,13 @@ public class SessionData
     public int totalEventsLogged;
     public List<string> scenarioStatesVisited;
     public List<string> eventSummary;
+    public List<string> infoPanelMessages;
 
     public SessionData()
     {
         sessionId = Guid.NewGuid().ToString("N").Substring(0, 8);
         scenarioStatesVisited = new List<string>();
         eventSummary = new List<string>();
+        infoPanelMessages = new List<string>();
     }
 }

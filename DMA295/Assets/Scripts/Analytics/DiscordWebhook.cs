@@ -111,6 +111,17 @@ public static class DiscordWebhook
             fields.Add(new DiscordField { name = "Recent Events", value = $"```\n{eventsText}\n```", inline = false });
         }
 
+        // Add info panel messages (voice, scans, tips)
+        if (data.infoPanelMessages != null && data.infoPanelMessages.Count > 0)
+        {
+            var messagesText = string.Join("\n", data.infoPanelMessages);
+            if (messagesText.Length > 1000)
+            {
+                messagesText = messagesText.Substring(0, 1000) + "\n... (truncated)";
+            }
+            fields.Add(new DiscordField { name = "Info Panel Messages", value = $"```\n{messagesText}\n```", inline = false });
+        }
+
         var embed = new DiscordEmbed
         {
             title = "StandGuard VR - Session Report",

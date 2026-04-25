@@ -76,6 +76,9 @@ public class SessionLogger : MonoBehaviour
         // Subscribe to scenario state changes via EventBus
         EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
 
+        // Subscribe to info panel messages for logging
+        EventBus.Subscribe<InfoPanelMessageEvent>(OnInfoPanelMessage);
+
         if (notifyOnSessionStart && !string.IsNullOrEmpty(discordWebhookUrl))
         {
             StartCoroutine(SendSessionStartNotification());
@@ -85,6 +88,7 @@ public class SessionLogger : MonoBehaviour
     private void OnDestroy()
     {
         EventBus.Unsubscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
+        EventBus.Unsubscribe<InfoPanelMessageEvent>(OnInfoPanelMessage);
     }
 
     private void OnApplicationQuit()
@@ -225,6 +229,20 @@ public class SessionLogger : MonoBehaviour
         if (e.NewState == ScenarioState.Debrief && notifyOnDebrief && !reportSent)
         {
             FinalizeAndSendReport();
+        }
+    }
+
+    private void OnInfoPanelMessage(InfoPanelMessageEvent e)
+    {
+        if (currentSession == null) return;
+
+        // Add timestamped message to the list
+        string entry = $"[{e.Timestamp:F1}s] {e.Message}";
+        currentSession.infoPanelMessages.Add(entry);
+
+        if (debugMode)
+        {
+            Debug.Log($"[SessionLogger] Info panel: {e.Message}");
         }
     }
 

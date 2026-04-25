@@ -56,20 +56,22 @@ public class StatusBar : MonoBehaviour
     private RawImage circleIndicator;
     private Texture2D circleTexture;
 
-    // Scan highlight HUD display
-    private GameObject scanHighlightPanel;
-    private TextMeshProUGUI scanLabelText;
-    private TextMeshProUGUI scanTacticalText;
-    private Image scanBackgroundImage;
-    private float scanDisplayTimer = 0f;
-    private const float SCAN_DISPLAY_DURATION = 3f;
+    // Unified info panel (for voice dictation and scan highlights)
+    private GameObject infoPanel;
+    private TextMeshProUGUI[] infoLineTexts = new TextMeshProUGUI[3];
+    private Image infoBackground;
+    private float infoDisplayTimer = 0f;
+    private const float INFO_DISPLAY_DURATION = 5f;
+    private const int MAX_INFO_LINES = 3;
 
-    // Voice dictation display
-    private GameObject voiceDictationPanel;
-    private TextMeshProUGUI voiceDictationText;
-    private Image voiceDictationBackground;
-    private float voiceDictationTimer = 0f;
-    private const float VOICE_DICTATION_DURATION = 3f;
+    // Line history - index 0 is newest (top), index 2 is oldest (bottom)
+    private struct InfoLine
+    {
+        public string Text;
+        public Color TextColor;
+        public float AddedTime;
+    }
+    private InfoLine[] infoLines = new InfoLine[MAX_INFO_LINES];
 
     // Mic status indicator
     private TextMeshProUGUI micStatusText;
@@ -354,11 +356,8 @@ public class StatusBar : MonoBehaviour
 
         Debug.Log("[StatusBar] Created horizontal bar with circle, mic status, and message area");
 
-        // Create voice dictation panel (overlays message area when active)
-        CreateVoiceDictationPanel(parent, messageLeftEdge);
-
-        // Create scan highlight panel (overlays message area when active)
-        CreateScanHighlightPanel(parent, messageLeftEdge);
+        // Create unified info panel (for voice dictation and scan highlights)
+        CreateInfoPanel(parent, messageLeftEdge);
     }
 
     // Main message text area
@@ -366,111 +365,64 @@ public class StatusBar : MonoBehaviour
     private float messageTimer = 0f;
     private const float MESSAGE_DISPLAY_DURATION = 5f;
 
-    private void CreateVoiceDictationPanel(Transform parent, float leftEdge)
+    private void CreateInfoPanel(Transform parent, float leftEdge)
     {
-        // Create container panel for voice dictation display - in message area
-        voiceDictationPanel = new GameObject("VoiceDictationPanel");
-        voiceDictationPanel.transform.SetParent(parent, false);
+        // Create unified info panel for voice dictation and scan highlights
+        infoPanel = new GameObject("InfoPanel");
+        infoPanel.transform.SetParent(parent, false);
 
-        // Background for voice dictation text
-        voiceDictationBackground = voiceDictationPanel.AddComponent<Image>();
-        voiceDictationBackground.color = new Color(0.1f, 0.1f, 0.1f, 0.9f); // Dark neutral
-        voiceDictationBackground.raycastTarget = false;
+        // Background
+        infoBackground = infoPanel.AddComponent<Image>();
+        infoBackground.color = new Color(0.1f, 0.1f, 0.1f, 0.9f);
+        infoBackground.raycastTarget = false;
 
-        RectTransform panelRect = voiceDictationPanel.GetComponent<RectTransform>();
+        RectTransform panelRect = infoPanel.GetComponent<RectTransform>();
         panelRect.anchorMin = new Vector2(0f, 0f);
         panelRect.anchorMax = new Vector2(1f, 1f);
         panelRect.pivot = new Vector2(0f, 0.5f);
-        panelRect.offsetMin = new Vector2(leftEdge, 15f);
-        panelRect.offsetMax = new Vector2(-20f, -15f);
+        panelRect.offsetMin = new Vector2(leftEdge, 5f);
+        panelRect.offsetMax = new Vector2(-20f, -5f);
 
-        // Voice dictation text
-        GameObject textObj = new GameObject("VoiceText");
-        textObj.transform.SetParent(voiceDictationPanel.transform, false);
+        // Create three text lines (top to bottom: newest to oldest)
+        float lineHeight = 1f / MAX_INFO_LINES;
+        for (int i = 0; i < MAX_INFO_LINES; i++)
+        {
+            GameObject lineObj = new GameObject($"Line{i}");
+            lineObj.transform.SetParent(infoPanel.transform, false);
 
-        voiceDictationText = textObj.AddComponent<TextMeshProUGUI>();
-        voiceDictationText.text = "";
-        voiceDictationText.fontSize = 32;  // Larger for doubled height
-        voiceDictationText.fontStyle = FontStyles.Normal;
-        voiceDictationText.color = new Color(0.9f, 0.9f, 0.9f); // White
-        voiceDictationText.alignment = TextAlignmentOptions.Left;
-        voiceDictationText.verticalAlignment = VerticalAlignmentOptions.Middle;
-        voiceDictationText.raycastTarget = false;
-        voiceDictationText.textWrappingMode = TextWrappingModes.NoWrap;
-        voiceDictationText.overflowMode = TextOverflowModes.Ellipsis;
+            var lineText = lineObj.AddComponent<TextMeshProUGUI>();
+            lineText.text = "";
+            lineText.fontSize = 26;
+            lineText.fontStyle = FontStyles.Normal;
+            lineText.color = new Color(0.9f, 0.9f, 0.9f);
+            lineText.alignment = TextAlignmentOptions.Left;
+            lineText.verticalAlignment = VerticalAlignmentOptions.Middle;
+            lineText.raycastTarget = false;
+            lineText.textWrappingMode = TextWrappingModes.NoWrap;
+            lineText.overflowMode = TextOverflowModes.Ellipsis;
 
-        RectTransform textRect = voiceDictationText.rectTransform;
-        textRect.anchorMin = Vector2.zero;
-        textRect.anchorMax = Vector2.one;
-        textRect.offsetMin = new Vector2(10f, 5f);
-        textRect.offsetMax = new Vector2(-10f, -5f);
+            RectTransform lineRect = lineText.rectTransform;
+            // Position from top to bottom (i=0 at top, i=2 at bottom)
+            float topAnchor = 1f - (i * lineHeight);
+            float bottomAnchor = 1f - ((i + 1) * lineHeight);
+            lineRect.anchorMin = new Vector2(0f, bottomAnchor);
+            lineRect.anchorMax = new Vector2(1f, topAnchor);
+            lineRect.offsetMin = new Vector2(10f, 2f);
+            lineRect.offsetMax = new Vector2(-10f, -2f);
 
-        // Start hidden
-        voiceDictationPanel.SetActive(false);
+            infoLineTexts[i] = lineText;
+        }
 
-        Debug.Log("[StatusBar] Created voice dictation display panel");
-    }
-
-    private void CreateScanHighlightPanel(Transform parent, float leftEdge)
-    {
-        // Create container panel for scan highlight info - in message area
-        scanHighlightPanel = new GameObject("ScanHighlightPanel");
-        scanHighlightPanel.transform.SetParent(parent, false);
-
-        // Background for scan highlight info
-        scanBackgroundImage = scanHighlightPanel.AddComponent<Image>();
-        scanBackgroundImage.color = new Color(0.05f, 0.15f, 0.25f, 0.9f); // Dark blue tint
-        scanBackgroundImage.raycastTarget = false;
-
-        RectTransform panelRect = scanHighlightPanel.GetComponent<RectTransform>();
-        panelRect.anchorMin = new Vector2(0f, 0f);
-        panelRect.anchorMax = new Vector2(1f, 1f);
-        panelRect.pivot = new Vector2(0f, 0.5f);
-        panelRect.offsetMin = new Vector2(leftEdge, 15f);
-        panelRect.offsetMax = new Vector2(-20f, -15f);
-
-        // Scan label text
-        GameObject labelObj = new GameObject("ScanLabel");
-        labelObj.transform.SetParent(scanHighlightPanel.transform, false);
-
-        scanLabelText = labelObj.AddComponent<TextMeshProUGUI>();
-        scanLabelText.text = "";
-        scanLabelText.fontSize = 28;  // Larger for doubled height
-        scanLabelText.fontStyle = FontStyles.Bold;
-        scanLabelText.color = new Color(0.5f, 0.8f, 1f); // Light blue
-        scanLabelText.alignment = TextAlignmentOptions.Left;
-        scanLabelText.verticalAlignment = VerticalAlignmentOptions.Middle;
-        scanLabelText.raycastTarget = false;
-        scanLabelText.textWrappingMode = TextWrappingModes.Normal;
-
-        RectTransform labelRect = scanLabelText.rectTransform;
-        labelRect.anchorMin = new Vector2(0f, 0f);
-        labelRect.anchorMax = new Vector2(0.4f, 1f);
-        labelRect.offsetMin = new Vector2(10f, 5f);
-        labelRect.offsetMax = new Vector2(-5f, -5f);
-
-        // Tactical relevance text
-        GameObject tacticalObj = new GameObject("ScanTactical");
-        tacticalObj.transform.SetParent(scanHighlightPanel.transform, false);
-
-        scanTacticalText = tacticalObj.AddComponent<TextMeshProUGUI>();
-        scanTacticalText.text = "";
-        scanTacticalText.fontSize = 24;  // Larger for doubled height
-        scanTacticalText.fontStyle = FontStyles.Italic;
-        scanTacticalText.color = new Color(0.7f, 0.7f, 0.7f); // Light gray
-        scanTacticalText.alignment = TextAlignmentOptions.Left;
-        scanTacticalText.verticalAlignment = VerticalAlignmentOptions.Middle;
-        scanTacticalText.raycastTarget = false;
-        scanTacticalText.textWrappingMode = TextWrappingModes.Normal;
-
-        RectTransform tacticalRect = scanTacticalText.rectTransform;
-        tacticalRect.anchorMin = new Vector2(0.4f, 0f);
-        tacticalRect.anchorMax = new Vector2(1f, 1f);
-        tacticalRect.offsetMin = new Vector2(5f, 5f);
-        tacticalRect.offsetMax = new Vector2(-10f, -5f);
+        // Initialize line history
+        for (int i = 0; i < MAX_INFO_LINES; i++)
+        {
+            infoLines[i] = new InfoLine { Text = "", TextColor = Color.white, AddedTime = 0f };
+        }
 
         // Start hidden
-        scanHighlightPanel.SetActive(false);
+        infoPanel.SetActive(false);
+
+        Debug.Log("[StatusBar] Created unified info panel with 3 lines");
     }
 
     private void Update()
@@ -488,11 +440,8 @@ public class StatusBar : MonoBehaviour
         // Update Cooper state colors
         UpdateIndicator();
 
-        // Update scan highlight display timer
-        UpdateScanHighlightDisplay();
-
-        // Update voice dictation display timer
-        UpdateVoiceDictationDisplay();
+        // Update unified info panel display timer
+        UpdateInfoPanel();
 
         // Update message display timer
         if (messageTimer > 0f)
@@ -553,22 +502,88 @@ public class StatusBar : MonoBehaviour
     }
 
     /// <summary>
-    /// Displays a voice dictation phrase in the status bar for 3 seconds.
+    /// Adds a new line to the info panel, pushing older lines down.
+    /// </summary>
+    private void AddInfoLine(string text, Color color)
+    {
+        // Shift lines down (oldest falls off)
+        for (int i = MAX_INFO_LINES - 1; i > 0; i--)
+        {
+            infoLines[i] = infoLines[i - 1];
+        }
+
+        // Add new line at top
+        infoLines[0] = new InfoLine
+        {
+            Text = text,
+            TextColor = color,
+            AddedTime = Time.time
+        };
+
+        // Update display
+        RefreshInfoDisplay();
+
+        // Show panel and reset timer
+        infoBackground.color = new Color(0.1f, 0.1f, 0.1f, 0.9f);
+        infoPanel.SetActive(true);
+        infoDisplayTimer = INFO_DISPLAY_DURATION;
+
+        // Publish event for logging (Discord webhook, etc.)
+        EventBus.Publish(new InfoPanelMessageEvent
+        {
+            Message = text,
+            Timestamp = Time.time
+        });
+    }
+
+    /// <summary>
+    /// Refreshes the info panel text display from the line history.
+    /// </summary>
+    private void RefreshInfoDisplay()
+    {
+        for (int i = 0; i < MAX_INFO_LINES; i++)
+        {
+            if (infoLineTexts[i] != null)
+            {
+                infoLineTexts[i].text = infoLines[i].Text;
+                infoLineTexts[i].color = infoLines[i].TextColor;
+
+                // Fade older lines slightly
+                float age = Time.time - infoLines[i].AddedTime;
+                float ageFade = Mathf.Clamp01(1f - (age / 10f) * 0.3f); // Fade to 70% over 10 seconds
+                var color = infoLineTexts[i].color;
+                color.a = string.IsNullOrEmpty(infoLines[i].Text) ? 0f : ageFade;
+                infoLineTexts[i].color = color;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Displays a voice dictation phrase in the info panel.
     /// </summary>
     public void ShowVoiceDictation(string phrase)
     {
-        if (voiceDictationPanel == null || string.IsNullOrEmpty(phrase)) return;
+        if (infoPanel == null || string.IsNullOrEmpty(phrase)) return;
 
-        voiceDictationText.text = $"Player: \"{phrase}\"";
-
-        // Reset colors
-        voiceDictationBackground.color = new Color(0.1f, 0.1f, 0.1f, 0.9f);
-        voiceDictationText.color = new Color(0.9f, 0.9f, 0.9f);
-
-        voiceDictationPanel.SetActive(true);
-        voiceDictationTimer = VOICE_DICTATION_DURATION;
+        // Voice dictation style - light gray text
+        Color voiceColor = new Color(0.9f, 0.9f, 0.9f);
+        AddInfoLine($"Player: \"{phrase}\"", voiceColor);
 
         Debug.Log($"[StatusBar] Showing voice dictation: \"{phrase}\"");
+    }
+
+    /// <summary>
+    /// Displays a tip/instructional message in the info panel.
+    /// </summary>
+    public void ShowTip(string tip)
+    {
+        if (infoPanel == null || string.IsNullOrEmpty(tip)) return;
+
+        // Tip style - green text (matches original instructional pause tip color)
+        Color tipColor = new Color(0.7f, 0.9f, 0.7f);
+        AddInfoLine($"TIP: {tip}", tipColor);
+
+        Debug.Log($"[StatusBar] Showing tip: \"{tip}\"");
     }
 
     /// <summary>
@@ -594,52 +609,68 @@ public class StatusBar : MonoBehaviour
     }
 
     /// <summary>
-    /// Hides the voice dictation display.
+    /// Hides the info panel and clears all lines.
     /// </summary>
-    public void HideVoiceDictation()
+    public void HideInfoPanel()
     {
-        if (voiceDictationPanel != null)
+        if (infoPanel != null)
         {
-            voiceDictationPanel.SetActive(false);
+            infoPanel.SetActive(false);
         }
-        voiceDictationTimer = 0f;
+        infoDisplayTimer = 0f;
+
+        // Clear all lines
+        for (int i = 0; i < MAX_INFO_LINES; i++)
+        {
+            infoLines[i] = new InfoLine { Text = "", TextColor = Color.white, AddedTime = 0f };
+        }
     }
 
     /// <summary>
-    /// Updates the voice dictation display timer with fade out.
+    /// Legacy method - provided for API compatibility.
     /// </summary>
-    private void UpdateVoiceDictationDisplay()
+    public void HideVoiceDictation()
     {
-        if (voiceDictationTimer > 0f)
-        {
-            voiceDictationTimer -= Time.deltaTime;
+        // No-op - lines auto-fade now
+    }
 
-            // Fade out during last 0.5 seconds
-            if (voiceDictationTimer <= 0.5f && voiceDictationTimer > 0f)
+    /// <summary>
+    /// Updates the unified info panel display timer with fade out.
+    /// </summary>
+    private void UpdateInfoPanel()
+    {
+        if (infoDisplayTimer > 0f)
+        {
+            infoDisplayTimer -= Time.deltaTime;
+
+            // Refresh display to update age-based fading
+            RefreshInfoDisplay();
+
+            // Fade out entire panel during last 1 second
+            if (infoDisplayTimer <= 1f && infoDisplayTimer > 0f)
             {
-                float alpha = voiceDictationTimer / 0.5f;
-                if (voiceDictationBackground != null)
+                float alpha = infoDisplayTimer / 1f;
+                if (infoBackground != null)
                 {
-                    var bgColor = voiceDictationBackground.color;
-                    bgColor.a = 0.85f * alpha;
-                    voiceDictationBackground.color = bgColor;
+                    var bgColor = infoBackground.color;
+                    bgColor.a = 0.9f * alpha;
+                    infoBackground.color = bgColor;
                 }
-                if (voiceDictationText != null)
+
+                // Also fade all text lines
+                for (int i = 0; i < MAX_INFO_LINES; i++)
                 {
-                    var textColor = voiceDictationText.color;
-                    textColor.a = alpha;
-                    voiceDictationText.color = textColor;
+                    if (infoLineTexts[i] != null)
+                    {
+                        var color = infoLineTexts[i].color;
+                        color.a *= alpha;
+                        infoLineTexts[i].color = color;
+                    }
                 }
             }
-            else if (voiceDictationTimer <= 0f)
+            else if (infoDisplayTimer <= 0f)
             {
-                HideVoiceDictation();
-
-                // Reset colors for next display
-                if (voiceDictationBackground != null)
-                    voiceDictationBackground.color = new Color(0.1f, 0.1f, 0.1f, 0.85f);
-                if (voiceDictationText != null)
-                    voiceDictationText.color = new Color(0.9f, 0.9f, 0.9f);
+                HideInfoPanel();
             }
         }
     }
@@ -757,86 +788,33 @@ public class StatusBar : MonoBehaviour
     #region Scan Highlight HUD
 
     /// <summary>
-    /// Displays scan highlight info in the HUD below the Cooper indicator.
+    /// Displays scan highlight info in the unified info panel.
     /// </summary>
     /// <param name="label">The label text (e.g., "Building", "Exit Route")</param>
     /// <param name="tacticalRelevance">The tactical relevance description</param>
     public void ShowScanHighlight(string label, string tacticalRelevance)
     {
-        if (scanHighlightPanel == null) return;
+        if (infoPanel == null) return;
 
-        scanLabelText.text = label;
-        scanTacticalText.text = tacticalRelevance;
+        // Scan highlight style - cyan/blue text
+        Color scanColor = new Color(0.5f, 0.8f, 1f);
 
-        // Adjust panel height based on content
-        bool hasTactical = !string.IsNullOrEmpty(tacticalRelevance);
-        var panelRect = scanHighlightPanel.GetComponent<RectTransform>();
-        panelRect.sizeDelta = new Vector2(95f, hasTactical ? 45f : 25f);
-        scanTacticalText.gameObject.SetActive(hasTactical);
+        // Combine label and tactical relevance if provided
+        string displayText = string.IsNullOrEmpty(tacticalRelevance)
+            ? $"[Scan] {label}"
+            : $"[Scan] {label} - {tacticalRelevance}";
 
-        scanHighlightPanel.SetActive(true);
-        scanDisplayTimer = SCAN_DISPLAY_DURATION;
+        AddInfoLine(displayText, scanColor);
 
         Debug.Log($"[StatusBar] Showing scan highlight: {label}");
     }
 
     /// <summary>
-    /// Hides the scan highlight HUD display.
+    /// Legacy method - provided for API compatibility.
     /// </summary>
     public void HideScanHighlight()
     {
-        if (scanHighlightPanel != null)
-        {
-            scanHighlightPanel.SetActive(false);
-        }
-        scanDisplayTimer = 0f;
-    }
-
-    /// <summary>
-    /// Updates the scan highlight display timer.
-    /// </summary>
-    private void UpdateScanHighlightDisplay()
-    {
-        if (scanDisplayTimer > 0f)
-        {
-            scanDisplayTimer -= Time.deltaTime;
-
-            // Fade out during last 0.5 seconds
-            if (scanDisplayTimer <= 0.5f && scanDisplayTimer > 0f)
-            {
-                float alpha = scanDisplayTimer / 0.5f;
-                if (scanBackgroundImage != null)
-                {
-                    var bgColor = scanBackgroundImage.color;
-                    bgColor.a = 0.85f * alpha;
-                    scanBackgroundImage.color = bgColor;
-                }
-                if (scanLabelText != null)
-                {
-                    var labelColor = scanLabelText.color;
-                    labelColor.a = alpha;
-                    scanLabelText.color = labelColor;
-                }
-                if (scanTacticalText != null)
-                {
-                    var tacticalColor = scanTacticalText.color;
-                    tacticalColor.a = alpha;
-                    scanTacticalText.color = tacticalColor;
-                }
-            }
-            else if (scanDisplayTimer <= 0f)
-            {
-                HideScanHighlight();
-
-                // Reset colors for next display
-                if (scanBackgroundImage != null)
-                    scanBackgroundImage.color = new Color(0.05f, 0.15f, 0.25f, 0.85f);
-                if (scanLabelText != null)
-                    scanLabelText.color = new Color(0.5f, 0.8f, 1f);
-                if (scanTacticalText != null)
-                    scanTacticalText.color = new Color(0.7f, 0.7f, 0.7f);
-            }
-        }
+        // No-op - lines auto-fade now
     }
 
     #endregion
@@ -922,4 +900,13 @@ public class StatusBar : MonoBehaviour
     }
 
     #endregion
+}
+
+/// <summary>
+/// Event published when a message is added to the info panel.
+/// </summary>
+public struct InfoPanelMessageEvent
+{
+    public string Message;
+    public float Timestamp;
 }
