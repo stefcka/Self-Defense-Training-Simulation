@@ -193,7 +193,16 @@ public class InstructionalPauseManager : MonoBehaviour
             if (lower.Contains(phrase.ToLower()))
             {
                 Debug.Log($"[InstructionalPause] Voice command matched: '{phrase}' in '{transcription}' - Dismissing pause!");
+
+                // If resuming from arrival_start, trigger scanning_intro after a delay
+                bool wasArrivalStart = currentPauseId == "arrival_start";
+
                 ResumePause();
+
+                if (wasArrivalStart)
+                {
+                    StartCoroutine(DelayedTriggerPause("scanning_intro", 1f));
+                }
                 return;
             }
         }
@@ -357,9 +366,9 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "arrival_start",
-            Title = "Ready to Begin",
-            Content = "Your safety is the priority.",
-            Tip = "Say \"START SCENARIO\" or press any button to begin.",
+            Title = "Say \"START SCENARIO\".",
+            Content = " ",
+            Tip = " ",
             TriggerState = ScenarioState.None, // Triggered manually after arrival_intro
             CanSkip = true
         });

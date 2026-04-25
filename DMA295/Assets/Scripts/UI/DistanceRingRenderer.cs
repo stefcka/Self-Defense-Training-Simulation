@@ -25,7 +25,7 @@ public class DistanceRingRenderer : MonoBehaviour
     [SerializeField] private float yellowZoneMax = 3f; 
     [SerializeField] private float redZoneMax = 1.8f;    
 
-    [SerializeField] private float maxRenderDistance = 6.3f; // 21 feet
+    [SerializeField] private float maxRenderDistance = 15f; // ~50 feet - show rings from further away
     [SerializeField] private float ringWidth = 0.08f;
     [SerializeField] private float ringHeight = 0.02f; // Height of ring mesh above ground position
 
@@ -102,9 +102,24 @@ public class DistanceRingRenderer : MonoBehaviour
         }
     }
 
+    private float debugLogTimer = 0f;
+
     private void Update()
     {
         UpdateRings();
+
+        // Periodic debug logging
+        debugLogTimer += Time.deltaTime;
+        if (debugLogTimer >= 2f)
+        {
+            debugLogTimer = 0f;
+            int npcCount = NPCManager.Instance?.ActiveNPCs?.Count ?? 0;
+            int ringCount = npcRings.Count;
+            if (npcCount > 0 || ringCount > 0)
+            {
+                Debug.Log($"[DistanceRingRenderer] Active NPCs: {npcCount}, Ring sets: {ringCount}");
+            }
+        }
     }
 
     private void UpdateRings()
