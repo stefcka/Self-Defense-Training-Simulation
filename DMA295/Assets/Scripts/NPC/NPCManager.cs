@@ -50,158 +50,18 @@ public class NPCManager : MonoBehaviour
             return;
         }
         Instance = this;
-
-        // Resolve prefabs in Awake to ensure references are captured
-        // before any other scripts' Start methods run
-        ResolvePrefabs();
     }
 
     private void Start()
     {
+        
         FindSpawnPoints();
         SubscribeToScenarioEvents();
-
-        // Subscribe to NPC destruction tracking for debugging
-        NPCBase.OnNPCDestroying += OnNPCDestroying;
-    }
-
-    private void OnNPCDestroying(NPCBase npc, string stackTrace)
-    {
-        // Only log if an NPC we're tracking is being destroyed externally (not through DespawnNPC)
-        if (npc != null && npcRegistry.ContainsKey(npc.NPCId))
-        {
-            Debug.LogWarning($"[NPCManager] NPC {npc.NPCId} destroyed externally (not via DespawnNPC)");
-        }
-    }
-
-    /// <summary>
-    /// Resolves prefabs for all NPC types using this priority:
-    /// 1. Inspector-assigned prefab (if it's a true prefab asset)
-    /// 2. Resources folder (Prefabs/NPC/{Type})
-    /// 3. Scene placeholder as template (disabled, cloned when spawning)
-    /// </summary>
-    private void ResolvePrefabs()
-    {
-        pedestrianPrefab = ResolvePrefab(pedestrianPrefab, NPCType.Pedestrian, "Pedestrian_Placeholder");
-        oldLadyPrefab = ResolvePrefab(oldLadyPrefab, NPCType.OldLady, "OldLady_Placeholder");
-        homelessPrefab = ResolvePrefab(homelessPrefab, NPCType.Homeless, "Homeless_Placeholder");
-        criminalPrefab = ResolvePrefab(criminalPrefab, NPCType.Criminal, "Criminal_Placeholder");
-        busDriverPrefab = ResolvePrefab(busDriverPrefab, NPCType.BusDriver, "BusDriver_Placeholder");
-
-        Debug.Log($"[NPCManager] Prefabs resolved - " +
-                  $"Pedestrian: {GetPrefabStatus(pedestrianPrefab)}, " +
-                  $"OldLady: {GetPrefabStatus(oldLadyPrefab)}, " +
-                  $"Homeless: {GetPrefabStatus(homelessPrefab)}, " +
-                  $"Criminal: {GetPrefabStatus(criminalPrefab)}, " +
-                  $"BusDriver: {GetPrefabStatus(busDriverPrefab)}");
-    }
-
-    private string GetPrefabStatus(GameObject prefab)
-    {
-        if (prefab == null) return "NULL";
-        // Scene objects have a valid scene, prefab assets don't
-        return prefab.scene.IsValid() ? $"{prefab.name} (template)" : $"{prefab.name} (prefab)";
-    }
-
-    private GameObject ResolvePrefab(GameObject inspectorPrefab, NPCType type, string placeholderName)
-    {
-        // 1. Check if inspector-assigned prefab is a true prefab asset (not a scene object)
-        if (inspectorPrefab != null && !inspectorPrefab.scene.IsValid())
-        {
-            DisablePlaceholder(placeholderName);
-            return inspectorPrefab;
-        }
-
-        // 2. Try loading from Resources (preferred method)
-        string resourcePath = $"Prefabs/NPC/{type}";
-        GameObject resourcePrefab = Resources.Load<GameObject>(resourcePath);
-        if (resourcePrefab != null)
-        {
-            Debug.Log($"[NPCManager] Loaded {type} from Resources");
-            DisablePlaceholder(placeholderName);
-            // Also hide inspector-assigned scene object if it exists
-            if (inspectorPrefab != null && inspectorPrefab.scene.IsValid())
-            {
-                HideTemplate(inspectorPrefab);
-            }
-            return resourcePrefab;
-        }
-
-        // 3. Use inspector-assigned scene object as template
-        if (inspectorPrefab != null && inspectorPrefab.scene.IsValid())
-        {
-            Debug.Log($"[NPCManager] Using scene template for {type}: {inspectorPrefab.name}");
-            HideTemplate(inspectorPrefab);
-            return inspectorPrefab;
-        }
-
-        // 4. Fallback: Search for placeholder by name
-        GameObject placeholder = FindPlaceholderInScene(placeholderName);
-        if (placeholder != null)
-        {
-            Debug.Log($"[NPCManager] Using placeholder for {type}: {placeholderName}");
-            HideTemplate(placeholder);
-            return placeholder;
-        }
-
-        Debug.LogWarning($"[NPCManager] No prefab found for {type}");
-        return null;
-    }
-
-    private void DisablePlaceholder(string placeholderName)
-    {
-        GameObject placeholder = FindPlaceholderInScene(placeholderName);
-        if (placeholder != null)
-        {
-            Debug.Log($"[NPCManager] Disabling placeholder: {placeholderName}");
-            HideTemplate(placeholder);
-        }
-    }
-
-    /// <summary>
-    /// Hides a template object without deactivating it.
-    /// We move it far below the scene instead of SetActive(false) to preserve the reference.
-    /// </summary>
-    private void HideTemplate(GameObject template)
-    {
-        if (template == null) return;
-
-        // Option: Move to hidden location instead of deactivating
-        // This keeps the GameObject active and reference valid
-        template.transform.position = new Vector3(0, -1000f, 0);
-
-        // Disable renderers so it's invisible even if somehow visible
-        foreach (var renderer in template.GetComponentsInChildren<Renderer>())
-        {
-            renderer.enabled = false;
-        }
-
-        Debug.Log($"[NPCManager] Hidden template '{template.name}' at y=-1000");
-    }
-
-    private GameObject FindPlaceholderInScene(string placeholderName)
-    {
-        // First try active objects (faster)
-        GameObject found = GameObject.Find(placeholderName);
-        if (found != null) return found;
-
-        // Search all objects including inactive (more efficient than Resources.FindObjectsOfTypeAll)
-        var allObjects = FindObjectsByType<Transform>(FindObjectsInactive.Include);
-        foreach (var t in allObjects)
-        {
-            if (t.gameObject.name == placeholderName)
-            {
-                return t.gameObject;
-            }
-        }
-
-        return null;
     }
 
     private void OnDestroy()
     {
         UnsubscribeFromScenarioEvents();
-        NPCBase.OnNPCDestroying -= OnNPCDestroying;
     }
 
     private void FindSpawnPoints()
@@ -297,14 +157,6 @@ public class NPCManager : MonoBehaviour
 
         GameObject npcObj = Instantiate(prefab, position, rotation, transform);
         npcObj.SetActive(true); // Enable since placeholder may be disabled
-
-        // Re-enable renderers (they may be disabled if spawning from hidden template)
-        var renderers = npcObj.GetComponentsInChildren<Renderer>(true); // Include inactive
-        foreach (var renderer in renderers)
-        {
-            renderer.enabled = true;
-        }
-
         NPCBase npc = npcObj.GetComponent<NPCBase>();
 
         if (npc == null)
@@ -314,16 +166,12 @@ public class NPCManager : MonoBehaviour
             return null;
         }
 
-        // Store reference to source prefab for re-instantiation if needed
-        npc.SetSourcePrefab(prefab);
-
         // Register and activate
         activeNPCs.Add(npc);
         npcRegistry[npc.NPCId] = npc;
         npc.Activate();
 
-        Debug.Log($"[NPCManager] Spawned {type} at {position}" +
-                  $" (spawnPoint: {(spawnPoint != null ? spawnPoint.name : "NULL")})");
+        Debug.Log($"[NPCManager] Spawned {type} at {position}");
 
         return npc;
     }
@@ -338,6 +186,8 @@ public class NPCManager : MonoBehaviour
         npc.Deactivate();
         activeNPCs.Remove(npc);
         npcRegistry.Remove(npc.NPCId);
+
+        Debug.Log($"[NPCManager] Despawned {npc.Type}");
 
         Destroy(npc.gameObject);
     }

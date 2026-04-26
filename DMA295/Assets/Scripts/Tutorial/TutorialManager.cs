@@ -17,7 +17,6 @@ public class TutorialManager : MonoBehaviour
 
     [Header("Prerequisites")]
     [SerializeField] private int[] scenarioPrerequisites = { 1, 3 }; // Module 1 and 3 required
-    [SerializeField] private bool unlockAllModules = true; // Dev mode: unlock all modules
 
     [Header("Current State")]
     [SerializeField] private int currentModule = -1;
@@ -51,21 +50,6 @@ public class TutorialManager : MonoBehaviour
     private void Start()
     {
         UpdateDoorStates();
-        EnsureHandPointerUI();
-    }
-
-    /// <summary>
-    /// Ensures HandPointerUI exists for controller pointer interaction.
-    /// This provides the visual ray from controllers, matching BusStopScenario behavior.
-    /// </summary>
-    private void EnsureHandPointerUI()
-    {
-        if (FindAnyObjectByType<HandPointerUI>() == null)
-        {
-            GameObject pointerObj = new GameObject("HandPointerUI");
-            pointerObj.AddComponent<HandPointerUI>();
-            Debug.Log("[TutorialManager] Added HandPointerUI for controller interaction");
-        }
     }
 
     #region Progress Management
@@ -92,9 +76,6 @@ public class TutorialManager : MonoBehaviour
 
     public bool IsModuleUnlocked(int moduleIndex)
     {
-        // Dev mode: all modules unlocked for testing
-        if (unlockAllModules) return true;
-
         // Module 1 is always unlocked
         if (moduleIndex == 0) return true;
 
@@ -114,9 +95,6 @@ public class TutorialManager : MonoBehaviour
 
     public bool CanAccessScenario()
     {
-        // Dev mode: scenario always accessible
-        if (unlockAllModules) return true;
-
         foreach (int prereq in scenarioPrerequisites)
         {
             if (!progress.IsModuleCompleted(prereq - 1)) // Convert to 0-indexed
@@ -150,23 +128,12 @@ public class TutorialManager : MonoBehaviour
             // Check if scene exists in build settings
             if (IsSceneInBuild(sceneName))
             {
-                Debug.Log($"[TutorialManager] Loading module scene: {sceneName}");
-
-                // Use GameManager if available, otherwise direct load
-                if (GameManager.Instance != null)
-                {
-                    GameManager.Instance.LoadScene(sceneName);
-                }
-                else
-                {
-                    Debug.LogWarning("[TutorialManager] GameManager not found, using direct scene load");
-                    UnityEngine.SceneManagement.SceneManager.LoadScene(sceneName);
-                }
+                GameManager.Instance?.LoadScene(sceneName);
             }
             else
             {
                 // Scene doesn't exist - use in-hub module display
-                Debug.Log($"[TutorialManager] Module scene '{sceneName}' not in build settings, using in-hub display");
+                Debug.Log($"[TutorialManager] Module scene '{sceneName}' not found, using in-hub display");
                 StartModuleInHub(moduleIndex);
             }
         }

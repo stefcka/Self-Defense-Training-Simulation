@@ -214,9 +214,6 @@ public class VRSceneSetup : EditorWindow
         if (playerSystems.GetComponent<FencePositionDetector>() == null)
             playerSystems.AddComponent<FencePositionDetector>();
 
-        if (playerSystems.GetComponent<FencePositionGuide>() == null)
-            playerSystems.AddComponent<FencePositionGuide>();
-
         if (playerSystems.GetComponent<GestureRecognizer>() == null)
             playerSystems.AddComponent<GestureRecognizer>();
 
@@ -228,9 +225,6 @@ public class VRSceneSetup : EditorWindow
 
         if (playerSystems.GetComponent<StrikeDetector>() == null)
             playerSystems.AddComponent<StrikeDetector>();
-
-        if (playerSystems.GetComponent<FenceVisualFeedback>() == null)
-            playerSystems.AddComponent<FenceVisualFeedback>();
 
         // Create NPC Manager
         var npcManager = Object.FindAnyObjectByType<NPCManager>();
@@ -284,7 +278,6 @@ public class VRSceneSetup : EditorWindow
             "- GameManager (with EventLogger, ScoringSystem)\n" +
             "- PlayerSystems:\n" +
             "  - FencePositionDetector\n" +
-            "  - FenceVisualFeedback\n" +
             "  - GestureRecognizer\n" +
             "  - CooperStateTracker\n" +
             "  - DodgeDetector\n" +
@@ -308,13 +301,13 @@ public class VRSceneSetup : EditorWindow
         }
 
         // Add Cooper Border Renderer
-        var cooperBorder = Object.FindAnyObjectByType<StatusBar>();
+        var cooperBorder = Object.FindAnyObjectByType<CooperIndicator>();
         if (cooperBorder == null)
         {
-            GameObject borderObj = new GameObject("StatusBar");
+            GameObject borderObj = new GameObject("CooperIndicator");
             borderObj.transform.SetParent(uiSystems.transform);
-            cooperBorder = borderObj.AddComponent<StatusBar>();
-            Debug.Log("Created StatusBar");
+            cooperBorder = borderObj.AddComponent<CooperIndicator>();
+            Debug.Log("Created CooperIndicator");
         }
 
         // Add Verbal Playlist Panel Manager
@@ -365,7 +358,7 @@ public class VRSceneSetup : EditorWindow
 
         EditorUtility.DisplayDialog("UI Systems Setup",
             "UI systems added to scene:\n\n" +
-            "- StatusBar (screen border effect)\n" +
+            "- CooperIndicator (screen border effect)\n" +
             "- VerbalPlaylistPanelManager (phrase panels)\n" +
             "- PauseMenu (palm-gaze activation)\n" +
             "- CountdownTimerUI (5-minute countdown)\n" +

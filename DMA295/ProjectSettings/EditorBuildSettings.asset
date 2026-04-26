@@ -17,21 +17,6 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/TutorialHub.unity
     guid: d1a2f4de6ac1af04c88c2a067fdc280e
-  - enabled: 1
-    path: Assets/Scenes/Tutorial_Module1_Awareness.unity
-    guid: 08592c06464222248a15d796610f87a4
-  - enabled: 1
-    path: Assets/Scenes/Tutorial_Module2_Psychology.unity
-    guid: 458efaf0cb0ba1548b2c80039a9a0c7f
-  - enabled: 1
-    path: Assets/Scenes/Tutorial_Module3_Verbal.unity
-    guid: b32c4f24971353749b88640f70f48b35
-  - enabled: 1
-    path: Assets/Scenes/Tutorial_Module4_Physical.unity
-    guid: c80616a693d5a244d86cc21700c97403
-  - enabled: 1
-    path: Assets/Scenes/Tutorial_Module5_Mental.unity
-    guid: d7c01bec255f24a42b39d2a9104a17cc
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 560aba89a28253d44a03799d88c173bb, type: 2}

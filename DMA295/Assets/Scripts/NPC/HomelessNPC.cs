@@ -24,7 +24,7 @@ public class HomelessNPC : NPCBase
     }
 
     [Header("Homeless Settings")]
-    [SerializeField] private float walkSpeed = 2f; // Fast, erratic
+    [SerializeField] private float walkSpeed = 1.8f; // Fast, erratic
     [SerializeField] private float harassmentDuration = 30f;
     [SerializeField] private float faceSavingExitWindow = 10f;
 
@@ -52,32 +52,8 @@ public class HomelessNPC : NPCBase
         base.Awake();
         npcType = NPCType.Homeless;
 
-        // Get or add NavMeshAgent - required for navigation
         if (navAgent == null)
             navAgent = GetComponent<NavMeshAgent>();
-
-        if (navAgent == null)
-        {
-            navAgent = gameObject.AddComponent<NavMeshAgent>();
-            navAgent.speed = walkSpeed;
-            navAgent.angularSpeed = 120f;
-            navAgent.acceleration = 8f;
-            navAgent.stoppingDistance = 0.5f;
-            navAgent.autoBraking = true;
-            Debug.Log("[HomelessNPC] Added NavMeshAgent component at runtime");
-        }
-
-        // Get or add AudioSource - required for speaking hallucination/harassment/escalated lines
-        if (audioSource == null)
-        {
-            audioSource = gameObject.AddComponent<AudioSource>();
-            audioSource.playOnAwake = false;
-            audioSource.spatialBlend = 1f; // 3D audio
-            audioSource.rolloffMode = AudioRolloffMode.Linear;
-            audioSource.minDistance = 1f;
-            audioSource.maxDistance = 10f;
-            Debug.Log("[HomelessNPC] Added AudioSource component at runtime");
-        }
     }
 
     protected override void Start()
@@ -133,9 +109,8 @@ public class HomelessNPC : NPCBase
         }
     }
 
-    protected override void OnDestroy()
+    private void OnDestroy()
     {
-        base.OnDestroy();
         EventBus.Unsubscribe<VerbalCommandIssuedEvent>(OnVerbalCommand);
     }
 
@@ -180,15 +155,10 @@ public class HomelessNPC : NPCBase
                 break;
         }
 
-        // Update animator - use walkSpeed when moving, 0 when stopped
-        if (animator != null)
+        // Update animator
+        if (animator != null && navAgent != null)
         {
-            bool isMoving = homelessState == HomelessState.Enter ||
-                           homelessState == HomelessState.Harassment ||
-                           homelessState == HomelessState.FaceSavingExit ||
-                           homelessState == HomelessState.Wander;
-            float speed = isMoving ? walkSpeed : 0f;
-            SetAnimatorFloat("Speed", speed);
+            SetAnimatorFloat("Speed", navAgent.velocity.magnitude);
             SetAnimatorBool("IsAgitated", homelessState == HomelessState.Escalate ||
                                           homelessState == HomelessState.ReEscalate);
         }
@@ -206,21 +176,6 @@ public class HomelessNPC : NPCBase
         // Walk erratically, muttering to hallucination
         if (navAgent != null)
         {
-            // Ensure on NavMesh
-            if (!navAgent.isOnNavMesh)
-            {
-                if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 5f, NavMesh.AllAreas))
-                {
-                    navAgent.Warp(hit.position);
-                    Debug.Log($"[HomelessNPC] Warped to NavMesh at {hit.position}");
-                }
-                else
-                {
-                    Debug.LogWarning($"[HomelessNPC] Cannot find NavMesh near {transform.position}");
-                    return;
-                }
-            }
-
             navAgent.speed = walkSpeed;
 
             // Head toward bus stop area

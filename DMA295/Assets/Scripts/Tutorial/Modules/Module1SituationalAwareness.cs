@@ -39,15 +39,8 @@ public class Module1SituationalAwareness : TutorialModuleBase
 
     protected override void Start()
     {
-        Debug.Log("[Module1] ========== START ==========");
-        Debug.Log($"[Module1] Scene: {UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}");
-
         moduleName = "Situational Awareness";
         moduleIndex = 0;
-
-        // Create exercises at runtime if not assigned
-        CreateExercisesIfNeeded();
-        Debug.Log($"[Module1] Exercises created: cooper={cooperExercise != null}, ooda={oodaExercise != null}, leftOfBang={leftOfBangExercise != null}");
 
         // Set up exercises list
         exercises.Clear();
@@ -55,160 +48,7 @@ public class Module1SituationalAwareness : TutorialModuleBase
         if (oodaExercise != null) exercises.Add(oodaExercise);
         if (leftOfBangExercise != null) exercises.Add(leftOfBangExercise);
 
-        // Create module UI if not assigned
-        CreateModuleUIIfNeeded();
-
         base.Start();
-    }
-
-    /// <summary>
-    /// Creates exercise components at runtime if not assigned in inspector.
-    /// </summary>
-    private void CreateExercisesIfNeeded()
-    {
-        if (cooperExercise == null)
-        {
-            GameObject exerciseObj = new GameObject("CooperColorCodeExercise");
-            exerciseObj.transform.SetParent(transform);
-            cooperExercise = exerciseObj.AddComponent<CooperColorCodeExercise>();
-            Debug.Log("[Module1] Created CooperColorCodeExercise at runtime");
-        }
-
-        if (oodaExercise == null)
-        {
-            GameObject exerciseObj = new GameObject("OODALoopExercise");
-            exerciseObj.transform.SetParent(transform);
-            oodaExercise = exerciseObj.AddComponent<OODALoopExercise>();
-            Debug.Log("[Module1] Created OODALoopExercise at runtime");
-        }
-
-        if (leftOfBangExercise == null)
-        {
-            GameObject exerciseObj = new GameObject("LeftOfBangExercise");
-            exerciseObj.transform.SetParent(transform);
-            leftOfBangExercise = exerciseObj.AddComponent<LeftOfBangExercise>();
-            Debug.Log("[Module1] Created LeftOfBangExercise at runtime");
-        }
-    }
-
-    /// <summary>
-    /// Creates module UI at runtime if not assigned.
-    /// </summary>
-    private void CreateModuleUIIfNeeded()
-    {
-        if (moduleUI != null) return;
-
-        // Find camera for UI positioning
-        Transform cameraTransform = Camera.main?.transform;
-        if (cameraTransform == null)
-        {
-            var cameraRig = FindAnyObjectByType<OVRCameraRig>();
-            if (cameraRig != null)
-                cameraTransform = cameraRig.centerEyeAnchor;
-        }
-
-        if (cameraTransform == null)
-        {
-            Debug.LogWarning("[Module1] No camera found for UI positioning");
-            return;
-        }
-
-        // Create world-space canvas
-        moduleUI = new GameObject("Module1UI");
-        moduleUI.transform.SetParent(transform);
-
-        Canvas canvas = moduleUI.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.WorldSpace;
-        canvas.sortingOrder = 100;
-
-        var scaler = moduleUI.AddComponent<UnityEngine.UI.CanvasScaler>();
-        scaler.dynamicPixelsPerUnit = 10f;
-
-        moduleUI.AddComponent<UnityEngine.UI.GraphicRaycaster>();
-
-        // Position in front of camera
-        moduleUI.transform.position = cameraTransform.position + cameraTransform.forward * 2f;
-        moduleUI.transform.rotation = Quaternion.LookRotation(moduleUI.transform.position - cameraTransform.position);
-        moduleUI.transform.localScale = Vector3.one * 0.002f;
-
-        RectTransform canvasRect = canvas.GetComponent<RectTransform>();
-        canvasRect.sizeDelta = new Vector2(800, 600);
-
-        // Create background panel
-        GameObject bgPanel = new GameObject("Background");
-        bgPanel.transform.SetParent(moduleUI.transform, false);
-        var bgImage = bgPanel.AddComponent<UnityEngine.UI.Image>();
-        bgImage.color = new Color(0.1f, 0.1f, 0.15f, 0.9f);
-        RectTransform bgRect = bgPanel.GetComponent<RectTransform>();
-        bgRect.anchorMin = Vector2.zero;
-        bgRect.anchorMax = Vector2.one;
-        bgRect.offsetMin = Vector2.zero;
-        bgRect.offsetMax = Vector2.zero;
-
-        // Create title
-        GameObject titleObj = new GameObject("Title");
-        titleObj.transform.SetParent(moduleUI.transform, false);
-        moduleTitle = titleObj.AddComponent<TMPro.TextMeshProUGUI>();
-        moduleTitle.text = "Module 1: Situational Awareness";
-        moduleTitle.fontSize = 48;
-        moduleTitle.fontStyle = TMPro.FontStyles.Bold;
-        moduleTitle.color = Color.white;
-        moduleTitle.alignment = TMPro.TextAlignmentOptions.Center;
-        RectTransform titleRect = titleObj.GetComponent<RectTransform>();
-        titleRect.anchorMin = new Vector2(0, 0.85f);
-        titleRect.anchorMax = new Vector2(1, 1);
-        titleRect.offsetMin = new Vector2(20, 0);
-        titleRect.offsetMax = new Vector2(-20, -20);
-
-        // Create progress text
-        GameObject progressObj = new GameObject("Progress");
-        progressObj.transform.SetParent(moduleUI.transform, false);
-        progressText = progressObj.AddComponent<TMPro.TextMeshProUGUI>();
-        progressText.text = "Exercise 1 of 3";
-        progressText.fontSize = 24;
-        progressText.color = new Color(0.7f, 0.7f, 0.7f);
-        progressText.alignment = TMPro.TextAlignmentOptions.Center;
-        RectTransform progressRect = progressObj.GetComponent<RectTransform>();
-        progressRect.anchorMin = new Vector2(0, 0.75f);
-        progressRect.anchorMax = new Vector2(1, 0.85f);
-        progressRect.offsetMin = new Vector2(20, 0);
-        progressRect.offsetMax = new Vector2(-20, 0);
-
-        // Create exit button
-        GameObject exitObj = new GameObject("ExitButton");
-        exitObj.transform.SetParent(moduleUI.transform, false);
-        var exitImage = exitObj.AddComponent<UnityEngine.UI.Image>();
-        exitImage.color = new Color(0.6f, 0.2f, 0.2f);
-        exitButton = exitObj.AddComponent<UnityEngine.UI.Button>();
-        exitButton.targetGraphic = exitImage;
-        RectTransform exitRect = exitObj.GetComponent<RectTransform>();
-        exitRect.anchorMin = new Vector2(0.8f, 0.05f);
-        exitRect.anchorMax = new Vector2(0.95f, 0.12f);
-        exitRect.offsetMin = Vector2.zero;
-        exitRect.offsetMax = Vector2.zero;
-
-        GameObject exitTextObj = new GameObject("Text");
-        exitTextObj.transform.SetParent(exitObj.transform, false);
-        var exitText = exitTextObj.AddComponent<TMPro.TextMeshProUGUI>();
-        exitText.text = "Exit";
-        exitText.fontSize = 24;
-        exitText.color = Color.white;
-        exitText.alignment = TMPro.TextAlignmentOptions.Center;
-        RectTransform exitTextRect = exitTextObj.GetComponent<RectTransform>();
-        exitTextRect.anchorMin = Vector2.zero;
-        exitTextRect.anchorMax = Vector2.one;
-        exitTextRect.offsetMin = Vector2.zero;
-        exitTextRect.offsetMax = Vector2.zero;
-
-        Debug.Log("[Module1] Created module UI at runtime");
-
-        // Auto-start the module when scene loads (if not in TutorialHub)
-        string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-        if (currentScene == "Tutorial_Module1_Awareness")
-        {
-            Debug.Log("[Module1] Auto-starting module (dedicated scene)");
-            Invoke(nameof(StartModule), 0.5f); // Short delay to let everything initialize
-        }
     }
 
     public override void StartModule()
@@ -269,7 +109,7 @@ public class Module1SituationalAwareness : TutorialModuleBase
 #endif
 
         // Check for Cooper Border Renderer
-        var cooperBorder = FindAnyObjectByType<StatusBar>();
+        var cooperBorder = FindAnyObjectByType<CooperIndicator>();
         return cooperBorder != null;
     }
 

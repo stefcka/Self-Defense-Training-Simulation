@@ -54,11 +54,6 @@ public class AnimatorControllerGenerator : EditorWindow
 
         var rootStateMachine = controller.layers[0].stateMachine;
 
-        // Load animation clips from CityPeople
-        var idleClip = LoadAnimationClip("Assets/DenysAlmaral/CityPeople/Animations/idle_m_1_200f.fbx");
-        var walkClip = LoadAnimationClip("Assets/DenysAlmaral/CityPeople/Animations/locom_m_basicWalk_30f.fbx");
-        var runClip = LoadAnimationClip("Assets/DenysAlmaral/CityPeople/Animations/locom_m_running_20f.fbx");
-
         // States
         var idle = rootStateMachine.AddState("Idle", new Vector3(0, 0, 0));
         var walk = rootStateMachine.AddState("Walk", new Vector3(200, 0, 0));
@@ -66,20 +61,6 @@ public class AnimatorControllerGenerator : EditorWindow
         var shoveGrabFlee = rootStateMachine.AddState("ShoveGrabFlee", new Vector3(400, 0, 0));
         var disengage = rootStateMachine.AddState("Disengage", new Vector3(400, -100, 0));
         var run = rootStateMachine.AddState("Run", new Vector3(200, 100, 0));
-
-        // Assign animation clips
-        if (idleClip != null)
-        {
-            idle.motion = idleClip;
-            purseGlance.motion = idleClip;
-            disengage.motion = idleClip;
-        }
-        if (walkClip != null)
-        {
-            walk.motion = walkClip;
-            shoveGrabFlee.motion = walkClip;
-        }
-        if (runClip != null) run.motion = runClip;
 
         rootStateMachine.defaultState = idle;
 
@@ -155,29 +136,12 @@ public class AnimatorControllerGenerator : EditorWindow
 
         var rootStateMachine = controller.layers[0].stateMachine;
 
-        // Load animation clips from CityPeople
-        var idleClip = LoadAnimationClip("Assets/DenysAlmaral/CityPeople/Animations/idle_m_2_220f.fbx");
-        var walkClip = LoadAnimationClip("Assets/DenysAlmaral/CityPeople/Animations/locom_m_slowWalk_40f.fbx");
-
         // States
         var idle = rootStateMachine.AddState("Idle", new Vector3(0, 0, 0));
         var walk = rootStateMachine.AddState("Walk", new Vector3(200, 0, 0));
         var idleAgitated = rootStateMachine.AddState("IdleAgitated", new Vector3(0, 100, 0));
         var walkAgitated = rootStateMachine.AddState("WalkAgitated", new Vector3(200, 100, 0));
         var gesture = rootStateMachine.AddState("Gesture", new Vector3(100, 200, 0));
-
-        // Assign animation clips
-        if (idleClip != null)
-        {
-            idle.motion = idleClip;
-            idleAgitated.motion = idleClip;
-            gesture.motion = idleClip;
-        }
-        if (walkClip != null)
-        {
-            walk.motion = walkClip;
-            walkAgitated.motion = walkClip;
-        }
 
         rootStateMachine.defaultState = idle;
 
@@ -250,10 +214,6 @@ public class AnimatorControllerGenerator : EditorWindow
 
         var rootStateMachine = controller.layers[0].stateMachine;
 
-        // Load animation clips from CityPeople
-        var idleClip = LoadAnimationClip("Assets/DenysAlmaral/CityPeople/Animations/idle_f_1_150f.fbx");
-        var walkClip = LoadAnimationClip("Assets/DenysAlmaral/CityPeople/Animations/locom_f_slowWalk_40f.fbx");
-
         // States
         var standing = rootStateMachine.AddState("Standing", new Vector3(0, 0, 0));
         var walking = rootStateMachine.AddState("Walking", new Vector3(200, 0, 0));
@@ -263,21 +223,6 @@ public class AnimatorControllerGenerator : EditorWindow
         var standingUp = rootStateMachine.AddState("StandingUp", new Vector3(400, 0, 0));
         var sittingShaken = rootStateMachine.AddState("SittingShaken", new Vector3(0, -200, 0));
         var grateful = rootStateMachine.AddState("Grateful", new Vector3(200, -200, 0));
-
-        // Assign animation clips
-        if (idleClip != null)
-        {
-            standing.motion = idleClip;
-            sitting.motion = idleClip;
-            sittingDistressed.motion = idleClip;
-            sittingShaken.motion = idleClip;
-            grateful.motion = idleClip;
-        }
-        if (walkClip != null)
-        {
-            walking.motion = walkClip;
-            standingUp.motion = walkClip; // Use walk as placeholder for standing up
-        }
 
         rootStateMachine.defaultState = standing;
 
@@ -356,22 +301,10 @@ public class AnimatorControllerGenerator : EditorWindow
 
         var rootStateMachine = controller.layers[0].stateMachine;
 
-        // Load animation clips from CityPeople
-        var idleClip = LoadAnimationClip("Assets/DenysAlmaral/CityPeople/Animations/idle_m_1_200f.fbx");
-        var walkClip = LoadAnimationClip("Assets/DenysAlmaral/CityPeople/Animations/locom_m_basicWalk_30f.fbx");
-
         // States
         var idle = rootStateMachine.AddState("Idle", new Vector3(0, 0, 0));
         var walk = rootStateMachine.AddState("Walk", new Vector3(200, 0, 0));
         var sidestep = rootStateMachine.AddState("Sidestep", new Vector3(100, 100, 0));
-
-        // Assign animation clips
-        if (idleClip != null) idle.motion = idleClip;
-        if (walkClip != null)
-        {
-            walk.motion = walkClip;
-            sidestep.motion = walkClip; // Use walk as placeholder for sidestep
-        }
 
         rootStateMachine.defaultState = idle;
 
@@ -506,26 +439,5 @@ public class AnimatorControllerGenerator : EditorWindow
         }
 
         return 0;
-    }
-
-    /// <summary>
-    /// Loads an animation clip from an FBX file.
-    /// </summary>
-    private static AnimationClip LoadAnimationClip(string fbxPath)
-    {
-        // Load all assets at path - FBX files contain multiple sub-assets
-        Object[] assets = AssetDatabase.LoadAllAssetsAtPath(fbxPath);
-
-        foreach (var asset in assets)
-        {
-            if (asset is AnimationClip clip && !clip.name.StartsWith("__preview__"))
-            {
-                Debug.Log($"[AnimatorGenerator] Loaded animation clip: {clip.name} from {fbxPath}");
-                return clip;
-            }
-        }
-
-        Debug.LogWarning($"[AnimatorGenerator] No animation clip found in: {fbxPath}");
-        return null;
     }
 }

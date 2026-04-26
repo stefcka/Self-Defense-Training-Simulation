@@ -114,7 +114,7 @@ public class EnvironmentalAudioManager : MonoBehaviour
 
         if (playIntroMusic)
         {
-            StartCoroutine(WaitForStatusBarThenPlayIntroMusic());
+            PlayIntroMusic();
         }
     }
 
@@ -456,33 +456,6 @@ public class EnvironmentalAudioManager : MonoBehaviour
     #endregion
 
     #region Intro Music
-
-    /// <summary>
-    /// Waits for StatusBar to be visible before playing intro music.
-    /// </summary>
-    private System.Collections.IEnumerator WaitForStatusBarThenPlayIntroMusic()
-    {
-        // Wait until StatusBar exists and is enabled
-        float waitTimeout = 10f;
-        float waitTime = 0f;
-
-        while (waitTime < waitTimeout)
-        {
-            if (StatusBar.Instance != null && StatusBar.Instance.IsEnabled)
-            {
-                Debug.Log("[EnvironmentalAudioManager] StatusBar is visible, playing intro music");
-                PlayIntroMusic();
-                yield break;
-            }
-
-            yield return null;
-            waitTime += Time.deltaTime;
-        }
-
-        // Timeout - play anyway
-        Debug.LogWarning("[EnvironmentalAudioManager] StatusBar not found after timeout, playing intro music anyway");
-        PlayIntroMusic();
-    }
 
     /// <summary>
     /// Plays the intro music for the configured duration.

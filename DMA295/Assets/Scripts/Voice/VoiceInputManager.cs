@@ -16,12 +16,6 @@ public class VoiceInputManager : MonoBehaviour
     [SerializeField] private VoiceBackend activeBackend = VoiceBackend.MetaDictation;
     [SerializeField] private float activationPointTime = 0.5f;
     [SerializeField] private bool requirePointingGesture = true;
-    [SerializeField] private bool autoStartListening = true;
-
-    [Header("Debug Commands")]
-    [SerializeField] private bool enableDebugCommands = true;
-    [SerializeField] private string[] debugStartCommands = { "start scenario", "start", "begin" };
-    [SerializeField] private string[] debugSkipCommands = { "skip scenario", "skip", "skip to old lady" };
 
     [Header("Verbal Playlist Phrases")]
     [SerializeField] private VerbalPlaylistConfig playlistConfig;
@@ -62,11 +56,8 @@ public class VoiceInputManager : MonoBehaviour
         if (playlistConfig == null)
         {
             playlistConfig = ScriptableObject.CreateInstance<VerbalPlaylistConfig>();
-            Debug.Log("[VoiceInput] Created default VerbalPlaylistConfig at runtime");
+            Debug.Log("[VoiceInput] Created default VerbalPlaylistConfig");
         }
-
-        // Log config status for debugging
-        LogPlaylistConfigStatus();
 
         InitializeBackend();
     }
@@ -78,44 +69,10 @@ public class VoiceInputManager : MonoBehaviour
         {
             GestureRecognizer.Instance.OnVoiceActivationTriggered += OnPointingVoiceActivation;
         }
-
-        // Auto-start listening if enabled (always-on mode for debug commands)
-        if (autoStartListening)
-        {
-            Debug.Log("[VoiceInput] Auto-start enabled - will start listening in 2 seconds...");
-            Invoke(nameof(AutoStartVoice), 2f); // Delay to let DictationService initialize
-        }
-    }
-
-    private void AutoStartVoice()
-    {
-        if (isActivated)
-        {
-            Debug.Log("[VoiceInput] Voice already activated, skipping auto-start");
-            return;
-        }
-
-        // Check if backend is ready
-        if (currentBackend == null)
-        {
-            Debug.LogWarning("[VoiceInput] Backend not ready, retrying auto-start in 1 second...");
-            Invoke(nameof(AutoStartVoice), 1f);
-            return;
-        }
-
-        // Temporarily disable pointing requirement for auto-start
-        bool wasRequirePointing = requirePointingGesture;
-        requirePointingGesture = false;
-        ActivateVoice();
-        requirePointingGesture = wasRequirePointing;
-        Debug.Log("[VoiceInput] Voice auto-started - listening for commands. Say 'start scenario' or 'skip scenario'");
     }
 
     private void OnDestroy()
     {
-        // Cancel any pending Invoke calls to prevent memory leaks
-        CancelInvoke();
-
         if (GestureRecognizer.Instance != null)
         {
             GestureRecognizer.Instance.OnVoiceActivationTriggered -= OnPointingVoiceActivation;
@@ -128,9 +85,6 @@ public class VoiceInputManager : MonoBehaviour
     {
         if (!isActivated) return;
 
-        // Don't deactivate if auto-start is enabled (always-on mode)
-        if (autoStartListening) return;
-
         // Check if still pointing (if required)
         if (requirePointingGesture && GestureRecognizer.Instance != null)
         {
@@ -141,63 +95,11 @@ public class VoiceInputManager : MonoBehaviour
         }
     }
 
-    private void LogPlaylistConfigStatus()
-    {
-        if (playlistConfig == null)
-        {
-            Debug.LogWarning("[VoiceInput] PlaylistConfig is NULL - no verbal phrases configured!");
-            return;
-        }
-
-        int totalPhrases =
-            (playlistConfig.askPhrases?.Length ?? 0) +
-            (playlistConfig.tellPhrases?.Length ?? 0) +
-            (playlistConfig.qualifiedPhrases?.Length ?? 0) +
-            (playlistConfig.escalatedPhrases?.Length ?? 0) +
-            (playlistConfig.crisisDeEscalationPhrases?.Length ?? 0) +
-            (playlistConfig.interventionPhrases?.Length ?? 0);
-
-        Debug.Log($"[VoiceInput] PlaylistConfig loaded with {totalPhrases} total phrases:");
-        Debug.Log($"  - Ask: {playlistConfig.askPhrases?.Length ?? 0} phrases");
-        Debug.Log($"  - Tell: {playlistConfig.tellPhrases?.Length ?? 0} phrases");
-        Debug.Log($"  - Qualified: {playlistConfig.qualifiedPhrases?.Length ?? 0} phrases");
-        Debug.Log($"  - Escalated: {playlistConfig.escalatedPhrases?.Length ?? 0} phrases");
-        Debug.Log($"  - Crisis De-Escalation: {playlistConfig.crisisDeEscalationPhrases?.Length ?? 0} phrases");
-        Debug.Log($"  - Intervention: {playlistConfig.interventionPhrases?.Length ?? 0} phrases");
-    }
-
     #region Backend Management
 
     private void InitializeBackend()
     {
-        VoiceBackend backendToUse = activeBackend;
-
-        // In Editor with Quest Link, Meta's Voice SDK Mic.cs doesn't detect Quest microphone
-        // Fall back to UnityKeyword which uses Unity's Microphone API (works with Quest Link)
-#if UNITY_EDITOR
-        if (activeBackend == VoiceBackend.MetaDictation)
-        {
-            // Log available microphones for debugging
-            string[] mics = Microphone.devices;
-            Debug.Log($"[VoiceInput] Available microphones ({mics.Length}):");
-            foreach (var mic in mics)
-            {
-                Debug.Log($"  - {mic}");
-            }
-
-            if (mics.Length > 0)
-            {
-                Debug.LogWarning("[VoiceInput] MetaDictation doesn't work with Quest Link - switching to UnityKeyword backend");
-                backendToUse = VoiceBackend.UnityKeyword;
-            }
-            else
-            {
-                Debug.LogError("[VoiceInput] No microphones found! Check Quest Link audio settings.");
-            }
-        }
-#endif
-
-        switch (backendToUse)
+        switch (activeBackend)
         {
             case VoiceBackend.Porcupine:
                 currentBackend = gameObject.AddComponent<PorcupineVoiceBackend>();
@@ -215,7 +117,6 @@ public class VoiceInputManager : MonoBehaviour
             case VoiceBackend.UnityKeyword:
             default:
                 currentBackend = gameObject.AddComponent<UnityKeywordBackend>();
-                Debug.Log("[VoiceInput] Using Unity Keyword backend");
                 break;
         }
 
@@ -232,13 +133,6 @@ public class VoiceInputManager : MonoBehaviour
 
         // Add wake words
         keywords.AddRange(wakeWords);
-
-        // Add debug commands (start scenario, skip scenario, etc.)
-        if (enableDebugCommands)
-        {
-            keywords.AddRange(debugStartCommands);
-            keywords.AddRange(debugSkipCommands);
-        }
 
         // Add verbal playlist phrases
         if (playlistConfig != null)
@@ -310,19 +204,6 @@ public class VoiceInputManager : MonoBehaviour
         lastRecognizedPhrase = phrase;
         OnPhraseRecognized?.Invoke(phrase);
 
-        // Publish to EventBus for cross-scene listeners (like StatusBar)
-        EventBus.Publish(new VoicePhraseRecognizedEvent
-        {
-            Phrase = phrase,
-            Timestamp = Time.time
-        });
-
-        // Check for debug commands first
-        if (enableDebugCommands && TryHandleDebugCommand(phrase))
-        {
-            return; // Debug command handled, don't process as verbal phrase
-        }
-
         // Classify the phrase
         VerbalPhase phase = ClassifyPhrase(phrase);
         detectedPhase = phase;
@@ -339,80 +220,6 @@ public class VoiceInputManager : MonoBehaviour
             });
 
             Debug.Log($"[VoiceInput] Verbal command detected: {phase} - \"{phrase}\"");
-        }
-    }
-
-    private bool TryHandleDebugCommand(string phrase)
-    {
-        if (!enableDebugCommands)
-        {
-            Debug.Log("[VoiceInput] Debug commands disabled");
-            return false;
-        }
-
-        string lower = phrase.ToLower().Trim();
-        Debug.Log($"[VoiceInput] Checking debug command: \"{lower}\"");
-
-        // Check for skip commands
-        foreach (var cmd in debugSkipCommands)
-        {
-            if (lower.Contains(cmd.ToLower()))
-            {
-                Debug.Log($"[VoiceInput] DEBUG: Skip command matched - \"{phrase}\" contains \"{cmd}\"");
-                HandleSkipScenarioCommand();
-                return true;
-            }
-        }
-
-        // Check for start commands
-        foreach (var cmd in debugStartCommands)
-        {
-            if (lower.Contains(cmd.ToLower()))
-            {
-                Debug.Log($"[VoiceInput] DEBUG: Start command matched - \"{phrase}\" contains \"{cmd}\"");
-                HandleStartScenarioCommand();
-                return true;
-            }
-        }
-
-        Debug.Log($"[VoiceInput] No debug command matched for: \"{phrase}\"");
-        return false;
-    }
-
-    private void HandleStartScenarioCommand()
-    {
-        // If instructional pause is active, resume it instead of starting scenario
-        var pauseManager = InstructionalPauseManager.Instance;
-        if (pauseManager != null && pauseManager.IsPaused)
-        {
-            Debug.Log("[VoiceInput] Resuming instructional pause via voice command");
-            pauseManager.ResumePause();
-            return;
-        }
-
-        var stateMachine = FindAnyObjectByType<ScenarioStateMachine>();
-        if (stateMachine != null)
-        {
-            Debug.Log("[VoiceInput] Starting scenario via voice command");
-            stateMachine.StartScenario();
-        }
-        else
-        {
-            Debug.LogWarning("[VoiceInput] No ScenarioStateMachine found to start");
-        }
-    }
-
-    private void HandleSkipScenarioCommand()
-    {
-        var stateMachine = FindAnyObjectByType<ScenarioStateMachine>();
-        if (stateMachine != null)
-        {
-            Debug.Log("[VoiceInput] Skipping to OldLadyArrival via voice command");
-            stateMachine.TransitionTo(ScenarioState.OldLadyArrival);
-        }
-        else
-        {
-            Debug.LogWarning("[VoiceInput] No ScenarioStateMachine found to skip");
         }
     }
 
@@ -470,7 +277,61 @@ public enum VoiceBackend
     MetaDictation   // Meta Quest on-device dictation (recommended for Quest)
 }
 
-// Note: VerbalPlaylistConfig is now in its own file (VerbalPlaylistConfig.cs)
+
+/// <summary>
+/// Configuration for verbal playlist phrases.
+/// </summary>
+[CreateAssetMenu(fileName = "VerbalPlaylistConfig", menuName = "StandGuard/Verbal Playlist Config")]
+public class VerbalPlaylistConfig : ScriptableObject
+{
+    [Header("Ask Phase")]
+    public string[] askPhrases = {
+        "excuse me",
+        "please step back",
+        "can you give me some space",
+        "i need some personal space"
+    };
+
+    [Header("Tell Phase")]
+    public string[] tellPhrases = {
+        "step back",
+        "stop",
+        "back off",
+        "you need to leave"
+    };
+
+    [Header("Qualified Cooperation")]
+    public string[] qualifiedPhrases = {
+        "if you stay back we can talk",
+        "i don't want any trouble",
+        "let's keep this civil"
+    };
+
+    [Header("Escalated Phase")]
+    public string[] escalatedPhrases = {
+        "stay back",
+        "final warning",
+        "i will defend myself",
+        "don't come any closer"
+    };
+
+    [Header("Crisis De-Escalation")]
+    public string[] crisisDeEscalationPhrases = {
+        "let's all calm down",
+        "hey what time is it",
+        "excuse me do you have the time",
+        "is that your bus"
+    };
+
+    [Header("Intervention Phrases")]
+    public string[] interventionPhrases = {
+        "leave her alone",
+        "that's enough",
+        "i'm calling the police",
+        "security",
+        "help"
+    };
+}
 
 /// <summary>
 /// Interface for voice recognition backends.

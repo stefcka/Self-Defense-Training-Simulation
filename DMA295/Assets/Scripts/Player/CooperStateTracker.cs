@@ -48,10 +48,8 @@ public class CooperStateTracker : MonoBehaviour
     [SerializeField] private CooperState currentState = CooperState.White;
     [SerializeField] private int currentScanCount = 0;
     [SerializeField] private string focusedNPCId = null;
-    private float stateEnterTime = 0f;
 
     public CooperState CurrentState => currentState;
-    public float TimeInCurrentState => Time.time - stateEnterTime;
     public string FocusedNPCId => focusedNPCId;
     public int ScanCount => currentScanCount;
 
@@ -104,7 +102,6 @@ public class CooperStateTracker : MonoBehaviour
         {
             var previousState = currentState;
             currentState = newState;
-            stateEnterTime = Time.time;
 
             OnStateChanged?.Invoke(previousState, newState);
 
@@ -324,7 +321,9 @@ public class CooperStateTracker : MonoBehaviour
     /// </summary>
     public bool HasBeenInStateFor(CooperState state, float duration)
     {
-        return currentState == state && TimeInCurrentState >= duration;
+        // Would need timer tracking per state
+        // For now, just return if currently in state
+        return currentState == state;
     }
 
     #endregion

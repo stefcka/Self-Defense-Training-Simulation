@@ -230,86 +230,21 @@ public class ScoringSystem : MonoBehaviour
         var category = GetCategory("Distance Management");
         if (category == null) return;
 
-        int score = 0;
+        int score = 50;
 
-        // Check for dodge events (up to 25 points)
+        // Check for dodge events
         var dodgeEvents = events.FindAll(e => e.EventType == PlayerEventType.DodgeDetected);
-        score += Mathf.Min(dodgeEvents.Count * 10, 25);
+        if (dodgeEvents.Count > 0)
+            score += 25;
 
-        // Analyze fence quality during Phase 2 (up to 50 points)
+        // Check for fence when in danger zone
         var fenceEvents = events.FindAll(e => e.EventType == PlayerEventType.FenceStateChange);
-        var phase2Events = events.FindAll(e =>
-            e.EventType == PlayerEventType.ScenarioStateChange &&
-            e.Metadata.TryGetValue("NewState", out string state) &&
-            (state.Contains("Phase2") || state.Contains("Interview") || state.Contains("Escalation")));
-
-        if (phase2Events.Count > 0)
+        foreach (var e in fenceEvents)
         {
-            float phase2Start = phase2Events[0].Timestamp;
-
-            // Count fence states during Phase 2
-            int goodFenceCount = 0;
-            int partialFenceCount = 0;
-            int absentFenceCount = 0;
-
-            foreach (var e in fenceEvents)
+            if (e.Metadata.TryGetValue("NewQuality", out string quality) &&
+                (quality == "Good" || quality == "Partial"))
             {
-                if (e.Timestamp >= phase2Start)
-                {
-                    if (e.Metadata.TryGetValue("NewQuality", out string quality))
-                    {
-                        if (quality == "Good") goodFenceCount++;
-                        else if (quality == "Partial") partialFenceCount++;
-                        else absentFenceCount++;
-                    }
-                }
-            }
-
-            int totalFenceChanges = goodFenceCount + partialFenceCount + absentFenceCount;
-            if (totalFenceChanges > 0)
-            {
-                // Award points based on fence quality ratio
-                float goodRatio = (float)goodFenceCount / totalFenceChanges;
-                float partialRatio = (float)partialFenceCount / totalFenceChanges;
-
-                score += Mathf.RoundToInt(goodRatio * 40);      // Up to 40 for good fence
-                score += Mathf.RoundToInt(partialRatio * 10);   // Up to 10 for partial
-            }
-            else
-            {
-                // No fence changes during Phase 2 - check if fence was already up
-                var lastFenceBeforePhase2 = fenceEvents.FindLast(e => e.Timestamp < phase2Start);
-                if (lastFenceBeforePhase2.Metadata != null &&
-                    lastFenceBeforePhase2.Metadata.TryGetValue("NewQuality", out string q) &&
-                    q == "Good")
-                {
-                    score += 30; // Maintained good fence throughout
-                }
-            }
-        }
-
-        // Bonus: Had fence up when criminal first approached (up to 25 points)
-        PlayerEvent? criminalApproachEvent = null;
-        foreach (var e in events)
-        {
-            if (e.EventType == PlayerEventType.NPCStateChange &&
-                e.Metadata.TryGetValue("NPCId", out string npcId) && npcId.Contains("Criminal") &&
-                e.Metadata.TryGetValue("NewState", out string npcState) && npcState.Contains("Approach"))
-            {
-                criminalApproachEvent = e;
-                break;
-            }
-        }
-
-        if (criminalApproachEvent.HasValue && criminalApproachEvent.Value.Timestamp > 0)
-        {
-            // Find fence state at that moment
-            var fenceAtApproach = fenceEvents.FindLast(e => e.Timestamp <= criminalApproachEvent.Value.Timestamp);
-            if (fenceAtApproach.Metadata != null &&
-                fenceAtApproach.Metadata.TryGetValue("NewQuality", out string fenceQuality))
-            {
-                if (fenceQuality == "Good") score += 25;
-                else if (fenceQuality == "Partial") score += 15;
+                score += 5;
             }
         }
 

@@ -59,21 +59,6 @@ public class TutorialHubSetup : MonoBehaviour
     private void Start()
     {
         SetupDoors();
-        EnsureHandPointerUI();
-    }
-
-    /// <summary>
-    /// Ensures HandPointerUI exists for controller pointer interaction.
-    /// This provides the visual ray and handles pointing/trigger input.
-    /// </summary>
-    private void EnsureHandPointerUI()
-    {
-        if (FindAnyObjectByType<HandPointerUI>() == null)
-        {
-            GameObject pointerObj = new GameObject("HandPointerUI");
-            pointerObj.AddComponent<HandPointerUI>();
-            Debug.Log("[TutorialHubSetup] Added HandPointerUI for controller interaction");
-        }
     }
 
     /// <summary>
@@ -289,10 +274,10 @@ public class TutorialHubSetup : MonoBehaviour
             starIcon.SetActive(false);
         }
 
-        // Add collider for interaction - NOT a trigger so Physics.Raycast can hit it
+        // Add collider for interaction
         BoxCollider collider = doorObj.AddComponent<BoxCollider>();
         collider.size = new Vector3(1.2f, 2.2f, 0.3f);
-        collider.isTrigger = false; // Must be non-trigger for Physics.Raycast to reliably hit
+        collider.isTrigger = true;
 
         return doorObj;
     }

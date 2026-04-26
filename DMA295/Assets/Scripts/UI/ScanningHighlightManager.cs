@@ -40,6 +40,11 @@ public class ScanningHighlightManager : MonoBehaviour
     [SerializeField] private Color highlightColor = new Color(0.5f, 0.8f, 1f); // Light blue
     [SerializeField] private float maxEmissionIntensity = 2f;
 
+    [Header("Label Settings")]
+    [SerializeField] private float labelDistance = 0.5f; // Above object
+    [SerializeField] private float labelScale = 0.001f;
+    [SerializeField] private GameObject labelPrefab;
+
     [Header("Scan Mode Indicator")]
     [SerializeField] private bool showScanModeIndicator = true;
     [SerializeField] private float indicatorDisplayDuration = 5f;
@@ -47,18 +52,7 @@ public class ScanningHighlightManager : MonoBehaviour
     [Header("State")]
     [SerializeField] private bool isActive = false;
     [SerializeField] private int highlightedCount = 0;
-    [SerializeField] private int totalScannedCount = 0;
     [SerializeField] private bool waitingForPauseEnd = false;
-
-    /// <summary>
-    /// Total number of unique objects scanned this session (does not decrement).
-    /// </summary>
-    public int TotalScannedCount => totalScannedCount;
-
-    /// <summary>
-    /// Minimum scans required to advance from Scanning state.
-    /// </summary>
-    public const int RequiredScansToAdvance = 4;
 
     // Currently gazed object
     private GameObject currentGazeTarget = null;
@@ -73,9 +67,6 @@ public class ScanningHighlightManager : MonoBehaviour
     private Dictionary<GameObject, HighlightData> highlightedObjects = new Dictionary<GameObject, HighlightData>();
     private List<GameObject> objectsToRemove = new List<GameObject>();
 
-    // Track objects that have already been scanned (prevents re-scanning)
-    private HashSet<int> alreadyScannedObjects = new HashSet<int>();
-
     // Player reference
     private Transform playerHead;
 
@@ -84,6 +75,7 @@ public class ScanningHighlightManager : MonoBehaviour
         public Renderer Renderer;
         public Material OriginalMaterial;
         public Material HighlightMaterial;
+        public GameObject Label;
         public float Timer;
         public HighlightPhase Phase;
         public Color OriginalEmission;
@@ -114,6 +106,8 @@ public class ScanningHighlightManager : MonoBehaviour
         EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
         EventBus.Subscribe<InstructionalPauseEndedEvent>(OnInstructionalPauseEnded);
 
+        CreateScanModeIndicator();
+
         Debug.Log($"[ScanningHighlight] Started - playerHead: {(playerHead != null ? playerHead.name : "NULL")}");
     }
 
@@ -135,7 +129,7 @@ public class ScanningHighlightManager : MonoBehaviour
 
         UpdateGazeDetection();
         UpdateHighlights();
-        //UpdateScanModeIndicator();
+        UpdateScanModeIndicator();
     }
 
     #region Scan Mode Indicator
@@ -376,8 +370,7 @@ public class ScanningHighlightManager : MonoBehaviour
                 }
             }
 
-            // Check if object has already been scanned or is currently highlighted
-            if (highlightData != null && !highlightedObjects.ContainsKey(hitObject) && !alreadyScannedObjects.Contains(hitObject.GetHashCode()))
+            if (highlightData != null && !highlightedObjects.ContainsKey(hitObject))
             {
                 if (currentGazeTarget == hitObject)
                 {
@@ -442,11 +435,12 @@ public class ScanningHighlightManager : MonoBehaviour
         highlight.HighlightMaterial.EnableKeyword("_EMISSION");
         renderer.material = highlight.HighlightMaterial;
 
+        // Create label with tactical relevance
+        highlight.Label = CreateLabel(obj, data.Label, data.TacticalRelevance);
+
         highlightedObjects[obj] = highlight;
         highlightedCount = highlightedObjects.Count;
-        totalScannedCount++;
-        // Mark as scanned so it can't be scanned again
-        alreadyScannedObjects.Add(obj.GetHashCode());
+
         // Log the scan event
         EventBus.Publish(new ScanningHighlightEvent
         {
@@ -456,12 +450,102 @@ public class ScanningHighlightManager : MonoBehaviour
         });
 
         // Update Cooper Indicator HUD with scan highlight info
-        if (StatusBar.Instance != null)
+        if (CooperIndicator.Instance != null)
         {
-            StatusBar.Instance.ShowScanHighlight(data.Label, data.TacticalRelevance);
+            CooperIndicator.Instance.ShowScanHighlight(data.Label, data.TacticalRelevance);
         }
 
         Debug.Log($"[ScanningHighlight] Highlighted: {obj.name} - {data.Label}");
+    }
+
+    private GameObject CreateLabel(GameObject targetObj, string labelText, string tacticalRelevance = "")
+    {
+        GameObject labelObj;
+
+        if (labelPrefab != null)
+        {
+            labelObj = Instantiate(labelPrefab);
+        }
+        else
+        {
+            // Create simple label
+            labelObj = new GameObject("ScanLabel");
+
+            var canvas = labelObj.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+
+            labelObj.transform.localScale = Vector3.one * labelScale;
+
+            // Calculate sizes based on whether we have tactical relevance
+            bool hasTactical = !string.IsNullOrEmpty(tacticalRelevance);
+            float totalHeight = hasTactical ? 120f : 60f;
+
+            // Main label text
+            var textObj = new GameObject("Text");
+            textObj.transform.SetParent(labelObj.transform, false);
+
+            var text = textObj.AddComponent<TextMeshProUGUI>();
+            text.text = labelText;
+            text.fontSize = 36;
+            text.alignment = TextAlignmentOptions.Center;
+            text.color = highlightColor;
+            text.fontStyle = FontStyles.Bold;
+
+            var rect = textObj.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(500, 50);
+            rect.anchoredPosition = hasTactical ? new Vector2(0, 30) : Vector2.zero;
+
+            // Add tactical relevance text if provided
+            if (hasTactical)
+            {
+                var tacticalObj = new GameObject("TacticalRelevance");
+                tacticalObj.transform.SetParent(labelObj.transform, false);
+
+                var tacticalText = tacticalObj.AddComponent<TextMeshProUGUI>();
+                tacticalText.text = tacticalRelevance;
+                tacticalText.fontSize = 24;
+                tacticalText.alignment = TextAlignmentOptions.Center;
+                tacticalText.color = new Color(0.8f, 0.8f, 0.8f); // Light gray
+                tacticalText.fontStyle = FontStyles.Italic;
+
+                var tacticalRect = tacticalObj.GetComponent<RectTransform>();
+                tacticalRect.sizeDelta = new Vector2(500, 40);
+                tacticalRect.anchoredPosition = new Vector2(0, -25);
+            }
+
+            // Add background
+            var bgObj = new GameObject("Background");
+            bgObj.transform.SetParent(labelObj.transform, false);
+            bgObj.transform.SetAsFirstSibling();
+
+            var bgImage = bgObj.AddComponent<Image>();
+            bgImage.color = new Color(0, 0, 0, 0.6f);
+
+            var bgRect = bgObj.GetComponent<RectTransform>();
+            bgRect.sizeDelta = new Vector2(520, totalHeight + 10);
+        }
+
+        // Position above object
+        Bounds bounds = GetObjectBounds(targetObj);
+        labelObj.transform.position = bounds.center + Vector3.up * (bounds.extents.y + labelDistance);
+
+        return labelObj;
+    }
+
+    private Bounds GetObjectBounds(GameObject obj)
+    {
+        var renderers = obj.GetComponentsInChildren<Renderer>();
+        if (renderers.Length == 0)
+        {
+            return new Bounds(obj.transform.position, Vector3.one);
+        }
+
+        Bounds bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
+        {
+            bounds.Encapsulate(renderers[i].bounds);
+        }
+        return bounds;
     }
 
     private void UpdateHighlights()
@@ -472,6 +556,13 @@ public class ScanningHighlightManager : MonoBehaviour
         {
             var highlight = kvp.Value;
             highlight.Timer += Time.deltaTime;
+
+            // Update label to face player
+            if (highlight.Label != null && playerHead != null)
+            {
+                highlight.Label.transform.LookAt(playerHead.position);
+                highlight.Label.transform.Rotate(0, 180, 0);
+            }
 
             // Update emission based on phase
             float emission = 0f;
@@ -498,6 +589,28 @@ public class ScanningHighlightManager : MonoBehaviour
 
                 case HighlightPhase.Fading:
                     emission = Mathf.Lerp(maxEmissionIntensity * 0.3f, 0f, highlight.Timer / fadeDuration);
+
+                    // Fade label too
+                    if (highlight.Label != null)
+                    {
+                        var texts = highlight.Label.GetComponentsInChildren<TextMeshProUGUI>();
+                        var images = highlight.Label.GetComponentsInChildren<Image>();
+                        float alpha = 1f - (highlight.Timer / fadeDuration);
+
+                        foreach (var text in texts)
+                        {
+                            var c = text.color;
+                            c.a = alpha;
+                            text.color = c;
+                        }
+
+                        foreach (var img in images)
+                        {
+                            var c = img.color;
+                            c.a = alpha * 0.6f;
+                            img.color = c;
+                        }
+                    }
 
                     if (highlight.Timer >= fadeDuration)
                     {
@@ -541,6 +654,12 @@ public class ScanningHighlightManager : MonoBehaviour
             Destroy(highlight.HighlightMaterial);
         }
 
+        // Destroy label
+        if (highlight.Label != null)
+        {
+            Destroy(highlight.Label);
+        }
+
         highlightedObjects.Remove(obj);
     }
 
@@ -554,17 +673,7 @@ public class ScanningHighlightManager : MonoBehaviour
     public void Activate()
     {
         isActive = true;
-        totalScannedCount = 0; // Reset scan count for new scanning phase
-        alreadyScannedObjects.Clear(); // Allow objects to be scanned again in new session
         Debug.Log("[ScanningHighlight] Activated.");
-    }
-
-    /// <summary>
-    /// Returns true if the player has scanned enough objects to advance.
-    /// </summary>
-    public bool HasScannedEnoughObjects()
-    {
-        return totalScannedCount >= RequiredScansToAdvance;
     }
 
     /// <summary>
@@ -576,9 +685,9 @@ public class ScanningHighlightManager : MonoBehaviour
         ClearAllHighlights();
 
         // Hide Cooper Indicator scan highlight HUD
-        if (StatusBar.Instance != null)
+        if (CooperIndicator.Instance != null)
         {
-            StatusBar.Instance.HideScanHighlight();
+            CooperIndicator.Instance.HideScanHighlight();
         }
 
         Debug.Log("[ScanningHighlight] Deactivated.");
@@ -656,13 +765,13 @@ public class ScanningHighlightManager : MonoBehaviour
             else
             {
                 Activate();
-                //ShowScanModeIndicator();
+                ShowScanModeIndicator();
             }
         }
         else if (e.PreviousState == ScenarioState.Scanning)
         {
             Deactivate();
-            //HideScanModeIndicator();
+            HideScanModeIndicator();
             waitingForPauseEnd = false;
         }
     }
@@ -675,13 +784,13 @@ public class ScanningHighlightManager : MonoBehaviour
         if (waitingForPauseEnd && isActive)
         {
             waitingForPauseEnd = false;
-            //ShowScanModeIndicator();
+            ShowScanModeIndicator();
             Debug.Log("[ScanningHighlight] Pause ended - showing scan mode indicator");
         }
         else if (isActive && !waitingForPauseEnd)
         {
             // Also show if we're active but weren't waiting (backup case)
-            //ShowScanModeIndicator();
+            ShowScanModeIndicator();
             Debug.Log("[ScanningHighlight] Pause ended - showing scan mode indicator (backup)");
         }
     }

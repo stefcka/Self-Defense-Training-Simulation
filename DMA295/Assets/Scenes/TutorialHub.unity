@@ -4134,7 +4134,7 @@ MonoBehaviour:
   moduleColor: {r: 0.7, g: 0.3, b: 1, a: 1}
   lockedColor: {r: 0.3, g: 0.3, b: 0.3, a: 1}
   highlightColor: {r: 1, g: 1, b: 1, a: 1}
-  isUnlocked: 1
+  isUnlocked: 0
   isCompleted: 0
   score: 0
   interactionDistance: 1.5
@@ -4142,8 +4142,6 @@ MonoBehaviour:
   enableHandInteraction: 1
   pokeActivationDepth: 0.05
   doorCollider: {fileID: 0}
-  enableControllerInteraction: 1
-  controllerRayDistance: 10
   hoverSound: {fileID: 0}
   activateSound: {fileID: 0}
   lockedSound: {fileID: 0}
@@ -7287,7 +7285,7 @@ MonoBehaviour:
   moduleColor: {r: 0.2, g: 0.5, b: 1, a: 1}
   lockedColor: {r: 0.3, g: 0.3, b: 0.3, a: 1}
   highlightColor: {r: 1, g: 1, b: 1, a: 1}
-  isUnlocked: 1
+  isUnlocked: 0
   isCompleted: 0
   score: 0
   interactionDistance: 1.5
@@ -7295,8 +7293,6 @@ MonoBehaviour:
   enableHandInteraction: 1
   pokeActivationDepth: 0.05
   doorCollider: {fileID: 0}
-  enableControllerInteraction: 1
-  controllerRayDistance: 10
   hoverSound: {fileID: 0}
   activateSound: {fileID: 0}
   lockedSound: {fileID: 0}
@@ -8812,7 +8808,7 @@ MonoBehaviour:
   moduleColor: {r: 0.2, g: 0.8, b: 0.3, a: 1}
   lockedColor: {r: 0.3, g: 0.3, b: 0.3, a: 1}
   highlightColor: {r: 1, g: 1, b: 1, a: 1}
-  isUnlocked: 1
+  isUnlocked: 0
   isCompleted: 0
   score: 0
   interactionDistance: 1.5
@@ -8820,8 +8816,6 @@ MonoBehaviour:
   enableHandInteraction: 1
   pokeActivationDepth: 0.05
   doorCollider: {fileID: 0}
-  enableControllerInteraction: 1
-  controllerRayDistance: 10
   hoverSound: {fileID: 0}
   activateSound: {fileID: 0}
   lockedSound: {fileID: 0}
@@ -10187,8 +10181,6 @@ MonoBehaviour:
   enableHandInteraction: 1
   pokeActivationDepth: 0.05
   doorCollider: {fileID: 0}
-  enableControllerInteraction: 1
-  controllerRayDistance: 10
   hoverSound: {fileID: 0}
   activateSound: {fileID: 0}
   lockedSound: {fileID: 0}
@@ -16875,7 +16867,7 @@ MonoBehaviour:
   moduleColor: {r: 1, g: 0.3, b: 0.2, a: 1}
   lockedColor: {r: 0.3, g: 0.3, b: 0.3, a: 1}
   highlightColor: {r: 1, g: 1, b: 1, a: 1}
-  isUnlocked: 1
+  isUnlocked: 0
   isCompleted: 0
   score: 0
   interactionDistance: 1.5
@@ -16883,8 +16875,6 @@ MonoBehaviour:
   enableHandInteraction: 1
   pokeActivationDepth: 0.05
   doorCollider: {fileID: 0}
-  enableControllerInteraction: 1
-  controllerRayDistance: 10
   hoverSound: {fileID: 0}
   activateSound: {fileID: 0}
   lockedSound: {fileID: 0}

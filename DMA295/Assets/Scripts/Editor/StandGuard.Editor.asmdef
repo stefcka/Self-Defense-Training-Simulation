@@ -7,9 +7,7 @@
         "Oculus.VR.Editor",
         "Oculus.Interaction",
         "Oculus.Interaction.OVR",
-        "StandGuard",
-        "Unity.AI.Navigation",
-        "Unity.InputSystem"
+        "StandGuard"
     ],
     "includePlatforms": [
         "Editor"

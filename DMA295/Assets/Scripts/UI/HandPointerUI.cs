@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using System.Collections.Generic;
@@ -22,7 +22,7 @@ public class HandPointerUI : MonoBehaviour
     [SerializeField] private Color rayHitColor = new Color(0f, 1f, 0.5f, 0.8f);
 
     [Header("Debug")]
-    [SerializeField] private bool debugMode = false;
+    [SerializeField] private bool debugMode = true;
 
     // Dual pointer support - one for each controller
     private LineRenderer leftLineRenderer;
@@ -40,12 +40,6 @@ public class HandPointerUI : MonoBehaviour
     // Controller tracking
     private OVRCameraRig cameraRig;
     private bool useController = false;
-
-    // for slider
-    private Slider activeSlider = null;
-    private bool isDraggingSlider = false;
-    private Camera uiCamera;
-    private Vector3 lastHitPoint;
 
     private void Start()
     {
@@ -65,8 +59,6 @@ public class HandPointerUI : MonoBehaviour
             Debug.Log($"[HandPointerUI] LeftControllerAnchor: {(cameraRig.leftControllerAnchor != null ? cameraRig.leftControllerAnchor.name : "null")}");
             Debug.Log($"[HandPointerUI] RightControllerAnchor: {(cameraRig.rightControllerAnchor != null ? cameraRig.rightControllerAnchor.name : "null")}");
         }
-
-        uiCamera = Camera.main;
     }
 
     private void SetupLineRenderer()
@@ -112,13 +104,6 @@ public class HandPointerUI : MonoBehaviour
         {
             HidePointer();
         }
-
-        // ✅ CONTINUOUS DRAGGING
-        if (isDraggingSlider && activeSlider != null)
-        {
-            UpdateSliderValueFromWorldHit();
-        }
-
     }
 
     private bool TryHandTracking()
@@ -317,8 +302,6 @@ public class HandPointerUI : MonoBehaviour
         Ray ray = new Ray(origin, direction);
         RaycastHit hit;
 
-
-
         // Try raycast against ALL layers
         if (Physics.Raycast(ray, out hit, raycastDistance, Physics.AllLayers))
         {
@@ -335,28 +318,18 @@ public class HandPointerUI : MonoBehaviour
 
             if (button != null || selectable != null)
             {
-                if (uiCamera != null)
-                {
-                    pointerEventData.position = uiCamera.WorldToScreenPoint(hit.point);
-                    pointerEventData.delta = Vector2.zero;
-                }
-
-
                 if (lineRenderer != null)
                 {
                     lineRenderer.SetPosition(1, hit.point);
                     lineRenderer.startColor = rayHitColor;
                     lineRenderer.endColor = rayHitColor;
                 }
-
-                lastHitPoint = hit.point;
-
                 return hit.collider.gameObject;
             }
         }
         else if (debugMode)
         {
-            //Log when raycast hits nothing - show ray info
+            // Log when raycast hits nothing - show ray info
             Debug.Log($"[HandPointerUI] Raycast MISS - origin: {origin:F2}, dir: {direction:F2}");
         }
 
@@ -486,12 +459,6 @@ public class HandPointerUI : MonoBehaviour
         if (slider != null && slider.interactable)
         {
             Debug.Log($"[HandPointerUI] Slider interaction: {slider.name}");
-
-            activeSlider = slider;
-            isDraggingSlider = true;
-
-
-
             return;
         }
 
@@ -501,16 +468,6 @@ public class HandPointerUI : MonoBehaviour
 
     private void OnPinchEnd(GameObject hitObject)
     {
-        if (isDraggingSlider && activeSlider != null)
-        {
-            Debug.Log("slider Pinch has ended.");
-
-            activeSlider = null;
-            isDraggingSlider = false;
-            return;
-        }
-
-
         if (currentHovered != null)
         {
             ExecutePointerUp(currentHovered);
@@ -561,31 +518,4 @@ public class HandPointerUI : MonoBehaviour
     {
         HidePointer();
     }
-    private void UpdateSliderValueFromWorldHit()
-    {
-        if (activeSlider == null) return;
-
-        RectTransform sliderRect = activeSlider.GetComponent<RectTransform>();
-
-        Vector2 localPoint;
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(
-            sliderRect,
-            uiCamera.WorldToScreenPoint(lastHitPoint),
-            uiCamera,
-            out localPoint);
-
-        float width = sliderRect.rect.width;
-
-        float normalized = Mathf.InverseLerp(
-            -width / 2f,
-            width / 2f,
-            localPoint.x
-        );
-
-        activeSlider.SetValueWithoutNotify(normalized);
-    }
 }
-
-
-
-

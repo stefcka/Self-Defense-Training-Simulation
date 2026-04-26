@@ -28,9 +28,6 @@ public class GameManager : MonoBehaviour
     [SerializeField] private bool isPaused = false;
     [SerializeField] private bool isLoading = false;
 
-    [Header("Debug")]
-    [SerializeField] private bool enableDebugFeatures = true;
-
     // Events
     public event Action OnGamePaused;
     public event Action OnGameResumed;
@@ -120,22 +117,6 @@ public class GameManager : MonoBehaviour
                     else
                     {
                         Debug.Log($"[GameManager] Tracking origin already FloorLevel on attempt {attempt + 1}");
-                    }
-
-                    // Enable hand tracking support (hands + controllers simultaneously)
-                    OVRManager.instance.isInsightPassthroughEnabled = false;
-
-                    // Try to set hand tracking support via reflection (property may vary by SDK version)
-                    var handTrackingProp = typeof(OVRManager).GetProperty("HandTrackingSupport");
-                    if (handTrackingProp != null)
-                    {
-                        // HandTrackingSupport enum: 0=ControllersOnly, 1=HandsOnly, 2=ControllersAndHands
-                        handTrackingProp.SetValue(OVRManager.instance, 2); // ControllersAndHands
-                        Debug.Log("[GameManager] Set HandTrackingSupport to ControllersAndHands");
-                    }
-                    else
-                    {
-                        Debug.Log("[GameManager] HandTrackingSupport property not found - may need manual configuration");
                     }
 
                     // Also try to recenter
@@ -306,13 +287,11 @@ public class GameManager : MonoBehaviour
         // Setup UI colliders for hand tracking interaction
         UIColliderSetup.SetupAllCanvases();
 
-        // Run button tests in MainMenu scene (Editor only)
-#if UNITY_EDITOR
-        if (scene.name == "MainMenu" && enableDebugFeatures)
+        // Run button tests in MainMenu scene
+        if (scene.name == "MainMenu")
         {
             RunMainMenuTests();
         }
-#endif
 
         // Notify listeners
         OnSceneLoadCompleted?.Invoke(scene.name);
@@ -321,7 +300,6 @@ public class GameManager : MonoBehaviour
         EventBus.Publish(new SceneLoadedEvent { SceneName = scene.name });
     }
 
-#if UNITY_EDITOR
     private void RunMainMenuTests()
     {
         var tester = FindAnyObjectByType<MainMenuButtonTests>();
@@ -333,7 +311,6 @@ public class GameManager : MonoBehaviour
         }
         tester.RunTests();
     }
-#endif
 
     private void OnSceneUnloaded(Scene scene)
     {

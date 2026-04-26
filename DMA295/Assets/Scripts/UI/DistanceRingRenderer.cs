@@ -19,15 +19,15 @@ public class DistanceRingRenderer : MonoBehaviour
     public static DistanceRingRenderer Instance { get; private set; }
 
     [Header("Ring Settings")]
-    [SerializeField] private float greenZoneMin = 3f;  
-    [SerializeField] private float greenZoneMax = 4f;    
-    [SerializeField] private float yellowZoneMin = 1.8f; 
-    [SerializeField] private float yellowZoneMax = 3f; 
-    [SerializeField] private float redZoneMax = 1.8f;    
+    [SerializeField] private float greenZoneMin = 1.8f;  // 6 feet
+    [SerializeField] private float greenZoneMax = 3f;    // 10 feet
+    [SerializeField] private float yellowZoneMin = 1.2f; // 4 feet
+    [SerializeField] private float yellowZoneMax = 1.8f; // 6 feet
+    [SerializeField] private float redZoneMax = 1.2f;    // 4 feet
 
-    [SerializeField] private float maxRenderDistance = 15f; // ~50 feet - show rings from further away
-    [SerializeField] private float ringWidth = 0.08f;
-    [SerializeField] private float ringHeight = 0.02f; // Height of ring mesh above ground position
+    [SerializeField] private float maxRenderDistance = 4.5f; // 15 feet
+    [SerializeField] private float ringWidth = 0.05f;
+    [SerializeField] private float ringHeight = 0.01f;
 
     [Header("Colors")]
     [SerializeField] private Color greenColor = new Color(0.2f, 0.8f, 0.2f, 0.7f);
@@ -55,36 +55,12 @@ public class DistanceRingRenderer : MonoBehaviour
     {
         if (Instance != null && Instance != this)
         {
-            // Only destroy this component, not the entire GameObject
-            // This prevents accidentally destroying an NPC when the prefab incorrectly includes this component
-            Debug.LogWarning($"[DistanceRingRenderer] Duplicate instance on {gameObject.name} - destroying component only, not gameObject");
-            Destroy(this);
+            Destroy(gameObject);
             return;
         }
         Instance = this;
 
         CreateRingMaterial();
-
-        // Start active - rings will show for any NPC within range
-        enabled = true;
-    }
-
-    private void Start()
-    {
-        EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
-    }
-
-    private void OnDestroy()
-    {
-        EventBus.Unsubscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
-    }
-
-    private void OnScenarioStateChanged(ScenarioStateChangedEvent e)
-    {
-        // Log state changes for debugging
-        Debug.Log($"[DistanceRingRenderer] State changed: {e.PreviousState} -> {e.NewState}");
-
-        // Keep rings active - they will show for any NPC within maxRenderDistance
     }
 
     private void CreateRingMaterial()
@@ -98,54 +74,28 @@ public class DistanceRingRenderer : MonoBehaviour
 
             ringMaterial = new Material(shader);
             ringMaterial.EnableKeyword("_EMISSION");
-            ringMaterial.renderQueue = 3100; // Render on top of geometry
         }
     }
-
-    private float debugLogTimer = 0f;
 
     private void Update()
     {
         UpdateRings();
-
-        // Periodic debug logging
-        debugLogTimer += Time.deltaTime;
-        if (debugLogTimer >= 2f)
-        {
-            debugLogTimer = 0f;
-            int npcCount = NPCManager.Instance?.ActiveNPCs?.Count ?? 0;
-            int ringCount = npcRings.Count;
-            if (npcCount > 0 || ringCount > 0)
-            {
-                Debug.Log($"[DistanceRingRenderer] Active NPCs: {npcCount}, Ring sets: {ringCount}");
-            }
-        }
     }
 
     private void UpdateRings()
     {
         if (NPCManager.Instance == null)
-        {
-            Debug.LogWarning("[DistanceRingRenderer] NPCManager.Instance is null");
             return;
-        }
 
         var activeNPCs = NPCManager.Instance.ActiveNPCs;
         Transform playerHead = HandTrackingState.Instance?.HeadTransform;
 
         if (playerHead == null)
-        {
-            Debug.LogWarning("[DistanceRingRenderer] playerHead is null");
             return;
-        }
 
         // Update or create rings for each NPC
         foreach (var npc in activeNPCs)
         {
-            // Skip destroyed NPCs (can happen if NPC despawned during iteration)
-            if (npc == null)
-                continue;
-
             float distance = npc.GetDistanceToPlayer();
 
             if (distance <= maxRenderDistance)
@@ -153,7 +103,6 @@ public class DistanceRingRenderer : MonoBehaviour
                 // Ensure ring set exists
                 if (!npcRings.ContainsKey(npc))
                 {
-                    Debug.Log($"[DistanceRingRenderer] Creating rings for {npc.name} at distance {distance:F1}m");
                     CreateRingSet(npc);
                 }
 
@@ -268,7 +217,7 @@ public class DistanceRingRenderer : MonoBehaviour
     private void UpdateRingSet(NPCBase npc, RingSet ringSet)
     {
         Vector3 npcPos = npc.transform.position;
-        npcPos.y = 0.08f; // Above sidewalk level
+        npcPos.y = 0.01f; // Slightly above ground
 
         // Position rings at NPC location
         if (ringSet.GreenRing != null)
