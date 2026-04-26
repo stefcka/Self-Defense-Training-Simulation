@@ -389,12 +389,25 @@ public class InstructionalPauseManager : MonoBehaviour
 
         AddPauseDefinition(new InstructionalPause
         {
-            Id = "pedestrian_intro",
+            Id = "pedestrian_intro1",
             Title = "Distance Awareness",
             Content = "The colored rings show safe distances from others.",
             Tip = "Green = safe, Yellow = reactionary gap, Red = danger.",
-            NarrationClip = LoadNarrationClip("N_Boundary Testing_2"),
+            //NarrationClip = LoadNarrationClip("N_Boundary Testing_2"),
             TriggerState = ScenarioState.Pedestrian,
+            ShowTipOnly = true,
+            //AutoResumeAfter = 2f // Auto-continue after 2 seconds
+        });
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "pedestrian_intro2",
+            Title = "Distance Awareness",
+            Content = "Stay outside the green ring.",
+            Tip = "Green = safe, Yellow = reactionary gap, Red = danger.",
+            NarrationClip = LoadNarrationClip("N_Boundary Testing_2"),
+            TriggerState = ScenarioState.None, // Triggered after pedestrian_intro1
+            ShowTipOnly = true,
             AutoResumeAfter = 2f // Auto-continue after 2 seconds
         });
 
@@ -637,6 +650,12 @@ public class InstructionalPauseManager : MonoBehaviour
             if (pause.Id == "arrival_intro")
             {
                 StartCoroutine(DelayedTriggerPause("arrival_start", 1f));
+            }
+
+            // Chain pedestrian_intro1 -> pedestrian_intro2 with 1 second delay
+            if (pause.Id == "pedestrian_intro1")
+            {
+                StartCoroutine(DelayedTriggerPause("pedestrian_intro2", 1f));
             }
 
             currentPauseId = "";
