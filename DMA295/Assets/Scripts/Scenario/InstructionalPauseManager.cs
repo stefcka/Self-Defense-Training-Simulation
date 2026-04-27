@@ -233,6 +233,45 @@ public class InstructionalPauseManager : MonoBehaviour
                      "could help or hinder you in an emergency.",
             Tip = "Look around now to identify key features of this bus stop.",
             TriggerState = ScenarioState.Scanning,
+<<<<<<< HEAD
+=======
+            CanSkip = true,
+            ShowTipOnly = true // Don't freeze time, just show the tip
+        });
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "pedestrian_intro1",
+            Title = "Distance Awareness",
+            Content = "The colored rings show safe distances from others.",
+            Tip = "Green = safe, Yellow = reactionary gap, Red = danger.",
+            //NarrationClip = LoadNarrationClip("N_Boundary Testing_2"),
+            TriggerState = ScenarioState.Pedestrian,
+            ShowTipOnly = true,
+            //AutoResumeAfter = 2f // Auto-continue after 2 seconds
+        });
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "pedestrian_intro2",
+            Title = "Distance Awareness",
+            Content = "Stay outside the green ring.",
+            Tip = "Green = safe, Yellow = reactionary gap, Red = danger.",
+            NarrationClip = LoadNarrationClip("N_Boundary Testing_2"),
+            TriggerState = ScenarioState.None, // Triggered after pedestrian_intro1
+            ShowTipOnly = true,
+            AutoResumeAfter = 2f // Auto-continue after 2 seconds
+        });
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "old_lady_intro",
+            Title = "Situational Awareness",
+            Content = "Be aware of your environment and other people in it to identify potential threats.",
+            Tip = "Look around now...",
+            NarrationClip = LoadNarrationClip("N_First Cooper Transition_1"),
+            TriggerState = ScenarioState.OldLadyArrival,
+>>>>>>> 4507348215bc8ee79fae78759bc631fd29f5e8b9
             CanSkip = true
         });
 
@@ -359,6 +398,49 @@ public class InstructionalPauseManager : MonoBehaviour
         currentPauseId = pause.Id;
         triggeredPauses.Add(pause.Id);
 
+<<<<<<< HEAD
+=======
+        // ShowTipOnly: just display the tip without freezing
+        if (pause.ShowTipOnly)
+        {
+            // Post tip to StatusBar
+            if (!string.IsNullOrEmpty(pause.Tip) && StatusBar.Instance != null)
+            {
+                StatusBar.Instance.ShowTip($"{pause.Title}: {pause.Content} {pause.Tip}");
+            }
+
+            // Play narration if available
+            if (pause.NarrationClip != null && audioSource != null)
+            {
+                audioSource.clip = pause.NarrationClip;
+                audioSource.Play();
+            }
+
+            // Log and fire event
+            LogPauseEvent("TipShown", pause.Id);
+            OnPauseTriggered?.Invoke(pause.Id);
+
+            // Chain arrival_intro -> arrival_start with 1 second delay
+            if (pause.Id == "arrival_intro")
+            {
+                StartCoroutine(DelayedTriggerPause("arrival_start", 1f));
+            }
+
+            // Chain pedestrian_intro1 -> pedestrian_intro2 with 1 second delay
+            if (pause.Id == "pedestrian_intro1")
+            {
+                StartCoroutine(DelayedTriggerPause("pedestrian_intro2", 1f));
+            }
+
+            currentPauseId = "";
+            yield break;
+        }
+
+        // Full pause behavior
+        isPaused = true;
+        pauseStartRealTime = Time.realtimeSinceStartup; // Block input for a short delay
+
+>>>>>>> 4507348215bc8ee79fae78759bc631fd29f5e8b9
         // Wait for camera to be properly initialized (not at origin)
         FindCamera();
         int waitFrames = 0;
