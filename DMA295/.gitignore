@@ -131,3 +131,9 @@ Thumbs.db
 
 # Unity log files
 PlayModeLog.txt
+
+# ===================
+# XR Settings (machine-specific)
+# ===================
+# These get auto-regenerated based on local XR setup and cause merge conflicts
+Assets/XR/XRGeneralSettingsPerBuildTarget.asset
