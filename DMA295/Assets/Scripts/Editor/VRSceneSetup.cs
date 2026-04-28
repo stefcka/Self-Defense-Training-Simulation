@@ -229,9 +229,6 @@ public class VRSceneSetup : EditorWindow
         if (playerSystems.GetComponent<StrikeDetector>() == null)
             playerSystems.AddComponent<StrikeDetector>();
 
-        //if (playerSystems.GetComponent<FenceVisualFeedback>() == null)
-         //   playerSystems.AddComponent<FenceVisualFeedback>();
-
         // Create NPC Manager
         var npcManager = Object.FindAnyObjectByType<NPCManager>();
         if (npcManager == null)
@@ -284,7 +281,6 @@ public class VRSceneSetup : EditorWindow
             "- GameManager (with EventLogger, ScoringSystem)\n" +
             "- PlayerSystems:\n" +
             "  - FencePositionDetector\n" +
-            "  - FenceVisualFeedback\n" +
             "  - GestureRecognizer\n" +
             "  - CooperStateTracker\n" +
             "  - DodgeDetector\n" +
@@ -369,37 +365,35 @@ public class VRSceneSetup : EditorWindow
             "- VerbalPlaylistPanelManager (phrase panels)\n" +
             "- PauseMenu (palm-gaze activation)\n" +
             "- CountdownTimerUI (5-minute countdown)\n" +
-            "- DistanceRingRenderer (on NPCs)",
+            "- DistanceRingRenderer (singleton for all NPCs)",
             "OK");
     }
 
     private static void SetupDistanceRingsOnNPCs()
     {
-        // Find all NPCs and add distance ring renderers
-        var npcs = Object.FindObjectsByType<NPCBase>(FindObjectsInactive.Exclude);
-        foreach (var npc in npcs)
+        // DistanceRingRenderer is a singleton that manages rings for ALL NPCs
+        // It should be on its own GameObject, NOT on individual NPCs
+
+        // Check if DistanceRingRenderer already exists
+        var existing = Object.FindAnyObjectByType<DistanceRingRenderer>();
+        if (existing != null)
         {
-            if (npc.GetComponent<DistanceRingRenderer>() == null)
-            {
-                npc.gameObject.AddComponent<DistanceRingRenderer>();
-                Debug.Log($"Added DistanceRingRenderer to {npc.gameObject.name}");
-            }
+            Debug.Log($"DistanceRingRenderer already exists on {existing.gameObject.name}");
+            return;
         }
 
-        // Also check for placeholder NPCs (before NPC scripts are attached)
-        string[] npcNames = { "Criminal", "OldLady", "Homeless", "Pedestrian", "BusDriver" };
-        foreach (var npcName in npcNames)
-        {
-            GameObject npcObj = GameObject.Find(npcName);
-            if (npcObj == null)
-                npcObj = GameObject.Find($"{npcName}_Placeholder");
+        // Create dedicated GameObject for DistanceRingRenderer
+        GameObject ringRenderer = new GameObject("DistanceRingRenderer");
+        ringRenderer.AddComponent<DistanceRingRenderer>();
 
-            if (npcObj != null && npcObj.GetComponent<DistanceRingRenderer>() == null)
-            {
-                npcObj.AddComponent<DistanceRingRenderer>();
-                Debug.Log($"Added DistanceRingRenderer to {npcObj.name}");
-            }
+        // Parent to GameManager if it exists, otherwise leave at root
+        var gameManager = Object.FindAnyObjectByType<GameManager>();
+        if (gameManager != null)
+        {
+            ringRenderer.transform.SetParent(gameManager.transform);
         }
+
+        Debug.Log("Created DistanceRingRenderer singleton GameObject");
     }
 
     [MenuItem("StandGuard/Attach NPC Scripts")]

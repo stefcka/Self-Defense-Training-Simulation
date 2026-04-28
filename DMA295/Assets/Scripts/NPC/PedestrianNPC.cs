@@ -133,11 +133,13 @@ public class PedestrianNPC : NPCBase
         currentMutteringIndex = (currentMutteringIndex + 1) % mutteringClips.Length;
     }
 
-    private void Update()
+    protected override void Update()
     {
+        base.Update(); // Call base class to run UpdateBehavior()
+
         // Loop muttering audio when clip finishes
         if (matteringAudioSource != null && !matteringAudioSource.isPlaying &&
-            pedestrianState == PedestrianState.Walking || pedestrianState == PedestrianState.Approaching)
+            (pedestrianState == PedestrianState.Walking || pedestrianState == PedestrianState.Approaching))
         {
             PlayNextMutteringClip();
         }
