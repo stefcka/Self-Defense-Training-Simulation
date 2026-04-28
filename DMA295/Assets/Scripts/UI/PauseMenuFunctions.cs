@@ -3,13 +3,28 @@ using UnityEngine.SceneManagement;
 
 public class PauseMenuFunctions : MonoBehaviour
 {
-
+    
     public GameObject PausePanel;
+    public GameObject SettingsPanel;
+
+    public bool hideAtStart;
+
     private bool isPaused;
+    
 
     private void Start()
     {
-        PausePanel.SetActive(false);
+        
+        if (hideAtStart)
+        {
+            PausePanel.SetActive(false);
+        }
+        else
+        {
+            PausePanel.SetActive(true);
+        }
+
+            SettingsPanel.SetActive(false);
     }
 
 
@@ -60,5 +75,15 @@ public class PauseMenuFunctions : MonoBehaviour
     {
         SceneManager.LoadScene("BusStopScenario");
     }
+
+    public void QuitGame()
+    {
+        Application.Quit();
+    }
+
+    public void goToTutorial()
+    {
+        SceneManager.LoadScene("TutorialHub");
+    }
 }
-}
+

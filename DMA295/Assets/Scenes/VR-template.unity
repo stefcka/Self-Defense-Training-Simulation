@@ -2535,6 +2535,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: StandGuard::PauseMenuFunctions
   PausePanel: {fileID: 520061919}
+  SettingsPanel: {fileID: 0}
 --- !u!4 &1119172914
 Transform:
   m_ObjectHideFlags: 0
