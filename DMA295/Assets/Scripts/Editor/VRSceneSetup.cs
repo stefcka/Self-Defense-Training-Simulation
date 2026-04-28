@@ -229,8 +229,8 @@ public class VRSceneSetup : EditorWindow
         if (playerSystems.GetComponent<StrikeDetector>() == null)
             playerSystems.AddComponent<StrikeDetector>();
 
-        if (playerSystems.GetComponent<FenceVisualFeedback>() == null)
-            playerSystems.AddComponent<FenceVisualFeedback>();
+        //if (playerSystems.GetComponent<FenceVisualFeedback>() == null)
+         //   playerSystems.AddComponent<FenceVisualFeedback>();
 
         // Create NPC Manager
         var npcManager = Object.FindAnyObjectByType<NPCManager>();
