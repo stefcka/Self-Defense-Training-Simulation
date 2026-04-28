@@ -110,6 +110,7 @@ GameObject:
   - component: {fileID: 2000967652774265148}
   - component: {fileID: 3741448227760491034}
   - component: {fileID: 3224553454938292034}
+  - component: {fileID: 1640005056735898957}
   m_Layer: 5
   m_Name: PauseCanvas
   m_TagString: Untagged
@@ -190,7 +191,7 @@ MonoBehaviour:
   m_FallbackScreenDPI: 96
   m_DefaultSpriteDPI: 96
   m_DynamicPixelsPerUnit: 1
-  m_PresetInfoIsWorld: 1
+  m_PresetInfoIsWorld: 0
 --- !u!114 &2000967652774265148
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -256,6 +257,18 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1920, y: 1080, z: 0}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1640005056735898957
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 394443411412451079}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 447ac207ba2699444946c48d31ced559, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: StandGuard::ChangeScene
 --- !u!1 &3266723814600027212
 GameObject:
   m_ObjectHideFlags: 0
@@ -1476,6 +1489,34 @@ PrefabInstance:
     - target: {fileID: 2933958723910742702, guid: 27deafe2a3963db488d4533d9c974265, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5241568389809899932, guid: 27deafe2a3963db488d4533d9c974265, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5241568389809899932, guid: 27deafe2a3963db488d4533d9c974265, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5241568389809899932, guid: 27deafe2a3963db488d4533d9c974265, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 1640005056735898957}
+    - target: {fileID: 5241568389809899932, guid: 27deafe2a3963db488d4533d9c974265, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 5241568389809899932, guid: 27deafe2a3963db488d4533d9c974265, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: goToBusStop
+      objectReference: {fileID: 0}
+    - target: {fileID: 5241568389809899932, guid: 27deafe2a3963db488d4533d9c974265, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
+      value: ChangeScene, StandGuard
+      objectReference: {fileID: 0}
+    - target: {fileID: 5241568389809899932, guid: 27deafe2a3963db488d4533d9c974265, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
       objectReference: {fileID: 0}
     - target: {fileID: 7327514100195315936, guid: 27deafe2a3963db488d4533d9c974265, type: 3}
       propertyPath: m_Name
