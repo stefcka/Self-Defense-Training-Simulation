@@ -128,3 +128,6 @@ Thumbs.db
 *.bak
 *.backup
 *~
+
+# Unity log files
+PlayModeLog.txt
