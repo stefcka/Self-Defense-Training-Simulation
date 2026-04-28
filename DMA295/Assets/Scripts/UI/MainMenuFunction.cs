@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public class PauseMenuFunctions : MonoBehaviour
+public class MainMenuFunctions : MonoBehaviour
 {
     
     public GameObject MainMenuPanel;
@@ -36,14 +36,14 @@ public class PauseMenuFunctions : MonoBehaviour
 
     public void Pause()
     {
-        PausePanel.SetActive(true);
+        MainMenuPanel.SetActive(true);
         isPaused = true;
         Time.timeScale = 0;
     }
 
     public void Continue()
     {
-        PausePanel.SetActive(false);
+        MainMenuPanel.SetActive(false);
         isPaused = false;   
         Time.timeScale = 1;
     }
