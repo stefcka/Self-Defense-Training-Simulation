@@ -264,6 +264,7 @@ public class ScenarioStateMachine : MonoBehaviour
     {
         return state switch
         {
+            ScenarioState.Scanning => true,        // Wait for 4 objects to be scanned
             ScenarioState.Pedestrian => true,      // Wait for pedestrian to exit
             ScenarioState.OldLadyArrival => true,  // Wait for old lady to sit
             _ => false

@@ -54,6 +54,18 @@ public class HomelessNPC : NPCBase
 
         if (navAgent == null)
             navAgent = GetComponent<NavMeshAgent>();
+
+        // Add NavMeshAgent if prefab doesn't have one
+        if (navAgent == null)
+        {
+            navAgent = gameObject.AddComponent<NavMeshAgent>();
+            navAgent.speed = walkSpeed;
+            navAgent.angularSpeed = 120f;
+            navAgent.acceleration = 8f;
+            navAgent.stoppingDistance = 0.5f;
+            navAgent.autoBraking = true;
+            Debug.Log("[HomelessNPC] Added NavMeshAgent component at runtime");
+        }
     }
 
     protected override void Start()
@@ -117,6 +129,28 @@ public class HomelessNPC : NPCBase
     public override void Activate()
     {
         base.Activate();
+
+        // Ensure NavMeshAgent is ready
+        if (navAgent != null)
+        {
+            navAgent.enabled = true;
+            navAgent.isStopped = false;
+
+            if (!navAgent.isOnNavMesh)
+            {
+                Debug.LogWarning($"[HomelessNPC] NavMeshAgent not on NavMesh at position {transform.position}. Attempting to warp...");
+                // Try to place on nearest NavMesh point
+                UnityEngine.AI.NavMeshHit hit;
+                if (UnityEngine.AI.NavMesh.SamplePosition(transform.position, out hit, 5f, UnityEngine.AI.NavMesh.AllAreas))
+                {
+                    navAgent.Warp(hit.position);
+                    Debug.Log($"[HomelessNPC] Warped to NavMesh at {hit.position}");
+                }
+            }
+        }
+
+        Debug.Log($"[HomelessNPC] Activated. NavAgent: {navAgent != null}, OnNavMesh: {navAgent?.isOnNavMesh}, OldLady: {oldLady != null}");
+
         SetState(HomelessState.Enter);
     }
 
@@ -171,30 +205,54 @@ public class HomelessNPC : NPCBase
         ChangeState(newState.ToString());
     }
 
+    private bool _loggedEnterState = false;
     private void UpdateEnter()
     {
         // Walk erratically, muttering to hallucination
-        if (navAgent != null)
+        if (navAgent != null && navAgent.isOnNavMesh)
         {
+            navAgent.isStopped = false;
             navAgent.speed = walkSpeed;
 
-            // Head toward bus stop area
+            // Head toward bus stop area (toward old lady)
             if (oldLady != null)
             {
-                navAgent.SetDestination(oldLady.transform.position + Vector3.right * 2f);
+                Vector3 targetPos = oldLady.transform.position + Vector3.right * 2f;
+                navAgent.SetDestination(targetPos);
+
+                if (!_loggedEnterState)
+                {
+                    Debug.Log($"[HomelessNPC] Enter state - moving to {targetPos}, speed: {walkSpeed}, velocity: {navAgent.velocity.magnitude}");
+                    _loggedEnterState = true;
+                }
             }
+            else if (!_loggedEnterState)
+            {
+                Debug.LogWarning("[HomelessNPC] Enter state - OldLady is NULL, cannot navigate toward her");
+                _loggedEnterState = true;
+            }
+        }
+        else if (navAgent != null && !navAgent.isOnNavMesh && !_loggedEnterState)
+        {
+            Debug.LogWarning($"[HomelessNPC] NavMeshAgent not on NavMesh! Position: {transform.position}");
+            _loggedEnterState = true;
         }
 
         // Play muttering audio
-        if (!IsSpeaking && hallucinationMuttering.Length > 0)
+        if (!IsSpeaking && hallucinationMuttering != null && hallucinationMuttering.Length > 0)
         {
             Speak(hallucinationMuttering[Random.Range(0, hallucinationMuttering.Length)]);
         }
 
         // Transition when close to old lady
-        if (oldLady != null && Vector3.Distance(transform.position, oldLady.transform.position) < 4f)
+        if (oldLady != null)
         {
-            SetState(HomelessState.NoticeOldLady);
+            float dist = Vector3.Distance(transform.position, oldLady.transform.position);
+            if (dist < 4f)
+            {
+                Debug.Log($"[HomelessNPC] Close to OldLady (dist: {dist:F1}m), transitioning to NoticeOldLady");
+                SetState(HomelessState.NoticeOldLady);
+            }
         }
     }
 
