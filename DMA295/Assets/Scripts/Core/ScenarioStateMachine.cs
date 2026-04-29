@@ -237,7 +237,14 @@ public class ScenarioStateMachine : MonoBehaviour
 
         // For states that require objective completion, check the flag
         if (RequiresObjectiveCompletion(currentState) && !stateObjectiveComplete)
+        {
+            // Only log occasionally to avoid spam
+            if (Time.frameCount % 300 == 0)
+            {
+                Debug.Log($"[ScenarioStateMachine] Waiting for {currentState} objective completion (elapsed: {StateElapsedTime:F1}s)");
+            }
             return;
+        }
 
         // Check custom transition conditions if any
         if (transitionConditions.TryGetValue(currentState, out Func<bool> condition))

@@ -106,14 +106,18 @@ public class NPCManager : MonoBehaviour
 
     private void OnScenarioStateChanged(ScenarioStateChangedEvent e)
     {
+        Debug.Log($"[NPCManager] Scenario state changed: {e.PreviousState} -> {e.NewState}");
+
         // Spawn/despawn NPCs based on scenario state
         switch (e.NewState)
         {
             case ScenarioState.Pedestrian:
+                Debug.Log("[NPCManager] Spawning Pedestrian...");
                 SpawnNPC(NPCType.Pedestrian);
                 break;
 
             case ScenarioState.OldLadyArrival:
+                Debug.Log("[NPCManager] Spawning OldLady...");
                 SpawnNPC(NPCType.OldLady);
                 break;
 

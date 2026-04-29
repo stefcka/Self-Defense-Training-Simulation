@@ -20,6 +20,7 @@ public class DevLocomotion : MonoBehaviour
     private void Start()
     {
         FindCameraRig();
+        Debug.Log($"[DevLocomotion] Started - enabled: {enabled}, cameraRig: {(cameraRig != null ? cameraRig.name : "NULL")}, centerEye: {(centerEye != null ? centerEye.name : "NULL")}");
     }
 
     private void FindCameraRig()
@@ -60,7 +61,20 @@ public class DevLocomotion : MonoBehaviour
 
     private void Update()
     {
-        if (!enabled || cameraRig == null) return;
+        if (!enabled || cameraRig == null)
+        {
+            // Debug: log why we're not moving (only once per second)
+            if (Time.frameCount % 60 == 0 && !enabled)
+            {
+                Debug.Log("[DevLocomotion] Disabled in inspector");
+            }
+            if (Time.frameCount % 60 == 0 && cameraRig == null)
+            {
+                Debug.Log("[DevLocomotion] No camera rig found - trying to find again");
+                FindCameraRig();
+            }
+            return;
+        }
 
         HandleMovement();
         HandleSnapTurn();

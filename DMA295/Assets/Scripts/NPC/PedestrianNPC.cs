@@ -168,8 +168,9 @@ public class PedestrianNPC : NPCBase
         {
             matteringAudioSource = gameObject.AddComponent<AudioSource>();
             matteringAudioSource.spatialBlend = 1f; // 3D audio
-            matteringAudioSource.minDistance = 1f;
-            matteringAudioSource.maxDistance = 10f;
+            matteringAudioSource.volume = 1f;       // Max volume
+            matteringAudioSource.minDistance = 0.5f; // Louder at close range
+            matteringAudioSource.maxDistance = 15f;  // Audible from further away
             matteringAudioSource.playOnAwake = false;
         }
 
@@ -296,6 +297,20 @@ public class PedestrianNPC : NPCBase
             {
                 navAgent.speed = walkSpeed;
                 navAgent.SetDestination(exitPoint.position);
+
+                // Check if reached exit point
+                if (!navAgent.pathPending && navAgent.remainingDistance < 0.5f)
+                {
+                    Debug.Log("[PedestrianNPC] Reached exit point during Walking state");
+                    SetState(PedestrianState.Exit);
+                    return;
+                }
+
+                // Debug: Log distance every few seconds
+                if (Time.frameCount % 300 == 0)
+                {
+                    Debug.Log($"[PedestrianNPC] Walking to exit - remaining: {navAgent.remainingDistance:F1}m, pathPending: {navAgent.pathPending}, hasPath: {navAgent.hasPath}");
+                }
             }
             else
             {
@@ -419,6 +434,7 @@ public class PedestrianNPC : NPCBase
         // Signal scenario to advance
         if (ScenarioStateMachine.Instance != null)
         {
+            Debug.Log("[PedestrianNPC] Reached exit - signaling scenario to advance to OldLadyArrival");
             ScenarioStateMachine.Instance.SignalStateComplete();
         }
 
