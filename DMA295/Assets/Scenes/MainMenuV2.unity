@@ -344,6 +344,10 @@ PrefabInstance:
       value: PauseMenuFunctions, StandGuard
       objectReference: {fileID: 0}
     - target: {fileID: 5295383594484301561, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5295383594484301561, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.size
       value: 1
       objectReference: {fileID: 0}
@@ -1210,12 +1214,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 628129277}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: eb50b15d2b899bd468c4d1cf1d947697, type: 3}
+  m_Script: {fileID: 11500000, guid: a005e805dabc9cc449ce2c8db26f20d8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::PauseMenuFunctions
-  PausePanel: {fileID: 30244432}
+  MainMenuPanel: {fileID: 30244432}
   SettingsPanel: {fileID: 109933130}
-  hideAtStart: 0
+  showMenuAtStart: 0
 --- !u!1 &687170880
 GameObject:
   m_ObjectHideFlags: 0
