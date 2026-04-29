@@ -30,7 +30,7 @@ public class ScenarioStateMachine : MonoBehaviour
 
     [Header("State Minimum Durations (seconds)")]
     [SerializeField] private float arrivalMinDuration = 15f;
-    [SerializeField] private float scanningMinDuration = 15f;
+    [SerializeField] private float scanningMinDuration = 0f; // No delay - transition immediately when 4 objects scanned
     [SerializeField] private float pedestrianMinDuration = 10f;
     [SerializeField] private float oldLadyArrivalMinDuration = 10f;
     [SerializeField] private float phase1MinDuration = 30f;
