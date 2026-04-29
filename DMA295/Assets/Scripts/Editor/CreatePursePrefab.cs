@@ -24,7 +24,9 @@ public class CreatePursePrefab
         // Create cherry red leather material
         Renderer bodyRenderer = body.GetComponent<Renderer>();
         Material purseMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-        purseMaterial.color = new Color(0.78f, 0.1f, 0.18f); // Cherry red color
+        Color cherryRed = new Color(0.78f, 0.1f, 0.18f);
+        purseMaterial.SetColor("_BaseColor", cherryRed); // URP uses _BaseColor
+        purseMaterial.color = cherryRed; // Fallback for Standard shader
         bodyRenderer.material = purseMaterial;
 
         // Save material as asset
@@ -52,7 +54,9 @@ public class CreatePursePrefab
 
         Renderer claspRenderer = clasp.GetComponent<Renderer>();
         Material claspMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-        claspMaterial.color = new Color(0.83f, 0.69f, 0.22f); // Gold color
+        Color gold = new Color(0.83f, 0.69f, 0.22f);
+        claspMaterial.SetColor("_BaseColor", gold); // URP uses _BaseColor
+        claspMaterial.color = gold; // Fallback for Standard shader
         claspRenderer.material = claspMaterial;
 
         // Save clasp material as asset

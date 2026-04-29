@@ -44,8 +44,11 @@ public class VoiceInputManager : MonoBehaviour
 
     private void Awake()
     {
+        Debug.Log($"[VoiceInput] Awake called. Instance={Instance != null}, this={this.name}");
+
         if (Instance != null && Instance != this)
         {
+            Debug.Log("[VoiceInput] Destroying duplicate VoiceInputManager");
             Destroy(gameObject);
             return;
         }
@@ -89,6 +92,8 @@ public class VoiceInputManager : MonoBehaviour
 
     private void InitializeBackend()
     {
+        Debug.Log($"[VoiceInput] InitializeBackend called, activeBackend={activeBackend}");
+
         switch (activeBackend)
         {
             case VoiceBackend.Porcupine:
@@ -110,10 +115,17 @@ public class VoiceInputManager : MonoBehaviour
                 break;
         }
 
+        Debug.Log($"[VoiceInput] currentBackend created: {currentBackend != null}, type: {currentBackend?.GetType().Name}");
+
         if (currentBackend != null)
         {
             currentBackend.OnPhraseDetected += HandlePhraseDetected;
             currentBackend.Initialize(GetAllKeywords());
+            Debug.Log("[VoiceInput] Backend initialized and subscribed");
+        }
+        else
+        {
+            Debug.LogError("[VoiceInput] Failed to create backend!");
         }
     }
 
@@ -153,11 +165,22 @@ public class VoiceInputManager : MonoBehaviour
 
     public void ActivateVoice()
     {
+        Debug.Log($"[VoiceInput] ActivateVoice called. isActivated={isActivated}, currentBackend={currentBackend != null}");
+
         if (isActivated) return;
 
         isActivated = true;
         isListening = true;
-        currentBackend?.StartListening();
+
+        if (currentBackend != null)
+        {
+            Debug.Log($"[VoiceInput] Calling StartListening on {currentBackend.GetType().Name}");
+            currentBackend.StartListening();
+        }
+        else
+        {
+            Debug.LogError("[VoiceInput] Cannot start listening - currentBackend is NULL!");
+        }
 
         OnVoiceActivated?.Invoke();
 

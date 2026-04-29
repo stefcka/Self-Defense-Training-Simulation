@@ -48,6 +48,17 @@ public class OldLadyNPC : NPCBase
 
     private bool navMeshWarningLogged = false;
 
+    // Purse
+    [Header("Purse")]
+    [SerializeField] private GameObject pursePrefab; // Optional: assign custom purse prefab
+    [SerializeField] private Vector3 purseOffset = new Vector3(0.4f, 0.1f, 0f); // Position relative to sitting position
+    private GameObject purseInstance;
+
+    /// <summary>
+    /// The old lady's purse. Used by CriminalNPC during theft.
+    /// </summary>
+    public GameObject Purse => purseInstance;
+
     protected override void Awake()
     {
         base.Awake();
@@ -65,6 +76,17 @@ public class OldLadyNPC : NPCBase
             navAgent.stoppingDistance = 0.3f;
             navAgent.autoBraking = true;
             Debug.Log("[OldLadyNPC] Added NavMeshAgent component at runtime");
+        }
+
+        // Add AudioSource if missing (needed for voice lines)
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 1f; // 3D audio
+            audioSource.minDistance = 1f;
+            audioSource.maxDistance = 10f;
+            Debug.Log("[OldLadyNPC] Added AudioSource component at runtime");
         }
 
         // Find bench early (before Activate is called)
@@ -260,6 +282,12 @@ public class OldLadyNPC : NPCBase
         if (navAgent != null && navAgent.isOnNavMesh)
             navAgent.isStopped = true;
 
+        // Spawn purse next to her on the bench
+        if (stateTimer > 0.5f && purseInstance == null)
+        {
+            SpawnPurse();
+        }
+
         // Transition to idle after animation
         if (stateTimer > 2f)
         {
@@ -275,6 +303,13 @@ public class OldLadyNPC : NPCBase
         {
             hasPlayedArrivalLine = true;
             PlayRandomClip(arrivalLines);
+
+            // Signal scenario that old lady has arrived and is seated
+            if (ScenarioStateMachine.Instance != null)
+            {
+                Debug.Log("[OldLadyNPC] Seated and idle - signaling scenario to advance");
+                ScenarioStateMachine.Instance.SignalStateComplete();
+            }
         }
     }
 
@@ -372,6 +407,115 @@ public class OldLadyNPC : NPCBase
             PlayRandomClip(gratefulLines);
         }
     }
+
+    #region Purse
+
+    private void SpawnPurse()
+    {
+        // Don't spawn if already exists
+        if (purseInstance != null) return;
+
+        // Calculate purse position on the bench next to old lady
+        // Use bench position if available, otherwise use old lady's position
+        Vector3 basePos = benchPosition != null ? benchPosition.position : transform.position;
+        Quaternion baseRot = benchPosition != null ? benchPosition.rotation : transform.rotation;
+
+        // Position purse to the side on the bench (bench-relative coordinates)
+        Vector3 pursePos = basePos + baseRot * purseOffset;
+
+        // Get prefab from NPCManager first, then fall back to serialized field, then Resources
+        GameObject prefabToUse = pursePrefab;
+
+        if (prefabToUse == null && NPCManager.Instance != null)
+        {
+            prefabToUse = NPCManager.Instance.PursePrefab;
+        }
+
+        if (prefabToUse == null)
+        {
+            prefabToUse = Resources.Load<GameObject>("Prefabs/NPC/Purse");
+        }
+
+        if (prefabToUse != null)
+        {
+            // Use prefab - orient to bench if available
+            Quaternion purseRot = benchPosition != null ? benchPosition.rotation : transform.rotation;
+            purseInstance = Instantiate(prefabToUse, pursePos, purseRot);
+        }
+        else
+        {
+            // Create a simple purse from primitives as fallback
+            Debug.LogWarning("[OldLadyNPC] No purse prefab found - creating primitive purse");
+            purseInstance = CreateSimplePurse(pursePos);
+        }
+
+        purseInstance.name = "OldLadyPurse";
+        Debug.Log($"[OldLadyNPC] Spawned purse at {pursePos}");
+    }
+
+    /// <summary>
+    /// Creates a simple purse using Unity primitives as fallback.
+    /// </summary>
+    private GameObject CreateSimplePurse(Vector3 position)
+    {
+        // Create parent object
+        GameObject purse = new GameObject("Purse");
+        purse.transform.position = position;
+        purse.transform.rotation = transform.rotation;
+
+        // Add PurseMarker for CriminalNPC to find
+        purse.AddComponent<PurseMarker>();
+
+        // Main body - a flattened cube (handbag shape)
+        GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        body.name = "PurseBody";
+        body.transform.SetParent(purse.transform);
+        body.transform.localPosition = Vector3.zero;
+        body.transform.localScale = new Vector3(0.25f, 0.18f, 0.08f); // Width, height, depth
+
+        // Create cherry red leather material
+        Renderer bodyRenderer = body.GetComponent<Renderer>();
+        Shader urpShader = Shader.Find("Universal Render Pipeline/Lit");
+        Material purseMaterial = new Material(urpShader != null ? urpShader : Shader.Find("Standard"));
+        Color cherryRed = new Color(0.78f, 0.1f, 0.18f);
+        purseMaterial.SetColor("_BaseColor", cherryRed); // URP uses _BaseColor
+        purseMaterial.color = cherryRed; // Fallback for Standard shader
+        bodyRenderer.material = purseMaterial;
+
+        // Handle - a thin cylinder
+        GameObject handle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        handle.name = "PurseHandle";
+        handle.transform.SetParent(purse.transform);
+        handle.transform.localPosition = new Vector3(0f, 0.12f, 0f);
+        handle.transform.localScale = new Vector3(0.02f, 0.06f, 0.02f);
+        handle.GetComponent<Renderer>().material = purseMaterial;
+
+        // Clasp - small gold sphere
+        GameObject clasp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        clasp.name = "PurseClasp";
+        clasp.transform.SetParent(purse.transform);
+        clasp.transform.localPosition = new Vector3(0f, 0.09f, 0.04f);
+        clasp.transform.localScale = new Vector3(0.03f, 0.03f, 0.03f);
+
+        Material claspMaterial = new Material(purseMaterial.shader);
+        Color gold = new Color(0.83f, 0.69f, 0.22f);
+        claspMaterial.SetColor("_BaseColor", gold); // URP uses _BaseColor
+        claspMaterial.color = gold; // Fallback for Standard shader
+        clasp.GetComponent<Renderer>().material = claspMaterial;
+
+        return purse;
+    }
+
+    /// <summary>
+    /// Called when the purse is stolen by the criminal.
+    /// </summary>
+    public void OnPurseStolen()
+    {
+        purseInstance = null;
+        Debug.Log("[OldLadyNPC] Purse was stolen!");
+    }
+
+    #endregion
 
     private void OnScenarioStateChanged(ScenarioStateChangedEvent e)
     {

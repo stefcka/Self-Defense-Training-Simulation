@@ -20,6 +20,14 @@ public class NPCManager : MonoBehaviour
     [SerializeField] private GameObject criminalPrefab;
     [SerializeField] private GameObject busDriverPrefab;
 
+    [Header("Prop Prefabs")]
+    [SerializeField] private GameObject pursePrefab;
+
+    /// <summary>
+    /// The purse prefab for the old lady. Used by OldLadyNPC.SpawnPurse().
+    /// </summary>
+    public GameObject PursePrefab => pursePrefab;
+
     [Header("Spawn Points")]
     [SerializeField] private Transform pedestrianSpawn;
     [SerializeField] private Transform pedestrianExit;

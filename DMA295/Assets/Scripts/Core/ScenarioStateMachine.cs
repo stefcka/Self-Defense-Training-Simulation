@@ -58,6 +58,9 @@ public class ScenarioStateMachine : MonoBehaviour
     private Dictionary<ScenarioState, Func<bool>> transitionConditions = new Dictionary<ScenarioState, Func<bool>>();
     private Dictionary<ScenarioState, ScenarioState> nextStates = new Dictionary<ScenarioState, ScenarioState>();
 
+    // Flag to indicate current state's objective is complete
+    private bool stateObjectiveComplete = false;
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -178,6 +181,7 @@ public class ScenarioStateMachine : MonoBehaviour
         ScenarioState previousState = currentState;
         currentState = newState;
         stateStartTime = Time.time;
+        stateObjectiveComplete = false; // Reset for new state
 
         Debug.Log($"[ScenarioStateMachine] {previousState} -> {newState}");
 
@@ -211,13 +215,16 @@ public class ScenarioStateMachine : MonoBehaviour
 
     /// <summary>
     /// Signals that a state's primary objective is complete.
-    /// The state machine will transition when minimum duration is met.
+    /// The state machine will transition immediately if minimum duration is met,
+    /// otherwise it will transition as soon as minimum duration passes.
     /// </summary>
     public void SignalStateComplete()
     {
-        // Mark current state as ready to transition
-        // Actual transition happens in CheckTransition when min duration is met
+        stateObjectiveComplete = true;
         Debug.Log($"[ScenarioStateMachine] State {currentState} signaled complete.");
+
+        // Check if we can transition immediately
+        CheckTransition();
     }
 
     private void CheckTransition()
@@ -226,6 +233,10 @@ public class ScenarioStateMachine : MonoBehaviour
 
         // Check if minimum duration has passed
         if (StateElapsedTime < minDuration)
+            return;
+
+        // For states that require objective completion, check the flag
+        if (RequiresObjectiveCompletion(currentState) && !stateObjectiveComplete)
             return;
 
         // Check custom transition conditions if any
@@ -237,6 +248,19 @@ public class ScenarioStateMachine : MonoBehaviour
 
         // All conditions met - advance to next state
         AdvanceToNextState();
+    }
+
+    /// <summary>
+    /// Returns true if the state should wait for SignalStateComplete before transitioning.
+    /// </summary>
+    private bool RequiresObjectiveCompletion(ScenarioState state)
+    {
+        return state switch
+        {
+            ScenarioState.Pedestrian => true,      // Wait for pedestrian to exit
+            ScenarioState.OldLadyArrival => true,  // Wait for old lady to sit
+            _ => false
+        };
     }
 
     private void OnEnterState(ScenarioState state)
