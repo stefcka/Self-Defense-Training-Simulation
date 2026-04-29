@@ -228,6 +228,7 @@ public class OldLadyNPC : NPCBase
 
     private void SetState(OldLadyState newState)
     {
+        Debug.Log($"[OldLadyNPC] State: {oldLadyState} -> {newState}");
         oldLadyState = newState;
         stateTimer = 0f;
         ChangeState(newState.ToString());
@@ -285,6 +286,7 @@ public class OldLadyNPC : NPCBase
         // Spawn purse next to her on the bench
         if (stateTimer > 0.5f && purseInstance == null)
         {
+            Debug.Log("[OldLadyNPC] SitDown timer elapsed, spawning purse...");
             SpawnPurse();
         }
 
@@ -420,27 +422,35 @@ public class OldLadyNPC : NPCBase
         Vector3 basePos = benchPosition != null ? benchPosition.position : transform.position;
         Quaternion baseRot = benchPosition != null ? benchPosition.rotation : transform.rotation;
 
+        Debug.Log($"[OldLadyNPC] SpawnPurse - benchPosition: {(benchPosition != null ? benchPosition.position.ToString() : "NULL")}, using basePos: {basePos}");
+
         // Position purse to the side on the bench (bench-relative coordinates)
         Vector3 pursePos = basePos + baseRot * purseOffset;
 
         // Get prefab from NPCManager first, then fall back to serialized field, then Resources
         GameObject prefabToUse = pursePrefab;
+        string prefabSource = "serialized field";
 
         if (prefabToUse == null && NPCManager.Instance != null)
         {
             prefabToUse = NPCManager.Instance.PursePrefab;
+            prefabSource = "NPCManager";
         }
 
         if (prefabToUse == null)
         {
             prefabToUse = Resources.Load<GameObject>("Prefabs/NPC/Purse");
+            prefabSource = "Resources";
         }
+
+        Debug.Log($"[OldLadyNPC] Purse prefab from {prefabSource}: {(prefabToUse != null ? prefabToUse.name : "NULL")}");
 
         if (prefabToUse != null)
         {
             // Use prefab - orient to bench if available
             Quaternion purseRot = benchPosition != null ? benchPosition.rotation : transform.rotation;
             purseInstance = Instantiate(prefabToUse, pursePos, purseRot);
+            Debug.Log($"[OldLadyNPC] Instantiated purse prefab at {pursePos}");
         }
         else
         {
@@ -450,7 +460,7 @@ public class OldLadyNPC : NPCBase
         }
 
         purseInstance.name = "OldLadyPurse";
-        Debug.Log($"[OldLadyNPC] Spawned purse at {pursePos}");
+        Debug.Log($"[OldLadyNPC] Spawned purse '{purseInstance.name}' at {pursePos}, active: {purseInstance.activeSelf}");
     }
 
     /// <summary>

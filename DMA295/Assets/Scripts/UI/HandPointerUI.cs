@@ -327,11 +327,7 @@ public class HandPointerUI : MonoBehaviour
                 return hit.collider.gameObject;
             }
         }
-        else if (debugMode)
-        {
-            // Log when raycast hits nothing - show ray info
-            Debug.Log($"[HandPointerUI] Raycast MISS - origin: {origin:F2}, dir: {direction:F2}");
-        }
+        // Raycast miss logging removed - too spammy even in debug mode
 
         // Reset ray color if no UI hit
         if (lineRenderer != null)
