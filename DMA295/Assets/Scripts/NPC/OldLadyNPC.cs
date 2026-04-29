@@ -35,13 +35,16 @@ public class OldLadyNPC : NPCBase
     [SerializeField] private OldLadyState oldLadyState = OldLadyState.Enter;
 
     [Header("Voice Lines")]
-    [SerializeField] private AudioClip[] idleChatter;
+    [SerializeField] private AudioClip[] arrivalLines;
     [SerializeField] private AudioClip[] distressedSounds;
     [SerializeField] private AudioClip[] gratefulLines;
+    [SerializeField] private AudioClip[] postIncidentLines;
 
     private float stateTimer = 0f;
     private bool playerOfferedHelp = false;
     private int supportStepsCompleted = 0;
+    private bool hasPlayedArrivalLine = false;
+    private bool hasPlayedDistressLine = false;
 
     private bool navMeshWarningLogged = false;
 
@@ -66,6 +69,54 @@ public class OldLadyNPC : NPCBase
 
         // Find bench early (before Activate is called)
         FindBenchPosition();
+
+        // Load audio clips
+        LoadAudioClips();
+    }
+
+    private void LoadAudioClips()
+    {
+        // Load arrival lines (G_Arrival_1, G_Arrival_2, G_Arrival_3)
+        arrivalLines = new AudioClip[3];
+        for (int i = 0; i < 3; i++)
+        {
+            string path = $"Audio/NPC/OldLady/G_Arrival_{i + 1}";
+            arrivalLines[i] = Resources.Load<AudioClip>(path);
+            if (arrivalLines[i] == null)
+                Debug.LogWarning($"[OldLadyNPC] Could not load: {path}");
+        }
+
+        // Load distressed sounds (G_During Harassment_1 through 4)
+        distressedSounds = new AudioClip[4];
+        for (int i = 0; i < 4; i++)
+        {
+            string path = $"Audio/NPC/OldLady/G_During Harassment_{i + 1}";
+            distressedSounds[i] = Resources.Load<AudioClip>(path);
+            if (distressedSounds[i] == null)
+                Debug.LogWarning($"[OldLadyNPC] Could not load: {path}");
+        }
+
+        // Load grateful/after intervention lines (G_After Player Intervention_1 through 4)
+        gratefulLines = new AudioClip[4];
+        for (int i = 0; i < 4; i++)
+        {
+            string path = $"Audio/NPC/OldLady/G_After Player Intervention_{i + 1}";
+            gratefulLines[i] = Resources.Load<AudioClip>(path);
+            if (gratefulLines[i] == null)
+                Debug.LogWarning($"[OldLadyNPC] Could not load: {path}");
+        }
+
+        // Load post-incident support lines
+        postIncidentLines = new AudioClip[3];
+        for (int i = 0; i < 3; i++)
+        {
+            string path = $"Audio/NPC/OldLady/G_Post-Incident Support_{i + 1}";
+            postIncidentLines[i] = Resources.Load<AudioClip>(path);
+            if (postIncidentLines[i] == null)
+                Debug.LogWarning($"[OldLadyNPC] Could not load: {path}");
+        }
+
+        Debug.Log("[OldLadyNPC] Audio clips loaded");
     }
 
     private void FindBenchPosition()
@@ -219,11 +270,24 @@ public class OldLadyNPC : NPCBase
 
     private void UpdateIdle()
     {
-        // Occasional small talk if player is nearby
-        if (GetDistanceToPlayer() < 3f && stateTimer > 5f)
+        // Play arrival line once when becoming idle (after sitting)
+        if (!hasPlayedArrivalLine && stateTimer > 0.5f)
         {
-            // Could initiate conversation
+            hasPlayedArrivalLine = true;
+            PlayRandomClip(arrivalLines);
         }
+    }
+
+    private void PlayRandomClip(AudioClip[] clips)
+    {
+        if (clips == null || clips.Length == 0) return;
+
+        // Find a valid clip
+        var validClips = System.Array.FindAll(clips, c => c != null);
+        if (validClips.Length == 0) return;
+
+        AudioClip clip = validClips[Random.Range(0, validClips.Length)];
+        Speak(clip);
     }
 
     private void UpdateDistressed_P1()
@@ -231,7 +295,12 @@ public class OldLadyNPC : NPCBase
         // Reacting to homeless harassment
         SetAnimatorBool("IsDistressed", true);
 
-        // Flinching, gasping animations triggered by Homeless NPC events
+        // Play distressed sound once when entering this state
+        if (!hasPlayedDistressLine && stateTimer > 0.5f)
+        {
+            hasPlayedDistressLine = true;
+            PlayRandomClip(distressedSounds);
+        }
     }
 
     private void UpdateRecovering()
@@ -279,6 +348,12 @@ public class OldLadyNPC : NPCBase
         // Back on bench, subdued
         SetAnimatorBool("IsShaken", true);
 
+        // Play post-incident line once
+        if (stateTimer < 0.1f)
+        {
+            PlayRandomClip(postIncidentLines);
+        }
+
         // If player completes support steps, become grateful
         if (supportStepsCompleted >= 3)
         {
@@ -291,10 +366,10 @@ public class OldLadyNPC : NPCBase
         SetAnimatorBool("IsShaken", false);
         SetAnimatorBool("IsGrateful", true);
 
-        // Play grateful voice line
-        if (stateTimer < 0.1f && gratefulLines.Length > 0)
+        // Play grateful voice line once
+        if (stateTimer < 0.1f)
         {
-            Speak(gratefulLines[Random.Range(0, gratefulLines.Length)]);
+            PlayRandomClip(gratefulLines);
         }
     }
 

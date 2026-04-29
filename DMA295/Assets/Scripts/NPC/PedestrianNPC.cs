@@ -52,7 +52,8 @@ public class PedestrianNPC : NPCBase
         mutteringClips = new AudioClip[5];
         for (int i = 0; i < 5; i++)
         {
-            string path = $"Audio/NPC/Homeless/H_AmbientMuttering_{i + 1}";
+            // Note: File names have a space: "H_Ambient Muttering_1" not "H_AmbientMuttering_1"
+            string path = $"Audio/NPC/Homeless/H_Ambient Muttering_{i + 1}";
             mutteringClips[i] = Resources.Load<AudioClip>(path);
             if (mutteringClips[i] == null)
             {

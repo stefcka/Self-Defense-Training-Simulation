@@ -27,7 +27,7 @@ public class DistanceRingRenderer : MonoBehaviour
 
     [SerializeField] private float maxRenderDistance = 4.5f; // 15 feet
     [SerializeField] private float ringWidth = 0.05f;
-    [SerializeField] private float ringHeight = 0.01f;
+    [SerializeField] private float ringHeight = 0.05f; // Raised above sidewalk
 
     [Header("Colors")]
     [SerializeField] private Color greenColor = new Color(0.2f, 0.8f, 0.2f, 0.7f);
@@ -94,8 +94,12 @@ public class DistanceRingRenderer : MonoBehaviour
             return;
 
         // Update or create rings for each NPC (always show rings)
+        // Skip OldLady - she doesn't need distance rings
         foreach (var npc in activeNPCs)
         {
+            if (npc.Type == NPCType.OldLady)
+                continue;
+
             // Ensure ring set exists
             if (!npcRings.ContainsKey(npc))
             {
