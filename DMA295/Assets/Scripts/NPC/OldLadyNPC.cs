@@ -51,7 +51,7 @@ public class OldLadyNPC : NPCBase
     // Purse
     [Header("Purse")]
     [SerializeField] private GameObject pursePrefab; // Optional: assign custom purse prefab
-    [SerializeField] private Vector3 purseOffset = new Vector3(0.4f, 0.1f, 0f); // Position relative to sitting position
+    [SerializeField] private Vector3 purseOffset = new Vector3(0.5f, 0.45f, 0f); // Position relative to bench (on top of bench)
     private GameObject purseInstance;
 
     /// <summary>
@@ -84,9 +84,15 @@ public class OldLadyNPC : NPCBase
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
             audioSource.spatialBlend = 1f; // 3D audio
-            audioSource.minDistance = 1f;
-            audioSource.maxDistance = 10f;
-            Debug.Log("[OldLadyNPC] Added AudioSource component at runtime");
+            audioSource.volume = 2f; // 2x louder
+            audioSource.minDistance = 0.5f; // Louder at close range
+            audioSource.maxDistance = 15f; // Audible from further away
+            Debug.Log("[OldLadyNPC] Added AudioSource component at runtime (2x volume)");
+        }
+        else
+        {
+            // Ensure existing audio source is loud enough
+            audioSource.volume = Mathf.Max(audioSource.volume, 2f);
         }
 
         // Find bench early (before Activate is called)
@@ -468,50 +474,68 @@ public class OldLadyNPC : NPCBase
     /// </summary>
     private GameObject CreateSimplePurse(Vector3 position)
     {
+        Debug.Log($"[OldLadyNPC] CreateSimplePurse at position: {position}");
+
         // Create parent object
         GameObject purse = new GameObject("Purse");
         purse.transform.position = position;
-        purse.transform.rotation = transform.rotation;
+        purse.transform.rotation = benchPosition != null ? benchPosition.rotation : transform.rotation;
 
         // Add PurseMarker for CriminalNPC to find
         purse.AddComponent<PurseMarker>();
 
-        // Main body - a flattened cube (handbag shape)
+        // Main body - a flattened cube (handbag shape) - slightly larger for visibility
         GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cube);
         body.name = "PurseBody";
         body.transform.SetParent(purse.transform);
         body.transform.localPosition = Vector3.zero;
-        body.transform.localScale = new Vector3(0.25f, 0.18f, 0.08f); // Width, height, depth
+        body.transform.localScale = new Vector3(0.30f, 0.22f, 0.12f); // Width, height, depth - larger for visibility
 
-        // Create cherry red leather material
+        // Create bright cherry red material (more saturated for visibility)
         Renderer bodyRenderer = body.GetComponent<Renderer>();
         Shader urpShader = Shader.Find("Universal Render Pipeline/Lit");
+        if (urpShader == null)
+        {
+            urpShader = Shader.Find("Lit"); // Try shorter name
+        }
         Material purseMaterial = new Material(urpShader != null ? urpShader : Shader.Find("Standard"));
-        Color cherryRed = new Color(0.78f, 0.1f, 0.18f);
-        purseMaterial.SetColor("_BaseColor", cherryRed); // URP uses _BaseColor
-        purseMaterial.color = cherryRed; // Fallback for Standard shader
+
+        // Bright cherry red - highly saturated for visibility
+        Color cherryRed = new Color(0.9f, 0.1f, 0.15f, 1f);
+        if (purseMaterial.HasProperty("_BaseColor"))
+        {
+            purseMaterial.SetColor("_BaseColor", cherryRed);
+        }
+        purseMaterial.color = cherryRed;
         bodyRenderer.material = purseMaterial;
+
+        Debug.Log($"[OldLadyNPC] Purse body created with shader: {purseMaterial.shader.name}, color: {cherryRed}");
 
         // Handle - a thin cylinder
         GameObject handle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         handle.name = "PurseHandle";
         handle.transform.SetParent(purse.transform);
-        handle.transform.localPosition = new Vector3(0f, 0.12f, 0f);
-        handle.transform.localScale = new Vector3(0.02f, 0.06f, 0.02f);
+        handle.transform.localPosition = new Vector3(0f, 0.15f, 0f);
+        handle.transform.localScale = new Vector3(0.025f, 0.08f, 0.025f);
         handle.GetComponent<Renderer>().material = purseMaterial;
 
-        // Clasp - small gold sphere
+        // Clasp - gold sphere (larger for visibility)
         GameObject clasp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         clasp.name = "PurseClasp";
         clasp.transform.SetParent(purse.transform);
-        clasp.transform.localPosition = new Vector3(0f, 0.09f, 0.04f);
-        clasp.transform.localScale = new Vector3(0.03f, 0.03f, 0.03f);
+        clasp.transform.localPosition = new Vector3(0f, 0.11f, 0.06f);
+        clasp.transform.localScale = new Vector3(0.04f, 0.04f, 0.04f);
 
         Material claspMaterial = new Material(purseMaterial.shader);
-        Color gold = new Color(0.83f, 0.69f, 0.22f);
-        claspMaterial.SetColor("_BaseColor", gold); // URP uses _BaseColor
-        claspMaterial.color = gold; // Fallback for Standard shader
+        Color gold = new Color(1f, 0.84f, 0f, 1f); // Bright gold
+        if (claspMaterial.HasProperty("_BaseColor"))
+        {
+            claspMaterial.SetColor("_BaseColor", gold);
+        }
+        claspMaterial.color = gold;
         clasp.GetComponent<Renderer>().material = claspMaterial;
+
+        Debug.Log($"[OldLadyNPC] Purse created successfully at {position}, scale: {body.transform.localScale}");
 
         return purse;
     }

@@ -81,6 +81,12 @@ public class InstructionalPauseManager : MonoBehaviour
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
             audioSource.spatialBlend = 0f;
+            audioSource.volume = 2f; // 2x louder for narrator
+        }
+        else
+        {
+            // Ensure existing audio source is loud enough
+            audioSource.volume = Mathf.Max(audioSource.volume, 2f);
         }
     }
 

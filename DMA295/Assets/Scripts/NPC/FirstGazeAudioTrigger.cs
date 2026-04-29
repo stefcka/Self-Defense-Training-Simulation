@@ -72,7 +72,12 @@ public class FirstGazeAudioTrigger : MonoBehaviour
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
             audioSource.spatialBlend = 0.5f; // Partial 3D
-            audioSource.volume = 1f;
+            audioSource.volume = 2f; // 2x louder for narrator
+        }
+        else
+        {
+            // Ensure existing audio source is loud enough
+            audioSource.volume = Mathf.Max(audioSource.volume, 2f);
         }
     }
 
