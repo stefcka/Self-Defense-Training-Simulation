@@ -6,7 +6,7 @@ using System.Collections.Generic;
 /// Manages voice input for verbal commands and playlist phrases.
 /// Supports multiple backends (Porcupine, Wit.ai, or Unity's built-in).
 ///
-/// Voice activation requires pointing gesture + sustained hold.
+/// Once activated, voice stays on until explicitly deactivated.
 /// </summary>
 public class VoiceInputManager : MonoBehaviour
 {
@@ -15,7 +15,6 @@ public class VoiceInputManager : MonoBehaviour
     [Header("Configuration")]
     [SerializeField] private VoiceBackend activeBackend = VoiceBackend.MetaDictation;
     [SerializeField] private float activationPointTime = 0.5f;
-    [SerializeField] private bool requirePointingGesture = true;
 
     [Header("Verbal Playlist Phrases")]
     [SerializeField] private VerbalPlaylistConfig playlistConfig;
@@ -83,16 +82,7 @@ public class VoiceInputManager : MonoBehaviour
 
     private void Update()
     {
-        if (!isActivated) return;
-
-        // Check if still pointing (if required)
-        if (requirePointingGesture && GestureRecognizer.Instance != null)
-        {
-            if (!GestureRecognizer.Instance.IsPointing)
-            {
-                DeactivateVoice();
-            }
-        }
+        // Voice stays active once activated - no automatic deactivation
     }
 
     #region Backend Management
@@ -154,9 +144,11 @@ public class VoiceInputManager : MonoBehaviour
 
     private void OnPointingVoiceActivation()
     {
-        if (!requirePointingGesture || isActivated) return;
-
-        ActivateVoice();
+        // Pointing gesture can optionally trigger voice activation
+        if (!isActivated)
+        {
+            ActivateVoice();
+        }
     }
 
     public void ActivateVoice()
@@ -203,6 +195,13 @@ public class VoiceInputManager : MonoBehaviour
     {
         lastRecognizedPhrase = phrase;
         OnPhraseRecognized?.Invoke(phrase);
+
+        // Publish event for any phrase recognition (used by StatusBar)
+        EventBus.Publish(new VoicePhraseRecognizedEvent
+        {
+            Phrase = phrase,
+            Timestamp = Time.time
+        });
 
         // Classify the phrase
         VerbalPhase phase = ClassifyPhrase(phrase);
@@ -277,62 +276,6 @@ public enum VoiceBackend
     MetaDictation   // Meta Quest on-device dictation (recommended for Quest)
 }
 
-
-/// <summary>
-/// Configuration for verbal playlist phrases.
-/// </summary>
-[CreateAssetMenu(fileName = "VerbalPlaylistConfig", menuName = "StandGuard/Verbal Playlist Config")]
-public class VerbalPlaylistConfig : ScriptableObject
-{
-    [Header("Ask Phase")]
-    public string[] askPhrases = {
-        "excuse me",
-        "please step back",
-        "can you give me some space",
-        "i need some personal space"
-    };
-
-    [Header("Tell Phase")]
-    public string[] tellPhrases = {
-        "step back",
-        "stop",
-        "back off",
-        "you need to leave"
-    };
-
-    [Header("Qualified Cooperation")]
-    public string[] qualifiedPhrases = {
-        "if you stay back we can talk",
-        "i don't want any trouble",
-        "let's keep this civil"
-    };
-
-    [Header("Escalated Phase")]
-    public string[] escalatedPhrases = {
-        "stay back",
-        "final warning",
-        "i will defend myself",
-        "don't come any closer"
-    };
-
-    [Header("Crisis De-Escalation")]
-    public string[] crisisDeEscalationPhrases = {
-        "let's all calm down",
-        "hey what time is it",
-        "excuse me do you have the time",
-        "is that your bus"
-    };
-
-    [Header("Intervention Phrases")]
-    public string[] interventionPhrases = {
-        "leave her alone",
-        "that's enough",
-        "i'm calling the police",
-        "security",
-        "help"
-    };
-}
-
 /// <summary>
 /// Interface for voice recognition backends.
 /// </summary>
@@ -360,5 +303,14 @@ public struct VerbalCommandEvent
 {
     public string Phrase;
     public VerbalPhase Phase;
+    public float Timestamp;
+}
+
+/// <summary>
+/// Event published when any voice phrase is recognized (before classification).
+/// </summary>
+public struct VoicePhraseRecognizedEvent
+{
+    public string Phrase;
     public float Timestamp;
 }

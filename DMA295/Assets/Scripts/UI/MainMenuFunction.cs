@@ -1,26 +1,21 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public class PauseMenuFunctions : MonoBehaviour
+public class MainMenuFunctions : MonoBehaviour
 {
-    
     public GameObject MainMenuPanel;
     public GameObject SettingsPanel;
 
     private bool isPaused;
-    
 
     private void Start()
     {
-        
         SettingsPanel.SetActive(false);
     }
 
-
-    // Update is called once per frame
     void Update()
     {
-        if (OVRInput.GetDown(OVRInput.Button.Two)) 
+        if (OVRInput.GetDown(OVRInput.Button.Two))
         {
             if (!isPaused) {
                 Pause();
@@ -29,22 +24,20 @@ public class PauseMenuFunctions : MonoBehaviour
             {
                 Continue();
             }
-
-            
         }
     }
 
     public void Pause()
     {
-        PausePanel.SetActive(true);
+        MainMenuPanel.SetActive(true);
         isPaused = true;
         Time.timeScale = 0;
     }
 
     public void Continue()
     {
-        PausePanel.SetActive(false);
-        isPaused = false;   
+        MainMenuPanel.SetActive(false);
+        isPaused = false;
         Time.timeScale = 1;
     }
 
