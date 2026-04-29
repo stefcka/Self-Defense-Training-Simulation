@@ -74,6 +74,10 @@ public class StatusBar : MonoBehaviour
     }
     private InfoLine[] infoLines = new InfoLine[MAX_INFO_LINES];
 
+    [Header("Audio Cues")]
+    [SerializeField] private AudioClip newMessageSound;
+    private AudioSource audioSource;
+
     // Mic status indicator
     private TextMeshProUGUI micStatusText;
     private bool isMicOn = false;
@@ -524,6 +528,22 @@ public class StatusBar : MonoBehaviour
             infoLines[i] = new InfoLine { Text = "", TextColor = Color.white, AddedTime = 0f };
         }
 
+        // Create audio source for message sounds
+        audioSource = gameObject.AddComponent<AudioSource>();
+        audioSource.playOnAwake = false;
+        audioSource.spatialBlend = 0f; // 2D audio
+        audioSource.volume = 0.3f;
+
+        // Load default message sound from Resources, or generate a simple beep
+        if (newMessageSound == null)
+        {
+            newMessageSound = Resources.Load<AudioClip>("Audio/UI/MessageNotification");
+        }
+        if (newMessageSound == null)
+        {
+            newMessageSound = GenerateNotificationBeep();
+        }
+
         // Start hidden
         infoPanel.SetActive(false);
 
@@ -609,7 +629,7 @@ public class StatusBar : MonoBehaviour
     /// <summary>
     /// Adds a new line to the info panel, pushing older lines down.
     /// </summary>
-    public void AddInfoLine(string text, Color color)
+    public void AddInfoLine(string text, Color color, bool playSound = true)
     {
         // Shift lines down (oldest falls off)
         for (int i = MAX_INFO_LINES - 1; i > 0; i--)
@@ -633,12 +653,44 @@ public class StatusBar : MonoBehaviour
         infoPanel.SetActive(true);
         infoDisplayTimer = INFO_DISPLAY_DURATION;
 
+        // Play notification beep
+        if (playSound && audioSource != null && newMessageSound != null)
+        {
+            audioSource.PlayOneShot(newMessageSound);
+        }
+
         // Publish event for logging (Discord webhook, etc.)
         EventBus.Publish(new InfoPanelMessageEvent
         {
             Message = text,
             Timestamp = Time.time
         });
+    }
+
+    /// <summary>
+    /// Generates a simple notification beep procedurally.
+    /// </summary>
+    private AudioClip GenerateNotificationBeep()
+    {
+        int sampleRate = 44100;
+        float duration = 0.15f; // Short beep
+        int sampleCount = (int)(sampleRate * duration);
+
+        AudioClip clip = AudioClip.Create("NotificationBeep", sampleCount, 1, sampleRate, false);
+        float[] samples = new float[sampleCount];
+
+        float frequency = 880f; // A5 note - pleasant notification tone
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float t = (float)i / sampleRate;
+            // Sine wave with envelope (fade in/out)
+            float envelope = Mathf.Sin(Mathf.PI * i / sampleCount); // Smooth envelope
+            samples[i] = Mathf.Sin(2f * Mathf.PI * frequency * t) * envelope * 0.5f;
+        }
+
+        clip.SetData(samples, 0);
+        return clip;
     }
 
     /// <summary>

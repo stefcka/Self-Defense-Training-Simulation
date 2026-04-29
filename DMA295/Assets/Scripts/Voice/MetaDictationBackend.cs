@@ -38,6 +38,7 @@ public class MetaDictationBackend : MonoBehaviour, IVoiceBackend
 
     public void Initialize(string[] keywords)
     {
+        Debug.Log($"[MetaDictationBackend] Initialize called with {keywords?.Length ?? 0} keywords");
         this.keywords = keywords;
         this.initializedKeywords = true;
 
@@ -54,6 +55,7 @@ public class MetaDictationBackend : MonoBehaviour, IVoiceBackend
         // Already have a valid service
         if (dictationService != null && isSubscribed)
         {
+            Debug.Log("[MetaDictationBackend] Already have valid DictationService");
             return true;
         }
 
@@ -61,15 +63,13 @@ public class MetaDictationBackend : MonoBehaviour, IVoiceBackend
         if (dictationService == null)
         {
             dictationService = FindAnyObjectByType<DictationService>();
+            Debug.Log($"[MetaDictationBackend] FindAnyObjectByType<DictationService> returned: {(dictationService != null ? dictationService.name : "NULL")}");
         }
 
         if (dictationService == null)
         {
-            if (enableDebugLogging)
-            {
-                Debug.LogWarning("[MetaDictationBackend] No DictationService found in scene. " +
-                    "Voice commands will be available when a scene with [BuildingBlock] Dictation is loaded.");
-            }
+            Debug.LogWarning("[MetaDictationBackend] No DictationService found in scene. " +
+                "Voice commands will be available when a scene with [BuildingBlock] Dictation is loaded.");
             return false;
         }
 
@@ -109,6 +109,11 @@ public class MetaDictationBackend : MonoBehaviour, IVoiceBackend
             }
 
             isSubscribed = true;
+            Debug.Log("[MetaDictationBackend] Subscribed to DictationEvents successfully");
+        }
+        else
+        {
+            Debug.LogError("[MetaDictationBackend] DictationEvents is NULL - transcription won't work!");
         }
     }
 
@@ -127,6 +132,8 @@ public class MetaDictationBackend : MonoBehaviour, IVoiceBackend
 
     public void StartListening()
     {
+        Debug.Log($"[MetaDictationBackend] StartListening called. dictationService={dictationService != null}, isListening={isListening}, isSubscribed={isSubscribed}");
+
         // Try to find DictationService if we don't have one (e.g., scene changed)
         if (dictationService == null)
         {
@@ -140,16 +147,13 @@ public class MetaDictationBackend : MonoBehaviour, IVoiceBackend
 
         if (isListening)
         {
+            Debug.Log("[MetaDictationBackend] Already listening, skipping");
             return;
         }
 
         isListening = true;
         dictationService.Activate();
-
-        if (enableDebugLogging)
-        {
-            Debug.Log("[MetaDictationBackend] Started listening");
-        }
+        Debug.Log($"[MetaDictationBackend] Called dictationService.Activate() on {dictationService.name}");
     }
 
     public void StopListening()

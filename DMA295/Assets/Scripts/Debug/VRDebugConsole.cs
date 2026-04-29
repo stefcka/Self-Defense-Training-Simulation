@@ -61,6 +61,14 @@ public class VRDebugConsole : MonoBehaviour
     private bool rightStickPressed = false;
     private float lastToggleTime = 0f;
 
+    // FPS tracking
+    private TextMeshProUGUI headerText;
+    private float fpsUpdateInterval = 0.5f;
+    private float fpsAccumulator = 0f;
+    private int fpsFrameCount = 0;
+    private float currentFPS = 0f;
+    private float lastFPSUpdate = 0f;
+
     private struct LogEntry
     {
         public string message;
@@ -231,8 +239,8 @@ public class VRDebugConsole : MonoBehaviour
         headerTextRect.offsetMin = new Vector2(10, 0);
         headerTextRect.offsetMax = new Vector2(-10, 0);
 
-        TextMeshProUGUI headerText = headerTextGO.AddComponent<TextMeshProUGUI>();
-        headerText.text = $"DEBUG CONSOLE  v{Application.version}";
+        headerText = headerTextGO.AddComponent<TextMeshProUGUI>();
+        headerText.text = $"DEBUG CONSOLE  |  FPS: --";
         headerText.fontSize = headerFontSize;  // Use larger header font size
         headerText.fontStyle = FontStyles.Bold;
         headerText.color = Color.white;
@@ -251,10 +259,34 @@ public class VRDebugConsole : MonoBehaviour
         // Check for toggle input
         CheckToggleInput();
 
+        // Update FPS calculation
+        UpdateFPS();
+
         // Position console in front of camera
         if (isVisible)
         {
             PositionConsole();
+        }
+    }
+
+    void UpdateFPS()
+    {
+        fpsAccumulator += Time.unscaledDeltaTime;
+        fpsFrameCount++;
+
+        if (Time.unscaledTime - lastFPSUpdate >= fpsUpdateInterval)
+        {
+            currentFPS = fpsFrameCount / fpsAccumulator;
+            fpsAccumulator = 0f;
+            fpsFrameCount = 0;
+            lastFPSUpdate = Time.unscaledTime;
+
+            // Update header text with FPS
+            if (headerText != null)
+            {
+                string fpsColor = currentFPS >= 72f ? "#00FF00" : (currentFPS >= 60f ? "#FFFF00" : "#FF0000");
+                headerText.text = $"DEBUG CONSOLE  |  <color={fpsColor}>FPS: {currentFPS:F0}</color>";
+            }
         }
     }
 

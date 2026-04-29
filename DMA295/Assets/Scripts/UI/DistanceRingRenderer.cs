@@ -208,7 +208,8 @@ public class DistanceRingRenderer : MonoBehaviour
     private void UpdateRingSet(NPCBase npc, RingSet ringSet)
     {
         Vector3 npcPos = npc.transform.position;
-        npcPos.y = 0.01f; // Slightly above ground
+        // Use NPC's Y position + small offset to render above whatever surface they're on
+        npcPos.y = npc.transform.position.y + 0.05f;
 
         // Position rings at NPC location
         if (ringSet.GreenRing != null)
