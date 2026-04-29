@@ -12,13 +12,14 @@ public class MainMenuFunctions : MonoBehaviour
 
     private void Start()
     {
+        SettingsPanel.SetActive(false);
         if (!showMenuAtStart)
         {
-            SettingsPanel.SetActive(false);
+            MainMenuPanel.SetActive(false);
         }
         else
         {
-            SettingsPanel.SetActive(true);
+            MainMenuPanel.SetActive(true);
         }
         
 

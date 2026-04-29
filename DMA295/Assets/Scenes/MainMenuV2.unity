@@ -1219,7 +1219,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: StandGuard::PauseMenuFunctions
   MainMenuPanel: {fileID: 30244432}
   SettingsPanel: {fileID: 109933130}
-  showMenuAtStart: 0
+  showMenuAtStart: 1
 --- !u!1 &687170880
 GameObject:
   m_ObjectHideFlags: 0
