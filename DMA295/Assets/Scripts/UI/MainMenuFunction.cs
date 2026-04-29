@@ -5,26 +5,42 @@ public class MainMenuFunctions : MonoBehaviour
 {
     public GameObject MainMenuPanel;
     public GameObject SettingsPanel;
+    public bool showMenuAtStart;
 
     private bool isPaused;
 
+
     private void Start()
     {
-        SettingsPanel.SetActive(false);
+        if (!showMenuAtStart)
+        {
+            SettingsPanel.SetActive(false);
+        }
+        else
+        {
+            SettingsPanel.SetActive(true);
+        }
+        
+
     }
 
     void Update()
     {
-        if (OVRInput.GetDown(OVRInput.Button.Two))
+        if (!showMenuAtStart)
         {
-            if (!isPaused) {
-                Pause();
-            }
-            else
+            if (OVRInput.GetDown(OVRInput.Button.Two))
             {
-                Continue();
+                if (!isPaused)
+                {
+                    Pause();
+                }
+                else
+                {
+                    Continue();
+                }
             }
         }
+        
     }
 
     public void Pause()
