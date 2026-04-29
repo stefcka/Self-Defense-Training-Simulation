@@ -271,6 +271,15 @@ public class VRSceneSetup : EditorWindow
             Debug.Log("Created InstructionalPauseManager");
         }
 
+        // Create Session Logger (Discord webhook reporting)
+        var sessionLogger = Object.FindAnyObjectByType<SessionLogger>();
+        if (sessionLogger == null)
+        {
+            GameObject sessionObj = new GameObject("SessionLogger");
+            sessionLogger = sessionObj.AddComponent<SessionLogger>();
+            Debug.Log("Created SessionLogger (Discord webhook)");
+        }
+
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
 
         EditorUtility.DisplayDialog("Core Systems Setup",
@@ -286,7 +295,8 @@ public class VRSceneSetup : EditorWindow
             "- ScenarioStateMachine\n" +
             "- AudioPriorityManager\n" +
             "- EnvironmentalAudioManager\n" +
-            "- InstructionalPauseManager",
+            "- InstructionalPauseManager\n" +
+            "- SessionLogger (Discord reports)",
             "OK");
     }
 
@@ -477,5 +487,62 @@ public class VRSceneSetup : EditorWindow
         AttachNPCScripts();
 
         Debug.Log("Full scene setup complete!");
+    }
+
+    [MenuItem("StandGuard/Setup NavMesh")]
+    public static void SetupNavMesh()
+    {
+        // Check if AI Navigation package is installed by looking for NavMeshSurface type
+        System.Type navMeshSurfaceType = System.Type.GetType("Unity.AI.Navigation.NavMeshSurface, Unity.AI.Navigation");
+
+        if (navMeshSurfaceType == null)
+        {
+            // Package not installed - guide user to install it
+            bool install = EditorUtility.DisplayDialog("AI Navigation Package Required",
+                "Unity 6 requires the AI Navigation package for NavMesh.\n\n" +
+                "To install:\n" +
+                "1. Open Window > Package Manager\n" +
+                "2. Click '+' > Add package by name\n" +
+                "3. Enter: com.unity.ai.navigation\n" +
+                "4. Click Add\n\n" +
+                "Then run this menu item again.",
+                "Open Package Manager", "Cancel");
+
+            if (install)
+            {
+                UnityEditor.PackageManager.UI.Window.Open("");
+            }
+            return;
+        }
+
+        // Package is installed - create NavMeshSurface
+        GameObject navMeshObj = GameObject.Find("NavMesh");
+        if (navMeshObj == null)
+        {
+            navMeshObj = new GameObject("NavMesh");
+        }
+
+        // Add NavMeshSurface component if not present
+        var existingSurface = navMeshObj.GetComponent(navMeshSurfaceType);
+        if (existingSurface == null)
+        {
+            existingSurface = navMeshObj.AddComponent(navMeshSurfaceType);
+        }
+
+        // Call BuildNavMesh via reflection
+        var buildMethod = navMeshSurfaceType.GetMethod("BuildNavMesh");
+        if (buildMethod != null)
+        {
+            buildMethod.Invoke(existingSurface, null);
+        }
+
+        EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+        Selection.activeGameObject = navMeshObj;
+
+        EditorUtility.DisplayDialog("NavMesh Created",
+            "NavMeshSurface has been created and baked.\n\n" +
+            "NPCs with NavMeshAgent can now navigate the scene.\n\n" +
+            "To rebake after scene changes, select the NavMesh object and click 'Bake' in the Inspector.",
+            "OK");
     }
 }

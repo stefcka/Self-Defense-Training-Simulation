@@ -93,29 +93,16 @@ public class DistanceRingRenderer : MonoBehaviour
         if (playerHead == null)
             return;
 
-        // Update or create rings for each NPC
+        // Update or create rings for each NPC (always show rings)
         foreach (var npc in activeNPCs)
         {
-            float distance = npc.GetDistanceToPlayer();
-
-            if (distance <= maxRenderDistance)
+            // Ensure ring set exists
+            if (!npcRings.ContainsKey(npc))
             {
-                // Ensure ring set exists
-                if (!npcRings.ContainsKey(npc))
-                {
-                    CreateRingSet(npc);
-                }
+                CreateRingSet(npc);
+            }
 
-                UpdateRingSet(npc, npcRings[npc]);
-            }
-            else
-            {
-                // Hide rings if too far
-                if (npcRings.ContainsKey(npc))
-                {
-                    SetRingSetActive(npcRings[npc], false);
-                }
-            }
+            UpdateRingSet(npc, npcRings[npc]);
         }
 
         // Clean up rings for despawned NPCs

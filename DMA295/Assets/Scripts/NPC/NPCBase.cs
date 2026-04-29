@@ -44,6 +44,9 @@ public abstract class NPCBase : MonoBehaviour
     protected Transform playerHead;
     protected float lastPlayerDistance = float.MaxValue;
 
+    // Cached animator parameter names (to avoid errors when parameter doesn't exist)
+    private System.Collections.Generic.HashSet<string> animatorParameters;
+
     protected virtual void Awake()
     {
         // Auto-assign components if not set
@@ -53,9 +56,24 @@ public abstract class NPCBase : MonoBehaviour
         if (audioSource == null)
             audioSource = GetComponent<AudioSource>();
 
+        // Cache animator parameters
+        CacheAnimatorParameters();
+
         // Generate ID if not set
         if (string.IsNullOrEmpty(npcId))
             npcId = $"{npcType}_{System.Guid.NewGuid().ToString().Substring(0, 8)}";
+    }
+
+    private void CacheAnimatorParameters()
+    {
+        animatorParameters = new System.Collections.Generic.HashSet<string>();
+        if (animator != null && animator.runtimeAnimatorController != null)
+        {
+            foreach (var param in animator.parameters)
+            {
+                animatorParameters.Add(param.name);
+            }
+        }
     }
 
     protected virtual void Start()
@@ -290,19 +308,19 @@ public abstract class NPCBase : MonoBehaviour
     /// </summary>
     protected void SetAnimatorBool(string param, bool value)
     {
-        if (animator != null)
+        if (animator != null && animatorParameters != null && animatorParameters.Contains(param))
             animator.SetBool(param, value);
     }
 
     protected void SetAnimatorFloat(string param, float value)
     {
-        if (animator != null)
+        if (animator != null && animatorParameters != null && animatorParameters.Contains(param))
             animator.SetFloat(param, value);
     }
 
     protected void SetAnimatorTrigger(string param)
     {
-        if (animator != null)
+        if (animator != null && animatorParameters != null && animatorParameters.Contains(param))
             animator.SetTrigger(param);
     }
 

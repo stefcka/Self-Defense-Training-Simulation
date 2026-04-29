@@ -43,6 +43,8 @@ public class OldLadyNPC : NPCBase
     private bool playerOfferedHelp = false;
     private int supportStepsCompleted = 0;
 
+    private bool navMeshWarningLogged = false;
+
     protected override void Awake()
     {
         base.Awake();
@@ -50,19 +52,44 @@ public class OldLadyNPC : NPCBase
 
         if (navAgent == null)
             navAgent = GetComponent<NavMeshAgent>();
+
+        if (navAgent == null)
+        {
+            navAgent = gameObject.AddComponent<NavMeshAgent>();
+            navAgent.speed = walkSpeed;
+            navAgent.angularSpeed = 120f;
+            navAgent.acceleration = 8f;
+            navAgent.stoppingDistance = 0.3f;
+            navAgent.autoBraking = true;
+            Debug.Log("[OldLadyNPC] Added NavMeshAgent component at runtime");
+        }
+
+        // Find bench early (before Activate is called)
+        FindBenchPosition();
+    }
+
+    private void FindBenchPosition()
+    {
+        if (benchPosition != null) return;
+
+        var bench = GameObject.Find("Bench");
+        if (bench != null)
+        {
+            benchPosition = bench.transform;
+            Debug.Log("[OldLadyNPC] Found bench position via scene search");
+        }
+        else
+        {
+            Debug.LogWarning("[OldLadyNPC] No bench found! Old lady will stay in place.");
+        }
     }
 
     protected override void Start()
     {
         base.Start();
 
-        // Find bench if not assigned
-        if (benchPosition == null)
-        {
-            var bench = GameObject.Find("Bench");
-            if (bench != null)
-                benchPosition = bench.transform;
-        }
+        // Try to find bench again if not found in Awake
+        FindBenchPosition();
 
         // Subscribe to scenario events
         EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
@@ -120,7 +147,7 @@ public class OldLadyNPC : NPCBase
         }
 
         // Update animator
-        if (animator != null && navAgent != null)
+        if (animator != null && navAgent != null && navAgent.isOnNavMesh)
         {
             SetAnimatorFloat("Speed", navAgent.velocity.magnitude);
         }
@@ -142,14 +169,36 @@ public class OldLadyNPC : NPCBase
     private void UpdateEnter()
     {
         // Walk to bench
-        if (benchPosition != null && navAgent != null)
+        if (benchPosition != null && navAgent != null && navAgent.isOnNavMesh)
         {
             navAgent.speed = walkSpeed;
             navAgent.SetDestination(benchPosition.position);
 
-            if (navAgent.remainingDistance < 0.5f)
+            // Check if path is computed and we've arrived
+            if (!navAgent.pathPending && navAgent.remainingDistance < 0.5f)
             {
+                Debug.Log("[OldLadyNPC] Reached bench, transitioning to SitDown");
                 SetState(OldLadyState.SitDown);
+            }
+        }
+        else if (navAgent != null && !navAgent.isOnNavMesh && !navMeshWarningLogged)
+        {
+            Debug.LogWarning("[OldLadyNPC] NavMeshAgent is not on a NavMesh. Bake NavMesh via Window > AI > Navigation > Bake");
+            navMeshWarningLogged = true;
+            // Fall back: just transition to SitDown after a delay
+            if (stateTimer > 3f)
+            {
+                Debug.Log("[OldLadyNPC] No NavMesh - skipping walk, transitioning to SitDown");
+                SetState(OldLadyState.SitDown);
+            }
+        }
+        else if (benchPosition == null)
+        {
+            // No bench found - skip to sitting
+            if (stateTimer > 1f)
+            {
+                Debug.Log("[OldLadyNPC] No bench position - transitioning to Idle");
+                SetState(OldLadyState.Idle);
             }
         }
     }
@@ -157,12 +206,13 @@ public class OldLadyNPC : NPCBase
     private void UpdateSitDown()
     {
         // Play sit animation
-        if (navAgent != null)
+        if (navAgent != null && navAgent.isOnNavMesh)
             navAgent.isStopped = true;
 
         // Transition to idle after animation
         if (stateTimer > 2f)
         {
+            Debug.Log("[OldLadyNPC] Sit animation complete, transitioning to Idle");
             SetState(OldLadyState.Idle);
         }
     }

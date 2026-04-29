@@ -1,17 +1,10 @@
 using UnityEngine;
-using UnityEngine.UI;
-using TMPro;
 using System.Collections;
 using System.Collections.Generic;
 
 /// <summary>
 /// Manages instructional pauses that freeze the scenario at key teaching moments.
-/// Displays educational content and resumes on player confirmation.
-///
-/// Per issue #91:
-/// "Implement the instructional pause system that freezes the scenario at key
-/// teaching moments to display educational content. Pauses trigger at predefined
-/// scenario events."
+/// Displays tips via StatusBar and resumes on player confirmation.
 /// </summary>
 public class InstructionalPauseManager : MonoBehaviour
 {
@@ -20,7 +13,6 @@ public class InstructionalPauseManager : MonoBehaviour
     {
         get
         {
-            // Support EditMode tests where Awake isn't called
             if (_instance == null)
             {
                 _instance = FindAnyObjectByType<InstructionalPauseManager>();
@@ -32,33 +24,13 @@ public class InstructionalPauseManager : MonoBehaviour
 
     [Header("Settings")]
     [SerializeField] private bool pausesEnabled = true;
-    [SerializeField] private float fadeInDuration = 0.3f;
-    [SerializeField] private float fadeOutDuration = 0.2f;
-
-    [Header("UI References")]
-    [SerializeField] private Canvas pauseCanvas;
-    [SerializeField] private CanvasGroup canvasGroup;
-    [SerializeField] private TextMeshProUGUI titleText;
-    [SerializeField] private TextMeshProUGUI contentText;
-    [SerializeField] private TextMeshProUGUI tipText;
-    [SerializeField] private Button continueButton;
-    [SerializeField] private Image backgroundPanel;
 
     [Header("Audio")]
     [SerializeField] private AudioSource audioSource;
-    [SerializeField] private AudioClip pauseSound;
-    [SerializeField] private AudioClip resumeSound;
-
-    [Header("Position Settings")]
-    [SerializeField] private float distanceFromCamera = 1.5f;
-    [SerializeField] private float heightOffset = 0f;
 
     [Header("State")]
     [SerializeField] private bool isPaused = false;
     [SerializeField] private string currentPauseId = "";
-
-    // Camera tracking
-    private Transform cameraTransform;
 
     // Pause definitions
     private Dictionary<string, InstructionalPause> pauseDefinitions = new Dictionary<string, InstructionalPause>();
@@ -78,8 +50,9 @@ public class InstructionalPauseManager : MonoBehaviour
         public string Tip;
         public AudioClip NarrationClip;
         public ScenarioState TriggerState;
-        public string TriggerEvent; // Additional event trigger
+        public string TriggerEvent;
         public bool CanSkip;
+        public bool FreezeTime; // If true, freeze time until resumed
     }
 
     private void Awake()
@@ -96,20 +69,18 @@ public class InstructionalPauseManager : MonoBehaviour
 
     private void Start()
     {
-        // Load settings
         pausesEnabled = PlayerPrefs.GetInt("InstructionalPausesEnabled", 1) == 1;
 
-        // Subscribe to events
         EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
         EventBus.Subscribe<NPCStateChangedEvent>(OnNPCStateChanged);
+        EventBus.Subscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognized);
 
-        // Setup UI
-        CreatePauseUI();
-
-        // Initially hide
-        if (pauseCanvas != null)
+        // Setup audio source if not assigned
+        if (audioSource == null)
         {
-            pauseCanvas.gameObject.SetActive(false);
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 0f;
         }
     }
 
@@ -117,161 +88,43 @@ public class InstructionalPauseManager : MonoBehaviour
     {
         EventBus.Unsubscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
         EventBus.Unsubscribe<NPCStateChangedEvent>(OnNPCStateChanged);
+        EventBus.Unsubscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognized);
     }
 
-    private void Update()
+    private void OnVoicePhraseRecognized(VoicePhraseRecognizedEvent e)
     {
-        // Position canvas when visible
-        if (isPaused && pauseCanvas != null && pauseCanvas.gameObject.activeInHierarchy)
+        if (!isPaused) return;
+
+        string phrase = e.Phrase.ToLower().Trim();
+        if (phrase.Contains("start scenario"))
         {
-            if (cameraTransform == null)
-            {
-                FindCamera();
-            }
-            PositionCanvas();
-
-            // Direct controller input - any button dismisses the pause (bypass raycast issues)
-            if (OVRInput.GetDown(OVRInput.Button.One) ||          // A button
-                OVRInput.GetDown(OVRInput.Button.Two) ||          // B button
-                OVRInput.GetDown(OVRInput.Button.Three) ||        // X button
-                OVRInput.GetDown(OVRInput.Button.Four) ||         // Y button
-                OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger) ||   // Either trigger
-                OVRInput.GetDown(OVRInput.Button.SecondaryIndexTrigger) ||
-                OVRInput.GetDown(OVRInput.Button.PrimaryHandTrigger) ||    // Either grip
-                OVRInput.GetDown(OVRInput.Button.SecondaryHandTrigger))
-            {
-                Debug.Log("[InstructionalPause] Dismissed via controller button press");
-                ResumePause();
-            }
+            Debug.Log("[InstructionalPause] Resumed via voice command 'start scenario'");
+            ResumePause();
         }
-    }
-
-    private void FindCamera()
-    {
-        // Try OVRCameraRig first (Meta XR SDK)
-        var cameraRig = FindAnyObjectByType<OVRCameraRig>();
-        if (cameraRig != null)
-        {
-            cameraTransform = cameraRig.centerEyeAnchor;
-            return;
-        }
-
-        // Try Building Blocks Camera Rig
-        var bbRig = GameObject.Find("[BuildingBlock] Camera Rig");
-        if (bbRig != null)
-        {
-            var centerEye = bbRig.transform.Find("TrackingSpace/CenterEyeAnchor");
-            if (centerEye != null)
-            {
-                cameraTransform = centerEye;
-                return;
-            }
-        }
-
-        // Try by name
-        var centerEyeByName = GameObject.Find("CenterEyeAnchor");
-        if (centerEyeByName != null)
-        {
-            cameraTransform = centerEyeByName.transform;
-            return;
-        }
-
-        // Fallback to main camera
-        if (Camera.main != null)
-        {
-            cameraTransform = Camera.main.transform;
-        }
-    }
-
-    private void PositionCanvas()
-    {
-        if (pauseCanvas == null || cameraTransform == null) return;
-
-        // Get camera forward direction (flattened to horizon for stability)
-        Vector3 forward = cameraTransform.forward;
-        forward.y = 0;
-        forward.Normalize();
-
-        // If forward is zero (looking straight up/down), use camera's forward
-        if (forward.sqrMagnitude < 0.01f)
-        {
-            forward = cameraTransform.forward;
-        }
-
-        // Position in front of camera at eye level
-        Vector3 position = cameraTransform.position + forward * distanceFromCamera;
-        position.y = cameraTransform.position.y + heightOffset;
-
-        pauseCanvas.transform.position = position;
-        pauseCanvas.transform.rotation = Quaternion.LookRotation(forward);
     }
 
     #region Pause Definitions
 
     private void InitializePauseDefinitions()
     {
-        // Define all instructional pauses
         AddPauseDefinition(new InstructionalPause
         {
             Id = "arrival_intro",
             Title = "Welcome to StandGuard VR",
-            Content = "You've just arrived at a bus stop to wait for your ride. " +
-                     "This training scenario will present you with situations that test your " +
-                     "awareness, verbal skills, and decision-making under pressure. " +
-                     "Remember: your safety is the priority.",
-            Tip = "Stay relaxed but alert. The bus will arrive in about 5 minutes.",
+            Content = "You've just arrived at a bus stop to wait for your ride.",
+            Tip = "Say 'START SCENARIO' to begin.",
             TriggerState = ScenarioState.Arrival,
-            CanSkip = true
+            CanSkip = true,
+            FreezeTime = true
         });
 
         AddPauseDefinition(new InstructionalPause
         {
             Id = "scanning_intro",
             Title = "Situational Awareness",
-            Content = "Before any encounter, it's crucial to scan your environment. " +
-                     "Look for exits, obstacles, potential witnesses, and anything that " +
-                     "could help or hinder you in an emergency.",
+            Content = "Before any encounter, scan your environment for exits, obstacles, and potential witnesses.",
             Tip = "Look around now to identify key features of this bus stop.",
             TriggerState = ScenarioState.Scanning,
-<<<<<<< HEAD
-=======
-            CanSkip = true,
-            ShowTipOnly = true // Don't freeze time, just show the tip
-        });
-
-        AddPauseDefinition(new InstructionalPause
-        {
-            Id = "pedestrian_intro1",
-            Title = "Distance Awareness",
-            Content = "The colored rings show safe distances from others.",
-            Tip = "Green = safe, Yellow = reactionary gap, Red = danger.",
-            //NarrationClip = LoadNarrationClip("N_Boundary Testing_2"),
-            TriggerState = ScenarioState.Pedestrian,
-            ShowTipOnly = true,
-            //AutoResumeAfter = 2f // Auto-continue after 2 seconds
-        });
-
-        AddPauseDefinition(new InstructionalPause
-        {
-            Id = "pedestrian_intro2",
-            Title = "Distance Awareness",
-            Content = "Stay outside the green ring.",
-            Tip = "Green = safe, Yellow = reactionary gap, Red = danger.",
-            NarrationClip = LoadNarrationClip("N_Boundary Testing_2"),
-            TriggerState = ScenarioState.None, // Triggered after pedestrian_intro1
-            ShowTipOnly = true,
-            AutoResumeAfter = 2f // Auto-continue after 2 seconds
-        });
-
-        AddPauseDefinition(new InstructionalPause
-        {
-            Id = "old_lady_intro",
-            Title = "Situational Awareness",
-            Content = "Be aware of your environment and other people in it to identify potential threats.",
-            Tip = "Look around now...",
-            NarrationClip = LoadNarrationClip("N_First Cooper Transition_1"),
-            TriggerState = ScenarioState.OldLadyArrival,
->>>>>>> 4507348215bc8ee79fae78759bc631fd29f5e8b9
             CanSkip = true
         });
 
@@ -279,10 +132,8 @@ public class InstructionalPauseManager : MonoBehaviour
         {
             Id = "homeless_approach",
             Title = "Pre-Incident Indicators",
-            Content = "Notice how this person is approaching you. They're using what's called " +
-                     "'forced teaming' - trying to create a false sense of partnership. " +
-                     "This is one of the pre-incident indicators Gavin de Becker identifies.",
-            Tip = "Watch for signs of manipulation: unsolicited promises, loan-sharking, too many details.",
+            Content = "Notice how this person is approaching. They're using 'forced teaming'.",
+            Tip = "Watch for manipulation: unsolicited promises, loan-sharking, too many details.",
             TriggerState = ScenarioState.Phase1_SocialViolence,
             CanSkip = true
         });
@@ -291,9 +142,7 @@ public class InstructionalPauseManager : MonoBehaviour
         {
             Id = "criminal_interview",
             Title = "The Interview Phase",
-            Content = "You're now in what's called the 'interview phase'. The criminal is " +
-                     "assessing you as a potential target. Your body language, awareness level, " +
-                     "and verbal responses all factor into their decision.",
+            Content = "The criminal is assessing you as a potential target.",
             Tip = "Project confidence without aggression. Maintain your fence position.",
             TriggerState = ScenarioState.Phase2_Interview,
             CanSkip = true
@@ -303,8 +152,7 @@ public class InstructionalPauseManager : MonoBehaviour
         {
             Id = "boundary_test",
             Title = "Boundary Testing",
-            Content = "Notice how they're testing your boundaries - moving closer, making demands, " +
-                     "gauging your reaction. This is the moment where your response matters most.",
+            Content = "They're testing your boundaries - moving closer, making demands.",
             Tip = "Use clear verbal boundaries. Don't yield space unnecessarily.",
             TriggerEvent = "BoundaryTestStart",
             CanSkip = true
@@ -314,10 +162,8 @@ public class InstructionalPauseManager : MonoBehaviour
         {
             Id = "de_escalation",
             Title = "De-Escalation",
-            Content = "You have an opportunity to de-escalate. Remember the verbal playlist: " +
-                     "Ask, Tell, and if needed, use qualified cooperation. " +
-                     "Your goal is to create space and time.",
-            Tip = "Speak calmly but firmly. Give them a way to save face while you create distance.",
+            Content = "Remember the verbal playlist: Ask, Tell, qualified cooperation.",
+            Tip = "Speak calmly but firmly. Give them a way to save face.",
             TriggerEvent = "DeEscalationOpportunity",
             CanSkip = true
         });
@@ -326,9 +172,7 @@ public class InstructionalPauseManager : MonoBehaviour
         {
             Id = "post_incident",
             Title = "After the Incident",
-            Content = "The immediate threat has passed, but this phase is important too. " +
-                     "Check yourself, check your surroundings, and consider next steps. " +
-                     "Should you call for help? Move to a safer location?",
+            Content = "Check yourself, check your surroundings, consider next steps.",
             Tip = "Take a breath. The adrenaline dump may affect your judgment.",
             TriggerState = ScenarioState.PostIncident,
             CanSkip = true
@@ -348,13 +192,12 @@ public class InstructionalPauseManager : MonoBehaviour
     {
         if (!pausesEnabled) return;
 
-        // Check for state-triggered pauses
         foreach (var pause in pauseDefinitions.Values)
         {
             if (pause.TriggerState == e.NewState && !triggeredPauses.Contains(pause.Id))
             {
                 TriggerPause(pause.Id);
-                break; // Only one pause per state change
+                break;
             }
         }
     }
@@ -363,7 +206,6 @@ public class InstructionalPauseManager : MonoBehaviour
     {
         if (!pausesEnabled) return;
 
-        // Check for event-triggered pauses
         foreach (var pause in pauseDefinitions.Values)
         {
             if (!string.IsNullOrEmpty(pause.TriggerEvent) &&
@@ -380,9 +222,6 @@ public class InstructionalPauseManager : MonoBehaviour
 
     #region Pause Control
 
-    /// <summary>
-    /// Triggers an instructional pause by ID.
-    /// </summary>
     public void TriggerPause(string pauseId)
     {
         if (!pausesEnabled || isPaused) return;
@@ -398,70 +237,25 @@ public class InstructionalPauseManager : MonoBehaviour
         currentPauseId = pause.Id;
         triggeredPauses.Add(pause.Id);
 
-<<<<<<< HEAD
-=======
-        // ShowTipOnly: just display the tip without freezing
-        if (pause.ShowTipOnly)
+        // Show tip via StatusBar
+        if (StatusBar.Instance != null)
         {
-            // Post tip to StatusBar
-            if (!string.IsNullOrEmpty(pause.Tip) && StatusBar.Instance != null)
-            {
-                StatusBar.Instance.ShowTip($"{pause.Title}: {pause.Content} {pause.Tip}");
-            }
-
-            // Play narration if available
-            if (pause.NarrationClip != null && audioSource != null)
-            {
-                audioSource.clip = pause.NarrationClip;
-                audioSource.Play();
-            }
-
-            // Log and fire event
-            LogPauseEvent("TipShown", pause.Id);
-            OnPauseTriggered?.Invoke(pause.Id);
-
-            // Chain arrival_intro -> arrival_start with 1 second delay
-            if (pause.Id == "arrival_intro")
-            {
-                StartCoroutine(DelayedTriggerPause("arrival_start", 1f));
-            }
-
-            // Chain pedestrian_intro1 -> pedestrian_intro2 with 1 second delay
-            if (pause.Id == "pedestrian_intro1")
-            {
-                StartCoroutine(DelayedTriggerPause("pedestrian_intro2", 1f));
-            }
-
-            currentPauseId = "";
-            yield break;
+            string tipText = !string.IsNullOrEmpty(pause.Tip) ? pause.Tip : pause.Content;
+            StatusBar.Instance.ShowTip($"{pause.Title}: {tipText}");
         }
 
-        // Full pause behavior
-        isPaused = true;
-        pauseStartRealTime = Time.realtimeSinceStartup; // Block input for a short delay
-
->>>>>>> 4507348215bc8ee79fae78759bc631fd29f5e8b9
-        // Wait for camera to be properly initialized (not at origin)
-        FindCamera();
-        int waitFrames = 0;
-        while (cameraTransform != null && cameraTransform.position.magnitude < 0.1f && waitFrames < 60)
+        // Freeze time if specified
+        if (pause.FreezeTime)
         {
-            yield return null;
-            waitFrames++;
+            Time.timeScale = 0f;
+            AudioListener.pause = true;
+
+            // Activate voice input so user can say "start scenario"
+            if (VoiceInputManager.Instance != null && !VoiceInputManager.Instance.IsActivated)
+            {
+                VoiceInputManager.Instance.ActivateVoice();
+            }
         }
-
-        // Freeze game
-        Time.timeScale = 0f;
-        AudioListener.pause = true;
-
-        // Play pause sound (unaffected by time scale)
-        PlaySound(pauseSound);
-
-        // Show UI
-        ShowPauseUI(pause);
-
-        // Fade in
-        yield return FadeIn();
 
         // Play narration if available
         if (pause.NarrationClip != null && audioSource != null)
@@ -470,317 +264,45 @@ public class InstructionalPauseManager : MonoBehaviour
             audioSource.Play();
         }
 
-        // Fire event
         OnPauseTriggered?.Invoke(pause.Id);
-
-        // Log pause
         LogPauseEvent("PauseTriggered", pause.Id);
+
+        // If not freezing time, auto-resume after a short delay
+        if (!pause.FreezeTime)
+        {
+            yield return new WaitForSeconds(3f);
+            isPaused = false;
+            currentPauseId = "";
+            OnPauseResumed?.Invoke(pause.Id);
+            EventBus.Publish(new InstructionalPauseEndedEvent());
+        }
     }
 
-    /// <summary>
-    /// Resumes from the current pause.
-    /// </summary>
     public void ResumePause()
     {
         if (!isPaused) return;
 
-        StartCoroutine(ExecuteResume());
-    }
-
-    private IEnumerator ExecuteResume()
-    {
-        // Stop narration
         if (audioSource != null)
         {
             audioSource.Stop();
         }
 
-        // Fade out
-        yield return FadeOut();
-
-        // Hide UI
-        if (pauseCanvas != null)
-        {
-            pauseCanvas.gameObject.SetActive(false);
-        }
-
-        // Resume game
+        // Unfreeze time
         Time.timeScale = 1f;
         AudioListener.pause = false;
 
-        // Play resume sound
-        PlaySound(resumeSound);
-
-        // Fire event
         OnPauseResumed?.Invoke(currentPauseId);
-
-        // Log resume
         LogPauseEvent("PauseResumed", currentPauseId);
 
         isPaused = false;
         currentPauseId = "";
 
-        // Publish event bus event
         EventBus.Publish(new InstructionalPauseEndedEvent());
     }
 
     #endregion
 
-    #region UI
-
-    private void CreatePauseUI()
-    {
-        if (pauseCanvas != null) return;
-
-        // Find camera for positioning
-        FindCamera();
-
-        // Create canvas as child of THIS object (not the camera) - positioning happens in Update
-        GameObject canvasObj = new GameObject("InstructionalPauseCanvas");
-        canvasObj.transform.SetParent(transform, false);
-        canvasObj.layer = LayerMask.NameToLayer("UI");
-
-        pauseCanvas = canvasObj.AddComponent<Canvas>();
-        pauseCanvas.renderMode = RenderMode.WorldSpace;
-        pauseCanvas.sortingOrder = 100;
-
-        // Set worldCamera for proper WorldSpace rendering in VR
-        if (cameraTransform != null)
-        {
-            var cam = cameraTransform.GetComponent<Camera>();
-            if (cam != null)
-            {
-                pauseCanvas.worldCamera = cam;
-            }
-        }
-
-        var scaler = canvasObj.AddComponent<CanvasScaler>();
-        scaler.dynamicPixelsPerUnit = 10f;
-
-        canvasObj.AddComponent<GraphicRaycaster>();
-
-        canvasGroup = canvasObj.AddComponent<CanvasGroup>();
-        canvasGroup.alpha = 0f;
-
-        // Set canvas size - positioning happens in Update/PositionCanvas
-        var canvasRect = canvasObj.GetComponent<RectTransform>();
-        canvasRect.sizeDelta = new Vector2(800, 500); // Larger for VR readability
-        canvasRect.localScale = Vector3.one * 0.001f; // Scale down to meters
-        canvasRect.localPosition = Vector3.zero; // Ensure at parent origin
-
-        // Add collider to CANVAS object for reliable raycast (not child with stretch anchors)
-        canvasObj.layer = LayerMask.NameToLayer("Default"); // Change from UI to Default for Physics.Raycast
-        var canvasCollider = canvasObj.AddComponent<BoxCollider>();
-        canvasCollider.size = new Vector3(800f, 500f, 50f); // Match canvas sizeDelta, thick Z for reliable detection
-        canvasCollider.center = Vector3.zero;
-
-        // Make canvas clickable
-        var canvasButton = canvasObj.AddComponent<Button>();
-        canvasButton.onClick.AddListener(ResumePause);
-
-        Debug.Log($"[InstructionalPause] Canvas collider - size: {canvasCollider.size}, worldScale: {canvasObj.transform.lossyScale}");
-
-        // Background panel - fill the canvas (visual only)
-        GameObject bgObj = new GameObject("Background");
-        bgObj.transform.SetParent(canvasObj.transform, false);  // worldPositionStays = false
-
-        backgroundPanel = bgObj.AddComponent<Image>();
-        backgroundPanel.color = new Color(0.15f, 0.15f, 0.2f, 0.95f); // Dark semi-transparent
-
-        var bgRect = bgObj.GetComponent<RectTransform>();
-        bgRect.anchorMin = Vector2.zero;
-        bgRect.anchorMax = Vector2.one;
-        bgRect.offsetMin = Vector2.zero;
-        bgRect.offsetMax = Vector2.zero;
-
-        // Title
-        GameObject titleObj = new GameObject("Title");
-        titleObj.transform.SetParent(bgObj.transform, false);
-
-        titleText = titleObj.AddComponent<TextMeshProUGUI>();
-        titleText.fontSize = 36;
-        titleText.fontStyle = FontStyles.Bold;
-        titleText.alignment = TextAlignmentOptions.Center;
-        titleText.color = Color.white;
-
-        var titleRect = titleObj.GetComponent<RectTransform>();
-        titleRect.anchorMin = new Vector2(0, 0.8f);
-        titleRect.anchorMax = new Vector2(1, 0.95f);
-        titleRect.offsetMin = new Vector2(20, 0);
-        titleRect.offsetMax = new Vector2(-20, 0);
-
-        // Content
-        GameObject contentObj = new GameObject("Content");
-        contentObj.transform.SetParent(bgObj.transform, false);
-
-        contentText = contentObj.AddComponent<TextMeshProUGUI>();
-        contentText.fontSize = 22;
-        contentText.alignment = TextAlignmentOptions.TopLeft;
-        contentText.color = new Color(0.9f, 0.9f, 0.9f);
-        contentText.textWrappingMode = TMPro.TextWrappingModes.Normal;
-
-        var contentRect = contentObj.GetComponent<RectTransform>();
-        contentRect.anchorMin = new Vector2(0, 0.3f);
-        contentRect.anchorMax = new Vector2(1, 0.75f);
-        contentRect.offsetMin = new Vector2(30, 0);
-        contentRect.offsetMax = new Vector2(-30, 0);
-
-        // Tip
-        GameObject tipObj = new GameObject("Tip");
-        tipObj.transform.SetParent(bgObj.transform, false);
-
-        tipText = tipObj.AddComponent<TextMeshProUGUI>();
-        tipText.fontSize = 20;
-        tipText.fontStyle = FontStyles.Italic;
-        tipText.alignment = TextAlignmentOptions.Center;
-        tipText.color = new Color(0.7f, 0.9f, 0.7f);
-        tipText.textWrappingMode = TMPro.TextWrappingModes.Normal;
-
-        var tipRect = tipObj.GetComponent<RectTransform>();
-        tipRect.anchorMin = new Vector2(0, 0.15f);
-        tipRect.anchorMax = new Vector2(1, 0.28f);
-        tipRect.offsetMin = new Vector2(30, 0);
-        tipRect.offsetMax = new Vector2(-30, 0);
-
-        // Continue button (visual indicator - whole panel is clickable)
-        GameObject buttonObj = new GameObject("ContinueButton");
-        buttonObj.transform.SetParent(bgObj.transform, false);
-
-        continueButton = buttonObj.AddComponent<Button>();
-        var buttonImage = buttonObj.AddComponent<Image>();
-        buttonImage.color = new Color(0.2f, 0.5f, 0.2f);
-
-        continueButton.onClick.AddListener(ResumePause);
-
-        var buttonRect = buttonObj.GetComponent<RectTransform>();
-        buttonRect.anchorMin = new Vector2(0.3f, 0.02f);
-        buttonRect.anchorMax = new Vector2(0.7f, 0.12f);
-        buttonRect.offsetMin = Vector2.zero;
-        buttonRect.offsetMax = Vector2.zero;
-
-        // Button text
-        GameObject buttonTextObj = new GameObject("Text");
-        buttonTextObj.transform.SetParent(buttonObj.transform, false);
-
-        var buttonText = buttonTextObj.AddComponent<TextMeshProUGUI>();
-        buttonText.text = "Press any button to continue";
-        buttonText.fontSize = 22;
-        buttonText.alignment = TextAlignmentOptions.Center;
-        buttonText.color = Color.white;
-
-        var buttonTextRect = buttonTextObj.GetComponent<RectTransform>();
-        buttonTextRect.anchorMin = Vector2.zero;
-        buttonTextRect.anchorMax = Vector2.one;
-        buttonTextRect.offsetMin = Vector2.zero;
-        buttonTextRect.offsetMax = Vector2.zero;
-
-        pauseCanvas.gameObject.SetActive(false);
-    }
-
-    private void ShowPauseUI(InstructionalPause pause)
-    {
-        if (pauseCanvas == null) return;
-
-        pauseCanvas.gameObject.SetActive(true);
-
-        // Position canvas in front of player
-        if (cameraTransform == null)
-        {
-            FindCamera();
-        }
-        PositionCanvas();
-
-        // Debug: verify collider setup on CANVAS (not background)
-        var canvasCollider = pauseCanvas?.GetComponent<BoxCollider>();
-        var canvasButton = pauseCanvas?.GetComponent<Button>();
-        if (canvasCollider != null)
-        {
-            Vector3 worldSize = Vector3.Scale(canvasCollider.size, pauseCanvas.transform.lossyScale);
-            Bounds worldBounds = canvasCollider.bounds;
-            Debug.Log($"[InstructionalPause] Panel shown - collider size: {canvasCollider.size}, " +
-                      $"worldSize: {worldSize:F3}m, hasButton: {canvasButton != null}, " +
-                      $"layer: {pauseCanvas.gameObject.layer}, " +
-                      $"worldPos: {pauseCanvas.transform.position:F2}, " +
-                      $"worldBounds: center={worldBounds.center:F2}, size={worldBounds.size:F3}");
-        }
-        else
-        {
-            Debug.LogError("[InstructionalPause] Canvas collider is NULL!");
-        }
-
-        if (titleText != null)
-            titleText.text = pause.Title;
-
-        if (contentText != null)
-            contentText.text = pause.Content;
-
-        if (tipText != null)
-            tipText.text = pause.Tip;
-    }
-
-    private IEnumerator FadeIn()
-    {
-        if (canvasGroup == null) yield break;
-
-        float elapsed = 0f;
-        while (elapsed < fadeInDuration)
-        {
-            elapsed += Time.unscaledDeltaTime;
-            canvasGroup.alpha = Mathf.Lerp(0f, 1f, elapsed / fadeInDuration);
-            yield return null;
-        }
-        canvasGroup.alpha = 1f;
-    }
-
-    private IEnumerator FadeOut()
-    {
-        if (canvasGroup == null) yield break;
-
-        float elapsed = 0f;
-        while (elapsed < fadeOutDuration)
-        {
-            elapsed += Time.unscaledDeltaTime;
-            canvasGroup.alpha = Mathf.Lerp(1f, 0f, elapsed / fadeOutDuration);
-            yield return null;
-        }
-        canvasGroup.alpha = 0f;
-    }
-
-    #endregion
-
     #region Helpers
-
-    private Transform GetPlayerHeadTransform()
-    {
-        // Try HandTrackingState first (preferred for VR)
-        if (HandTrackingState.Instance?.HeadTransform != null)
-        {
-            return HandTrackingState.Instance.HeadTransform;
-        }
-
-        // Try to find CenterEyeAnchor (OVR)
-        var centerEye = GameObject.Find("CenterEyeAnchor");
-        if (centerEye != null)
-        {
-            return centerEye.transform;
-        }
-
-        // Fallback to Camera.main
-        if (Camera.main != null)
-        {
-            return Camera.main.transform;
-        }
-
-        return null;
-    }
-
-    private void PlaySound(AudioClip clip)
-    {
-        if (audioSource != null && clip != null)
-        {
-            audioSource.PlayOneShot(clip);
-        }
-    }
 
     private void LogPauseEvent(string eventType, string pauseId)
     {
@@ -799,9 +321,6 @@ public class InstructionalPauseManager : MonoBehaviour
 
     #region Public API
 
-    /// <summary>
-    /// Gets whether pauses are currently enabled.
-    /// </summary>
     public bool PausesEnabled
     {
         get => pausesEnabled;
@@ -812,22 +331,13 @@ public class InstructionalPauseManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Gets whether currently in a pause.
-    /// </summary>
     public bool IsPaused => isPaused;
 
-    /// <summary>
-    /// Resets triggered pauses (for replay).
-    /// </summary>
     public void ResetTriggeredPauses()
     {
         triggeredPauses.Clear();
     }
 
-    /// <summary>
-    /// Manually triggers a custom pause with provided content.
-    /// </summary>
     public void TriggerCustomPause(string id, string title, string content, string tip = "")
     {
         var pause = new InstructionalPause

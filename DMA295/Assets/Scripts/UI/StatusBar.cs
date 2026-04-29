@@ -54,6 +54,7 @@ public class StatusBar : MonoBehaviour
 
     // Circle indicator
     private RawImage circleIndicator;
+    private RawImage circleGlow;
     private Texture2D circleTexture;
 
     // Unified info panel (for voice dictation and scan highlights)
@@ -120,11 +121,58 @@ public class StatusBar : MonoBehaviour
         EventBus.Unsubscribe<VoiceActivatedEvent>(OnVoiceActivatedEvent);
         EventBus.Unsubscribe<VoiceDeactivatedEvent>(OnVoiceDeactivatedEvent);
 
-        // Clean up procedural texture
-        if (circleTexture != null)
+        // Clean up procedural textures
+        if (circleTexture != null) Destroy(circleTexture);
+        if (glowCircleTexture != null) Destroy(glowCircleTexture);
+        if (roundedRectTexture != null) Destroy(roundedRectTexture);
+    }
+
+    /// <summary>
+    /// Creates a rounded rectangle texture for stylish UI backgrounds.
+    /// </summary>
+    private Texture2D CreateRoundedRectTexture(int width, int height, int cornerRadius)
+    {
+        Texture2D texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+
+        for (int y = 0; y < height; y++)
         {
-            Destroy(circleTexture);
+            for (int x = 0; x < width; x++)
+            {
+                float alpha = 1f;
+
+                // Check corners
+                if (x < cornerRadius && y < cornerRadius)
+                {
+                    // Bottom-left corner
+                    float dist = Mathf.Sqrt((cornerRadius - x) * (cornerRadius - x) + (cornerRadius - y) * (cornerRadius - y));
+                    alpha = Mathf.Clamp01(cornerRadius - dist + 1f);
+                }
+                else if (x >= width - cornerRadius && y < cornerRadius)
+                {
+                    // Bottom-right corner
+                    float dist = Mathf.Sqrt((x - (width - cornerRadius - 1)) * (x - (width - cornerRadius - 1)) + (cornerRadius - y) * (cornerRadius - y));
+                    alpha = Mathf.Clamp01(cornerRadius - dist + 1f);
+                }
+                else if (x < cornerRadius && y >= height - cornerRadius)
+                {
+                    // Top-left corner
+                    float dist = Mathf.Sqrt((cornerRadius - x) * (cornerRadius - x) + (y - (height - cornerRadius - 1)) * (y - (height - cornerRadius - 1)));
+                    alpha = Mathf.Clamp01(cornerRadius - dist + 1f);
+                }
+                else if (x >= width - cornerRadius && y >= height - cornerRadius)
+                {
+                    // Top-right corner
+                    float dist = Mathf.Sqrt((x - (width - cornerRadius - 1)) * (x - (width - cornerRadius - 1)) + (y - (height - cornerRadius - 1)) * (y - (height - cornerRadius - 1)));
+                    alpha = Mathf.Clamp01(cornerRadius - dist + 1f);
+                }
+
+                texture.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+            }
         }
+
+        texture.Apply();
+        texture.wrapMode = TextureWrapMode.Clamp;
+        return texture;
     }
 
     private void CreateIndicatorCanvas()
@@ -236,55 +284,111 @@ public class StatusBar : MonoBehaviour
         }
     }
 
+    private Texture2D roundedRectTexture;
+    private Texture2D glowCircleTexture;
+
     private void CreateHorizontalBarLayout(Transform parent)
     {
-        // Create a circle texture procedurally
+        // Create a circle texture with glow effect
         int textureSize = 128;
         circleTexture = new Texture2D(textureSize, textureSize, TextureFormat.RGBA32, false);
+        glowCircleTexture = new Texture2D(textureSize, textureSize, TextureFormat.RGBA32, false);
 
         int centerX = textureSize / 2;
         int centerY = textureSize / 2;
-        float radius = textureSize / 2f - 2f;
+        float radius = textureSize / 2f - 8f;
+        float glowRadius = textureSize / 2f - 2f;
 
         for (int y = 0; y < textureSize; y++)
         {
             for (int x = 0; x < textureSize; x++)
             {
                 float dist = Mathf.Sqrt((x - centerX) * (x - centerX) + (y - centerY) * (y - centerY));
-                if (dist <= radius)
+
+                // Main circle with soft edge
+                if (dist <= radius - 2f)
                 {
                     circleTexture.SetPixel(x, y, Color.white);
                 }
                 else if (dist <= radius + 2f)
                 {
-                    float alpha = 1f - (dist - radius) / 2f;
+                    float alpha = 1f - (dist - (radius - 2f)) / 4f;
                     circleTexture.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
                 }
                 else
                 {
                     circleTexture.SetPixel(x, y, Color.clear);
                 }
+
+                // Glow circle (larger, softer)
+                if (dist <= glowRadius)
+                {
+                    float glowAlpha = 1f - (dist / glowRadius);
+                    glowAlpha = glowAlpha * glowAlpha * 0.6f; // Quadratic falloff
+                    glowCircleTexture.SetPixel(x, y, new Color(1f, 1f, 1f, glowAlpha));
+                }
+                else
+                {
+                    glowCircleTexture.SetPixel(x, y, Color.clear);
+                }
             }
         }
         circleTexture.Apply();
+        glowCircleTexture.Apply();
 
-        // Create semi-transparent dark background for the horizontal bar
+        // Create rounded rectangle texture for backgrounds
+        roundedRectTexture = CreateRoundedRectTexture(256, 64, 16);
+
+        // Create stylish gradient background for the horizontal bar
         GameObject bgObj = new GameObject("Background");
         bgObj.transform.SetParent(parent, false);
-        var bgImage = bgObj.AddComponent<Image>();
-        bgImage.color = new Color(0.05f, 0.05f, 0.08f, 0.85f);
+        var bgImage = bgObj.AddComponent<RawImage>();
+        bgImage.texture = roundedRectTexture;
+        bgImage.color = new Color(0.08f, 0.08f, 0.12f, 0.92f);
         bgImage.raycastTarget = false;
 
         RectTransform bgRect = bgObj.GetComponent<RectTransform>();
         bgRect.anchorMin = Vector2.zero;
         bgRect.anchorMax = Vector2.one;
-        bgRect.offsetMin = Vector2.zero;
-        bgRect.offsetMax = Vector2.zero;
+        bgRect.offsetMin = new Vector2(5f, 5f);
+        bgRect.offsetMax = new Vector2(-5f, -5f);
 
-        // === LEFT SECTION: Cooper Circle ===
-        float circleSize = 140f;  // 2x for doubled height
-        float leftMargin = 20f;
+        // Add subtle border/highlight on top edge
+        GameObject borderObj = new GameObject("TopBorder");
+        borderObj.transform.SetParent(parent, false);
+        var borderImage = borderObj.AddComponent<Image>();
+        borderImage.color = new Color(0.3f, 0.4f, 0.5f, 0.3f);
+        borderImage.raycastTarget = false;
 
+        RectTransform borderRect = borderObj.GetComponent<RectTransform>();
+        borderRect.anchorMin = new Vector2(0f, 1f);
+        borderRect.anchorMax = new Vector2(1f, 1f);
+        borderRect.pivot = new Vector2(0.5f, 1f);
+        borderRect.sizeDelta = new Vector2(-20f, 2f);
+        borderRect.anchoredPosition = new Vector2(0f, -8f);
+
+        // === LEFT SECTION: Cooper Circle with Glow ===
+        float circleSize = 120f;
+        float glowSize = 160f;
+        float leftMargin = 25f;
+
+        // Glow behind circle
+        GameObject glowObj = new GameObject("CooperGlow");
+        glowObj.transform.SetParent(parent, false);
+
+        circleGlow = glowObj.AddComponent<RawImage>();
+        circleGlow.texture = glowCircleTexture;
+        circleGlow.color = new Color(1f, 1f, 1f, 0.4f);
+        circleGlow.raycastTarget = false;
+
+        RectTransform glowRect = circleGlow.rectTransform;
+        glowRect.anchorMin = new Vector2(0f, 0.5f);
+        glowRect.anchorMax = new Vector2(0f, 0.5f);
+        glowRect.pivot = new Vector2(0f, 0.5f);
+        glowRect.sizeDelta = new Vector2(glowSize, glowSize);
+        glowRect.anchoredPosition = new Vector2(leftMargin - (glowSize - circleSize) / 2f, 0f);
+
+        // Main circle
         GameObject circleObj = new GameObject("CooperCircle");
         circleObj.transform.SetParent(parent, false);
 
@@ -505,7 +609,7 @@ public class StatusBar : MonoBehaviour
     /// <summary>
     /// Adds a new line to the info panel, pushing older lines down.
     /// </summary>
-    private void AddInfoLine(string text, Color color)
+    public void AddInfoLine(string text, Color color)
     {
         // Shift lines down (oldest falls off)
         for (int i = MAX_INFO_LINES - 1; i > 0; i--)
@@ -731,6 +835,15 @@ public class StatusBar : MonoBehaviour
             displayColor.a = currentIntensity;
             circleIndicator.color = displayColor;
             circleIndicator.enabled = true;
+        }
+
+        // Update glow to match (with pulsing intensity)
+        if (circleGlow != null)
+        {
+            Color glowColor = targetColor;
+            float glowPulse = (Mathf.Sin(Time.time * 2f) + 1f) / 2f;
+            glowColor.a = 0.3f + glowPulse * 0.2f;
+            circleGlow.color = glowColor;
         }
     }
 
