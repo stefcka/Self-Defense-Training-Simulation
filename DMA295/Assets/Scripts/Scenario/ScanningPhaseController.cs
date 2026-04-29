@@ -128,6 +128,7 @@ public class ScanningPhaseController : MonoBehaviour
         scannedObjectIds.Clear();
         gazeTimer = 0f;
         currentGazedObject = null;
+        _hasSignaledComplete = false; // Reset for new phase
 
         // Refresh scannable objects
         RefreshScannableObjects();
@@ -297,7 +298,10 @@ public class ScanningPhaseController : MonoBehaviour
             UpdateInstructionText("Excellent! You've identified all key features.");
         }
 
-        Debug.Log($"[ScanningPhase] Scanned: {obj.Label}");
+        Debug.Log($"[ScanningPhase] Scanned: {obj.Label} ({objectsScanned}/{minimumObjectsToScan} required)");
+
+        // Check completion immediately after scanning
+        CheckPhaseCompletion();
 
         // Clear gaze for next object
         ClearGaze();
@@ -334,8 +338,11 @@ public class ScanningPhaseController : MonoBehaviour
         }
     }
 
+    private bool _hasSignaledComplete = false;
     private void CheckPhaseCompletion()
     {
+        if (_hasSignaledComplete) return; // Only signal once
+
         float elapsed = Time.time - phaseStartTime;
 
         // Phase can complete if:
@@ -344,12 +351,25 @@ public class ScanningPhaseController : MonoBehaviour
         bool minRequirementsMet = elapsed >= minimumScanTime && objectsScanned >= minimumObjectsToScan;
         bool maxTimeReached = elapsed >= scanningPhaseDuration;
 
+        // Debug logging
+        if (objectsScanned >= minimumObjectsToScan && !_hasSignaledComplete)
+        {
+            Debug.Log($"[ScanningPhase] 4+ objects scanned! objectsScanned={objectsScanned}, elapsed={elapsed:F1}s, minTime={minimumScanTime}, minRequirementsMet={minRequirementsMet}");
+        }
+
         if (minRequirementsMet || maxTimeReached)
         {
+            _hasSignaledComplete = true;
+            Debug.Log($"[ScanningPhase] Phase complete! Signaling state machine. Reason: {(minRequirementsMet ? "requirements met" : "max time reached")}");
+
             // Signal state machine to advance
             if (ScenarioStateMachine.Instance != null)
             {
                 ScenarioStateMachine.Instance.SignalStateComplete();
+            }
+            else
+            {
+                Debug.LogError("[ScanningPhase] ScenarioStateMachine.Instance is NULL!");
             }
         }
     }
