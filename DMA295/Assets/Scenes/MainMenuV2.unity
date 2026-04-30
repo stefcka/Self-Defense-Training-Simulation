@@ -285,7 +285,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3681057828067899557, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 986
+      value: 985.66
       objectReference: {fileID: 0}
     - target: {fileID: 3681057828067899557, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -544,7 +544,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 106935288122244933, guid: c6e1c188dccb00a4d976d9808005e13a, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 986
+      value: 985.66
       objectReference: {fileID: 0}
     - target: {fileID: 106935288122244933, guid: c6e1c188dccb00a4d976d9808005e13a, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -604,7 +604,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8600487583034134218, guid: c6e1c188dccb00a4d976d9808005e13a, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8735308475076975100, guid: c6e1c188dccb00a4d976d9808005e13a, type: 3}
       propertyPath: m_AnchorMax.x

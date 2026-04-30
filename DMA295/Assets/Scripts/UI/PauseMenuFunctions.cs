@@ -31,18 +31,24 @@ public class PauseMenuFunctions : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        if (OVRInput.GetDown(OVRInput.Button.Two)) 
-        {
-            if (!isPaused) {
-                Pause();
-            }
-            else
-            {
-                Continue();
-            }
 
-            
+        if (hideAtStart)
+        {
+            if (OVRInput.GetDown(OVRInput.Button.Two))
+            {
+                if (!isPaused)
+                {
+                    Pause();
+                }
+                else
+                {
+                    Continue();
+                }
+
+
+            }
         }
+           
     }
 
     public void Pause()
@@ -67,7 +73,7 @@ public class PauseMenuFunctions : MonoBehaviour
 
     public void goToMainMenu()
     {
-        SceneManager.LoadScene("BusStopScenario");
+        SceneManager.LoadScene("MainMenuV2");
 
     }
 
