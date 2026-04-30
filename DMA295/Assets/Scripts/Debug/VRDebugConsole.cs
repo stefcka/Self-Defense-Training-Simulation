@@ -69,6 +69,13 @@ public class VRDebugConsole : MonoBehaviour
     private float currentFPS = 0f;
     private float lastFPSUpdate = 0f;
 
+    // Performance diagnostics
+    private float lastFrameTime = 0f;
+    private int frameDropCount = 0;
+    private float lastDiagnosticLog = 0f;
+    private const float DIAGNOSTIC_INTERVAL = 5f;
+    private const float FRAME_SPIKE_THRESHOLD = 0.025f; // 25ms = 40 FPS
+
     private struct LogEntry
     {
         public string message;
@@ -271,8 +278,16 @@ public class VRDebugConsole : MonoBehaviour
 
     void UpdateFPS()
     {
-        fpsAccumulator += Time.unscaledDeltaTime;
+        float frameTime = Time.unscaledDeltaTime;
+        fpsAccumulator += frameTime;
         fpsFrameCount++;
+
+        // Detect frame spikes (potential flicker cause)
+        if (frameTime > FRAME_SPIKE_THRESHOLD)
+        {
+            frameDropCount++;
+            Debug.LogWarning($"[Perf] Frame spike: {frameTime * 1000f:F1}ms ({1f / frameTime:F0} FPS)");
+        }
 
         if (Time.unscaledTime - lastFPSUpdate >= fpsUpdateInterval)
         {
@@ -288,6 +303,48 @@ public class VRDebugConsole : MonoBehaviour
                 headerText.text = $"DEBUG CONSOLE  |  <color={fpsColor}>FPS: {currentFPS:F0}</color>";
             }
         }
+
+        // Periodic diagnostic logging
+        if (Time.unscaledTime - lastDiagnosticLog >= DIAGNOSTIC_INTERVAL)
+        {
+            LogDiagnostics();
+            lastDiagnosticLog = Time.unscaledTime;
+        }
+
+        lastFrameTime = frameTime;
+    }
+
+    void LogDiagnostics()
+    {
+        // Count cameras
+        var cameras = FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        int enabledCameras = 0;
+        foreach (var cam in cameras)
+        {
+            if (cam.enabled && cam.gameObject.activeInHierarchy)
+            {
+                enabledCameras++;
+                // Log camera details if more than expected
+                if (enabledCameras > 2)
+                {
+                    Debug.LogWarning($"[Perf] Extra camera: {cam.name}, depth={cam.depth}, culling={cam.cullingMask}");
+                }
+            }
+        }
+
+        // Check main camera settings
+        if (Camera.main != null)
+        {
+            var cam = Camera.main;
+            if (cam.nearClipPlane < 0.05f)
+            {
+                Debug.LogWarning($"[Perf] Camera near clip too small: {cam.nearClipPlane} (may cause z-fighting)");
+            }
+        }
+
+        // Log summary
+        Debug.Log($"[Perf] FPS: {currentFPS:F0}, Cameras: {enabledCameras}, FrameDrops: {frameDropCount} (last {DIAGNOSTIC_INTERVAL}s)");
+        frameDropCount = 0;
     }
 
     void CheckToggleInput()
