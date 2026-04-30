@@ -34,16 +34,16 @@ public class ScanningPhaseController : MonoBehaviour
     [SerializeField] private int minimumObjectsToScan = 4; // Require 4 objects before pedestrian spawns
     [SerializeField] private float gazeActivationTime = 0.5f;
 
-    [Header("UI References")]
-    [SerializeField] private GameObject scanningPromptUI;
-    [SerializeField] private TMPro.TextMeshProUGUI progressText;
-    [SerializeField] private TMPro.TextMeshProUGUI instructionText;
+    // Optional UI (not required for core functionality)
+    private GameObject scanningPromptUI;
+    private TMPro.TextMeshProUGUI progressText;
+    private TMPro.TextMeshProUGUI instructionText;
 
-    [Header("Audio")]
-    [SerializeField] private AudioSource audioSource;
-    [SerializeField] private AudioClip scanCompleteSound;
-    [SerializeField] private AudioClip allScannedSound;
-    [SerializeField] private AudioClip phaseCompleteSound;
+    // Optional Audio (not required for core functionality)
+    private AudioSource audioSource;
+    private AudioClip scanCompleteSound;
+    private AudioClip allScannedSound;
+    private AudioClip phaseCompleteSound;
 
     [Header("State")]
     [SerializeField] private bool isActive = false;
