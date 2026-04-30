@@ -73,16 +73,25 @@ public class ScanningPhaseController : MonoBehaviour
 
     private void Start()
     {
+        Debug.Log("[ScanningPhase] Controller starting...");
         EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
 
         // Find all scannable objects in scene
         RefreshScannableObjects();
+
+        // Log each scannable object
+        foreach (var obj in scannableObjects)
+        {
+            Debug.Log($"[ScanningPhase] Scannable object: {obj.Label} at {obj.transform.position}");
+        }
 
         // Initially hide UI
         if (scanningPromptUI != null)
         {
             scanningPromptUI.SetActive(false);
         }
+
+        Debug.Log($"[ScanningPhase] Controller ready. {scannableObjects.Count} scannable objects found.");
     }
 
     private void OnDestroy()
@@ -103,6 +112,8 @@ public class ScanningPhaseController : MonoBehaviour
 
     private void OnScenarioStateChanged(ScenarioStateChangedEvent e)
     {
+        Debug.Log($"[ScanningPhase] State changed: {e.PreviousState} -> {e.NewState}");
+
         if (e.NewState == ScenarioState.Scanning)
         {
             StartScanningPhase();
