@@ -256,6 +256,12 @@ public class ScanningHighlightManager : MonoBehaviour
             StatusBar.Instance.ShowScanHighlight(data.Label, data.TacticalRelevance);
         }
 
+        // Register scan with ScanningPhaseController for progress tracking
+        if (ScanningPhaseController.Instance != null)
+        {
+            ScanningPhaseController.Instance.RegisterScannedObject(data);
+        }
+
         Debug.Log($"[ScanningHighlight] Highlighted: {obj.name} - {data.Label}");
     }
 
