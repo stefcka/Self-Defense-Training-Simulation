@@ -45,7 +45,12 @@ public class HomelessNPC : NPCBase
     private float harassmentTimer = 0f;
     private bool playerIntervened = false;
     private bool playerUsedAggression = false;
+    private bool playerSaidNoMoney = false;
     private VerbalPhase lastPlayerVerbalPhase = VerbalPhase.Ask;
+
+    // Sequential approach line playback (3 -> 2 -> 1)
+    private int currentApproachLineIndex = -1; // Will be set to last index when harassment starts
+    private bool hasStartedApproachLines = false;
 
     protected override void Awake()
     {
@@ -200,8 +205,17 @@ public class HomelessNPC : NPCBase
 
     private void SetState(HomelessState newState)
     {
+        Debug.Log($"[HomelessNPC] State: {homelessState} -> {newState}");
         homelessState = newState;
         stateTimer = 0f;
+
+        // Reset approach line tracking when entering Harassment
+        if (newState == HomelessState.Harassment)
+        {
+            hasStartedApproachLines = false;
+            playerSaidNoMoney = false;
+        }
+
         ChangeState(newState.ToString());
     }
 
@@ -286,6 +300,14 @@ public class HomelessNPC : NPCBase
     {
         harassmentTimer += Time.deltaTime;
 
+        // Initialize approach line index on first entry
+        if (!hasStartedApproachLines && harassmentLines.Length > 0)
+        {
+            currentApproachLineIndex = harassmentLines.Length - 1; // Start with last line (index 2 = line 3)
+            hasStartedApproachLines = true;
+            Debug.Log($"[HomelessNPC] Starting approach lines from index {currentApproachLineIndex} (line {currentApproachLineIndex + 1})");
+        }
+
         // Move toward old lady occasionally
         if (navAgent != null && oldLady != null)
         {
@@ -296,11 +318,21 @@ public class HomelessNPC : NPCBase
             navAgent.SetDestination(targetPos);
         }
 
-        // Play harassment lines
-        if (!IsSpeaking && harassmentLines.Length > 0 && stateTimer > 3f)
+        // Play harassment lines sequentially (3 -> 2 -> 1)
+        if (!IsSpeaking && harassmentLines.Length > 0 && stateTimer > 3f && currentApproachLineIndex >= 0)
         {
-            Speak(harassmentLines[Random.Range(0, harassmentLines.Length)]);
+            Debug.Log($"[HomelessNPC] Playing approach line {currentApproachLineIndex + 1} (index {currentApproachLineIndex})");
+            Speak(harassmentLines[currentApproachLineIndex]);
+            currentApproachLineIndex--;
             stateTimer = 0f;
+        }
+
+        // Check for player saying "I don't have any money" - homeless exits immediately
+        if (playerSaidNoMoney)
+        {
+            Debug.Log("[HomelessNPC] Player said 'I don't have any money' - exiting to HomelessExit");
+            SetState(HomelessState.Wander); // Wander state goes to exitPoint
+            return;
         }
 
         // Check for player intervention
@@ -317,8 +349,8 @@ public class HomelessNPC : NPCBase
             return;
         }
 
-        // Self-resolve after timeout
-        if (harassmentTimer > harassmentDuration)
+        // Self-resolve after timeout or all lines played
+        if (harassmentTimer > harassmentDuration || (currentApproachLineIndex < 0 && !IsSpeaking))
         {
             SetState(HomelessState.SelfResolve);
         }
@@ -449,8 +481,17 @@ public class HomelessNPC : NPCBase
             homelessState != HomelessState.FaceSavingExit)
             return;
 
-        playerIntervened = true;
         lastPlayerVerbalPhase = e.Phase;
+
+        // Check for "I don't have any money" (crisis_nomoney) - triggers immediate exit
+        if (e.PhraseId != null && (e.PhraseId.Contains("nomoney") || e.PhraseId.ToLower().Contains("money")))
+        {
+            Debug.Log($"[HomelessNPC] Detected 'no money' phrase: {e.PhraseId} - heading to exit");
+            playerSaidNoMoney = true;
+            return;
+        }
+
+        playerIntervened = true;
 
         // Determine if aggressive
         if (e.Phase == VerbalPhase.Tell || e.Phase == VerbalPhase.Escalated)

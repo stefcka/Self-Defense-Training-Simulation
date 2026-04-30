@@ -123,6 +123,7 @@ public class VerbalPlaylistPanelManager : MonoBehaviour
         {
             new PhraseData { Id = "crisis_okay", DisplayText = "Hey, are you doing okay?", Phase = VerbalPhase.CrisisDeEscalation },
             new PhraseData { Id = "crisis_need", DisplayText = "Do you need something?", Phase = VerbalPhase.CrisisDeEscalation },
+            new PhraseData { Id = "crisis_nomoney", DisplayText = "I don't have any money.", Phase = VerbalPhase.QualifiedCooperation },
             new PhraseData { Id = "crisis_busstop", DisplayText = "Excuse me, is this the stop for the 242?", Phase = VerbalPhase.CrisisDeEscalation }
         };
 
