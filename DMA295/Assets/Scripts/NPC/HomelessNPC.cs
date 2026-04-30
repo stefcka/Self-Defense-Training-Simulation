@@ -214,15 +214,21 @@ public class HomelessNPC : NPCBase
             navAgent.isStopped = false;
             navAgent.speed = walkSpeed;
 
-            // Head toward bus stop area (toward old lady)
+            // Head toward bus stop area (in front of old lady, not behind hedge)
             if (oldLady != null)
             {
-                Vector3 targetPos = oldLady.transform.position + Vector3.right * 2f;
+                // Approach from in front of old lady (along sidewalk, Z direction)
+                // Use forward direction from old lady to stay on sidewalk
+                Vector3 targetPos = oldLady.transform.position + oldLady.transform.forward * 2f;
+
+                // Keep target on ground level (Y = old lady Y to stay on sidewalk)
+                targetPos.y = oldLady.transform.position.y;
+
                 navAgent.SetDestination(targetPos);
 
                 if (!_loggedEnterState)
                 {
-                    Debug.Log($"[HomelessNPC] Enter state - moving to {targetPos}, speed: {walkSpeed}, velocity: {navAgent.velocity.magnitude}");
+                    Debug.Log($"[HomelessNPC] Enter state - moving to {targetPos} (in front of old lady), speed: {walkSpeed}");
                     _loggedEnterState = true;
                 }
             }

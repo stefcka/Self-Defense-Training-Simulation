@@ -51,7 +51,8 @@ public class OldLadyNPC : NPCBase
     // Purse
     [Header("Purse")]
     [SerializeField] private GameObject pursePrefab; // Optional: assign custom purse prefab
-    [SerializeField] private Vector3 purseOffset = new Vector3(0.5f, 0.45f, 0f); // Position relative to bench (on top of bench)
+    [SerializeField] private Vector3 purseOffset = new Vector3(0.5f, 0.5f, 0f); // Position relative to old lady (on bench seat)
+    [SerializeField] private float benchSeatHeight = 0.45f; // Height of bench seat from ground
     private GameObject purseInstance;
 
     /// <summary>
@@ -427,11 +428,14 @@ public class OldLadyNPC : NPCBase
         if (purseInstance != null) return;
 
         // Calculate purse position on the bench next to old lady
-        // Use bench position if available, otherwise use old lady's position
-        Vector3 basePos = benchPosition != null ? benchPosition.position : transform.position;
+        // Use old lady's position (she should be sitting on bench) and place purse beside her
+        Vector3 basePos = transform.position;
         Quaternion baseRot = benchPosition != null ? benchPosition.rotation : transform.rotation;
 
-        Debug.Log($"[OldLadyNPC] SpawnPurse - benchPosition: {(benchPosition != null ? benchPosition.position.ToString() : "NULL")}, using basePos: {basePos}");
+        // Ensure purse is at bench seat height (not on ground)
+        basePos.y = benchSeatHeight;
+
+        Debug.Log($"[OldLadyNPC] SpawnPurse - oldLady pos: {transform.position}, benchSeatHeight: {benchSeatHeight}");
 
         // Position purse to the side on the bench (bench-relative coordinates)
         Vector3 pursePos = basePos + baseRot * purseOffset;

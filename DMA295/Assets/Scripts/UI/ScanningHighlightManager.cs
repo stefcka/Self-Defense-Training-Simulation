@@ -43,6 +43,7 @@ public class ScanningHighlightManager : MonoBehaviour
     [Header("Gaze Settings")]
     [SerializeField] private float gazeDistance = 20f;
     [SerializeField] private float gazeActivationTime = 0.5f;
+    [SerializeField] private float scanCooldownTime = 2f; // Pause after each scan before allowing next
     [SerializeField] private LayerMask scanLayerMask = -1;
 
     [Header("Highlight Settings")]
@@ -59,6 +60,7 @@ public class ScanningHighlightManager : MonoBehaviour
     // Currently gazed object
     private GameObject currentGazeTarget = null;
     private float currentGazeTime = 0f;
+    private float scanCooldownTimer = 0f; // Countdown until next scan allowed
 
     // Highlighted objects
     private Dictionary<GameObject, HighlightData> highlightedObjects = new Dictionary<GameObject, HighlightData>();
@@ -157,6 +159,13 @@ public class ScanningHighlightManager : MonoBehaviour
     {
         if (playerHead == null) return;
 
+        // Update cooldown timer
+        if (scanCooldownTimer > 0f)
+        {
+            scanCooldownTimer -= Time.deltaTime;
+            return; // Don't process new scans during cooldown
+        }
+
         Ray gazeRay = new Ray(playerHead.position, playerHead.forward);
 
         if (Physics.Raycast(gazeRay, out RaycastHit hit, gazeDistance, scanLayerMask))
@@ -185,6 +194,8 @@ public class ScanningHighlightManager : MonoBehaviour
                         ActivateHighlight(hitObject, highlightData);
                         currentGazeTarget = null;
                         currentGazeTime = 0f;
+                        scanCooldownTimer = scanCooldownTime; // Start cooldown
+                        Debug.Log($"[ScanningHighlight] Scan complete, {scanCooldownTime}s cooldown started");
                     }
                 }
                 else
