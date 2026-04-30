@@ -301,7 +301,15 @@ public class ScanningHighlightManager : MonoBehaviour
             ScanningPhaseController.Instance.RegisterScannedObject(data);
         }
 
-        Debug.Log($"[ScanningHighlight] Highlighted: {obj.name} - {data.Label} (renderer: {renderer.name}, material: {highlight.HighlightMaterial.name})");
+        Debug.Log($"[ScanningHighlight] === HIGHLIGHT APPLIED ===");
+        Debug.Log($"[ScanningHighlight]   Object: {obj.name}");
+        Debug.Log($"[ScanningHighlight]   Label: {data.Label}");
+        Debug.Log($"[ScanningHighlight]   Renderer: {renderer.name}");
+        Debug.Log($"[ScanningHighlight]   Material: {highlight.HighlightMaterial.name}");
+        Debug.Log($"[ScanningHighlight]   Has _EmissionColor: {highlight.HighlightMaterial.HasProperty("_EmissionColor")}");
+        Debug.Log($"[ScanningHighlight]   Has _EmissiveColor: {highlight.HighlightMaterial.HasProperty("_EmissiveColor")}");
+        Debug.Log($"[ScanningHighlight]   StatusBar.Instance: {(StatusBar.Instance != null ? "OK" : "NULL")}");
+        Debug.Log($"[ScanningHighlight]   Cooldown: {scanCooldownTime}s started");
     }
 
     private void UpdateHighlights()

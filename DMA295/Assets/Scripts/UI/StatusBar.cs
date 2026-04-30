@@ -62,7 +62,7 @@ public class StatusBar : MonoBehaviour
     private TextMeshProUGUI[] infoLineTexts;
     private Image infoBackground;
     private float infoDisplayTimer = 0f;
-    private const float INFO_DISPLAY_DURATION = 5f;
+    private const float INFO_DISPLAY_DURATION = 20f;
     private const int MAX_INFO_LINES = 5;
 
     // Line history - index 0 is newest (top), index 2 is oldest (bottom)
@@ -960,19 +960,23 @@ public class StatusBar : MonoBehaviour
     /// <param name="tacticalRelevance">The tactical relevance description</param>
     public void ShowScanHighlight(string label, string tacticalRelevance)
     {
-        if (infoPanel == null) return;
+        if (infoPanel == null)
+        {
+            Debug.LogWarning($"[StatusBar] ShowScanHighlight called but infoPanel is NULL! Label: {label}");
+            return;
+        }
 
         // Scan highlight style - cyan/blue text
         Color scanColor = new Color(0.5f, 0.8f, 1f);
 
         // Combine label and tactical relevance if provided
         string displayText = string.IsNullOrEmpty(tacticalRelevance)
-            ? label
-            : $"{label} - {tacticalRelevance}";
+            ? $"[SCAN] {label}"
+            : $"[SCAN] {label} - {tacticalRelevance}";
 
         AddInfoLine(displayText, scanColor);
 
-        Debug.Log($"[StatusBar] Showing scan highlight: {label}");
+        Debug.Log($"[StatusBar] === SCAN HIGHLIGHT === {displayText}");
     }
 
     /// <summary>
