@@ -309,7 +309,7 @@ public class ScanningPhaseController : MonoBehaviour
             UpdateInstructionText("Excellent! You've identified all key features.");
         }
 
-        Debug.Log($"[ScanningPhase] Scanned: {obj.Label} ({objectsScanned}/{minimumObjectsToScan} required)");
+        Debug.Log($"[ScanningPhase] ({objectsScanned}/{minimumObjectsToScan}) Scanned: {obj.Label}");
 
         // Check completion immediately after scanning
         CheckPhaseCompletion();
