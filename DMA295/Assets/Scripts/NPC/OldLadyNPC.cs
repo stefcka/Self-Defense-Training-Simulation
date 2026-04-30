@@ -85,14 +85,17 @@ public class OldLadyNPC : NPCBase
             audioSource.playOnAwake = false;
             audioSource.spatialBlend = 1f; // 3D audio
             audioSource.volume = 2f; // 2x louder
-            audioSource.minDistance = 0.5f; // Louder at close range
-            audioSource.maxDistance = 15f; // Audible from further away
-            Debug.Log("[OldLadyNPC] Added AudioSource component at runtime (2x volume)");
+            audioSource.rolloffMode = AudioRolloffMode.Linear;
+            audioSource.minDistance = 0.5f;
+            audioSource.maxDistance = 500f;
+            Debug.Log("[OldLadyNPC] Added AudioSource component at runtime (2x volume, linear rolloff, max 500)");
         }
         else
         {
-            // Ensure existing audio source is loud enough
+            // Ensure existing audio source has correct settings
             audioSource.volume = Mathf.Max(audioSource.volume, 2f);
+            audioSource.rolloffMode = AudioRolloffMode.Linear;
+            audioSource.maxDistance = 500f;
         }
 
         // Find bench early (before Activate is called)
