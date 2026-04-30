@@ -43,14 +43,14 @@ public class ScanningHighlightManager : MonoBehaviour
     [Header("Gaze Settings")]
     [SerializeField] private float gazeDistance = 20f;
     [SerializeField] private float gazeActivationTime = 0.5f;
-    [SerializeField] private float scanCooldownTime = 2f; // Pause after each scan before allowing next
+    [SerializeField] private float scanCooldownTime = 3f; // Pause after each scan before allowing next (matches highlight duration)
     [SerializeField] private LayerMask scanLayerMask = -1;
 
     [Header("Highlight Settings")]
     [SerializeField] private float pulseDuration = 2f;
     [SerializeField] private float fadeDuration = 0.5f;
     [SerializeField] private Color highlightColor = new Color(0.5f, 0.8f, 1f);
-    [SerializeField] private float maxEmissionIntensity = 2f;
+    [SerializeField] private float maxEmissionIntensity = 5f; // Increased for better visibility
 
     [Header("State")]
     [SerializeField] private bool isActive = false;
@@ -159,11 +159,12 @@ public class ScanningHighlightManager : MonoBehaviour
     {
         if (playerHead == null) return;
 
-        // Update cooldown timer
+        // Update cooldown timer - prevents rapid scanning
         if (scanCooldownTimer > 0f)
         {
             scanCooldownTimer -= Time.deltaTime;
-            return; // Don't process new scans during cooldown
+            // Don't process new scans during cooldown - let highlight complete
+            return;
         }
 
         Ray gazeRay = new Ray(playerHead.position, playerHead.forward);
@@ -191,11 +192,12 @@ public class ScanningHighlightManager : MonoBehaviour
 
                     if (currentGazeTime >= gazeActivationTime)
                     {
+                        Debug.Log($"[ScanningHighlight] === SCAN TRIGGERED === Object: {hitObject.name}, Label: {highlightData.Label}");
                         ActivateHighlight(hitObject, highlightData);
                         currentGazeTarget = null;
                         currentGazeTime = 0f;
                         scanCooldownTimer = scanCooldownTime; // Start cooldown
-                        Debug.Log($"[ScanningHighlight] Scan complete, {scanCooldownTime}s cooldown started");
+                        Debug.Log($"[ScanningHighlight] Cooldown started: {scanCooldownTime}s - no new scans until cooldown expires");
                     }
                 }
                 else
@@ -224,7 +226,11 @@ public class ScanningHighlightManager : MonoBehaviour
             renderer = obj.GetComponentInChildren<Renderer>();
         }
 
-        if (renderer == null) return;
+        if (renderer == null)
+        {
+            Debug.LogWarning($"[ScanningHighlight] No renderer found on {obj.name}");
+            return;
+        }
 
         var highlight = new HighlightData
         {
@@ -234,6 +240,7 @@ public class ScanningHighlightManager : MonoBehaviour
             Phase = HighlightPhase.PulseUp
         };
 
+        // Check for emission property (works for both Built-in and URP)
         if (highlight.OriginalMaterial.HasProperty("_EmissionColor"))
         {
             highlight.OriginalEmission = highlight.OriginalMaterial.GetColor("_EmissionColor");
@@ -243,8 +250,23 @@ public class ScanningHighlightManager : MonoBehaviour
             highlight.OriginalEmission = Color.black;
         }
 
+        // Create highlight material
         highlight.HighlightMaterial = new Material(highlight.OriginalMaterial);
+
+        // Enable emission for both Built-in and URP
         highlight.HighlightMaterial.EnableKeyword("_EMISSION");
+        highlight.HighlightMaterial.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+
+        // Set initial emission color (bright for visibility)
+        Color initialEmission = highlightColor * maxEmissionIntensity;
+        highlight.HighlightMaterial.SetColor("_EmissionColor", initialEmission);
+
+        // URP uses _EmissiveColor in some shaders
+        if (highlight.HighlightMaterial.HasProperty("_EmissiveColor"))
+        {
+            highlight.HighlightMaterial.SetColor("_EmissiveColor", initialEmission);
+        }
+
         renderer.material = highlight.HighlightMaterial;
 
         highlightedObjects[obj] = highlight;
@@ -273,7 +295,7 @@ public class ScanningHighlightManager : MonoBehaviour
             ScanningPhaseController.Instance.RegisterScannedObject(data);
         }
 
-        Debug.Log($"[ScanningHighlight] Highlighted: {obj.name} - {data.Label}");
+        Debug.Log($"[ScanningHighlight] Highlighted: {obj.name} - {data.Label} (renderer: {renderer.name}, material: {highlight.HighlightMaterial.name})");
     }
 
     private void UpdateHighlights()
@@ -322,6 +344,12 @@ public class ScanningHighlightManager : MonoBehaviour
             {
                 Color emissionColor = highlightColor * emission;
                 highlight.HighlightMaterial.SetColor("_EmissionColor", emissionColor);
+
+                // URP uses _EmissiveColor in some shaders
+                if (highlight.HighlightMaterial.HasProperty("_EmissiveColor"))
+                {
+                    highlight.HighlightMaterial.SetColor("_EmissiveColor", emissionColor);
+                }
             }
         }
 
