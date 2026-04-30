@@ -1,8 +1,0 @@
-﻿<Solution>
-  <Project Path="StandGuard.csproj" />
-  <Project Path="Assembly-CSharp.csproj" />
-  <Project Path="StandGuard.Tests.EditMode.csproj" />
-  <Project Path="StandGuard.Editor.csproj" />
-  <Project Path="StandGuard.Tests.PlayMode.csproj" />
-  <Project Path="Assembly-CSharp-Editor.csproj" />
-</Solution>

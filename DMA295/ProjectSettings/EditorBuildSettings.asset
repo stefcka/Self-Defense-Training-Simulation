@@ -5,34 +5,38 @@ EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Scenes:
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/MainMenu.unity
     guid: 46e9b69856d29ba489f703036874dea4
   - enabled: 1
+    path: Assets/Scenes/MainMenuV2.unity
+    guid: 8cf9a06eac28f414ebc2295f4a0b80ca
+  - enabled: 1
     path: Assets/Scenes/BusStopScenario.unity
     guid: 3b0f707ae5e9361488019b0009bd09b8
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Debrief.unity
     guid: 921cbd97983b50348b6113cb7067d154
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/TutorialHub.unity
     guid: d1a2f4de6ac1af04c88c2a067fdc280e
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Tutorial_Module1_Awareness.unity
     guid: 08592c06464222248a15d796610f87a4
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Tutorial_Module2_Psychology.unity
     guid: 458efaf0cb0ba1548b2c80039a9a0c7f
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Tutorial_Module3_Verbal.unity
     guid: b32c4f24971353749b88640f70f48b35
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Tutorial_Module4_Physical.unity
     guid: c80616a693d5a244d86cc21700c97403
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Tutorial_Module5_Mental.unity
     guid: d7c01bec255f24a42b39d2a9104a17cc
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+    com.unity.xr.arfoundation.simulation_settings: {fileID: 11400000, guid: 6c44843d39bcdd048acaebc1ee8b5d60, type: 2}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 560aba89a28253d44a03799d88c173bb, type: 2}
     com.unity.xr.openxr.settings4: {fileID: 11400000, guid: 0d4b6c9685d7672408ceb4c4a0604b71, type: 2}

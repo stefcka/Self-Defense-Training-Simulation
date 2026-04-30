@@ -186,14 +186,7 @@ public class SessionLogger : MonoBehaviour
     {
         try
         {
-            #if UNITY_ANDROID && !UNITY_EDITOR
-            // OVRPlugin.GetLoggedInUserID() returns the Oculus user ID
-            ulong userId = OVRPlugin.GetLoggedInUserID();
-            if (userId != 0)
-            {
-                return userId.ToString();
-            }
-            #endif
+            
         }
         catch (Exception ex)
         {
