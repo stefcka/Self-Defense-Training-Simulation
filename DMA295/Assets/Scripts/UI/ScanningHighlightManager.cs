@@ -155,9 +155,15 @@ public class ScanningHighlightManager : MonoBehaviour
 
     #region Gaze Detection
 
+    private float _lastGazeLogTime = 0f;
+
     private void UpdateGazeDetection()
     {
-        if (playerHead == null) return;
+        if (playerHead == null)
+        {
+            FindPlayerHead();
+            if (playerHead == null) return;
+        }
 
         // Update cooldown timer - prevents rapid scanning
         if (scanCooldownTimer > 0f)
@@ -388,7 +394,12 @@ public class ScanningHighlightManager : MonoBehaviour
         isActive = true;
         totalScannedCount = 0;
         alreadyScannedObjects.Clear();
-        Debug.Log("[ScanningHighlight] Activated.");
+        scanCooldownTimer = 0f;
+
+        // Find player head if not set
+        FindPlayerHead();
+
+        Debug.Log($"[ScanningHighlight] Activated. PlayerHead: {(playerHead != null ? playerHead.name : "NULL")}, StatusBar: {(StatusBar.Instance != null ? "OK" : "NULL")}");
     }
 
     public void Deactivate()

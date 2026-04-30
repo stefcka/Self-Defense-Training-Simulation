@@ -103,7 +103,11 @@ public class ScanningPhaseController : MonoBehaviour
     {
         if (!isActive) return;
 
-        UpdateGazeDetection();
+        // NOTE: Gaze detection is handled by ScanningHighlightManager, which calls
+        // RegisterScannedObject() when objects are scanned. This avoids duplicate
+        // gaze detection and ensures the cooldown timer works properly.
+        // UpdateGazeDetection(); // Disabled - ScanningHighlightManager handles this
+
         UpdateProgress();
         CheckPhaseCompletion();
     }
