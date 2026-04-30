@@ -175,6 +175,21 @@ public class ScanningHighlightManager : MonoBehaviour
 
         Ray gazeRay = new Ray(playerHead.position, playerHead.forward);
 
+        // Periodic diagnostic logging (every 2 seconds)
+        if (Time.time - _lastGazeLogTime > 2f)
+        {
+            _lastGazeLogTime = Time.time;
+            if (Physics.Raycast(gazeRay, out RaycastHit debugHit, gazeDistance, scanLayerMask))
+            {
+                var debugData = debugHit.collider.GetComponent<ScanHighlightData>() ?? debugHit.collider.GetComponentInParent<ScanHighlightData>();
+                Debug.Log($"[ScanningHighlight] Gaze hit: {debugHit.collider.gameObject.name}, HasScanData: {debugData != null}, Distance: {debugHit.distance:F1}m");
+            }
+            else
+            {
+                Debug.Log($"[ScanningHighlight] Gaze raycast: no hit (origin: {playerHead.position}, dir: {playerHead.forward})");
+            }
+        }
+
         if (Physics.Raycast(gazeRay, out RaycastHit hit, gazeDistance, scanLayerMask))
         {
             GameObject hitObject = hit.collider.gameObject;

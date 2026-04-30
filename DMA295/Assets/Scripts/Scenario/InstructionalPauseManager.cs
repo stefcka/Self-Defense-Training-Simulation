@@ -303,6 +303,7 @@ public class InstructionalPauseManager : MonoBehaviour
         isPaused = false;
         currentPauseId = "";
 
+        Debug.Log("[InstructionalPause] Publishing InstructionalPauseEndedEvent");
         EventBus.Publish(new InstructionalPauseEndedEvent());
     }
 

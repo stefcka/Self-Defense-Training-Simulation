@@ -91,6 +91,8 @@ public class ScenarioStateMachine : MonoBehaviour
 
     private void OnInstructionalPauseEnded(InstructionalPauseEndedEvent e)
     {
+        Debug.Log($"[ScenarioStateMachine] Received InstructionalPauseEndedEvent. CurrentState: {currentState}");
+
         // When the Arrival pause ends, advance to Scanning immediately
         // This creates a seamless flow: Welcome dialog -> Continue -> Situational Awareness dialog
         // Note: Scanning state continues after its pause ends to allow user to scan objects
