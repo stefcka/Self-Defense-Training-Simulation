@@ -42,6 +42,20 @@ public class VoiceInputManager : MonoBehaviour
     public string LastRecognizedPhrase => lastRecognizedPhrase;
     public VerbalPhase DetectedPhase => detectedPhase;
 
+    /// <summary>
+    /// Returns diagnostic status of the voice system.
+    /// </summary>
+    public string GetDiagnosticStatus()
+    {
+        if (currentBackend == null)
+            return "MIC OFF (no backend)";
+
+        if (currentBackend is MetaDictationBackend metaBackend)
+            return metaBackend.GetDiagnosticStatus();
+
+        return isActivated ? "MIC ON" : "MIC OFF";
+    }
+
     private void Awake()
     {
         Debug.Log($"[VoiceInput] Awake called. Instance={Instance != null}, this={this.name}");

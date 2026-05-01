@@ -44,6 +44,11 @@ public class InstructionPanel : MonoBehaviour
     private ScenarioState currentInstructionState;
     private Coroutine inputPollingCoroutine;
 
+    // Hand tracking
+    private OVRHand leftHand;
+    private OVRHand rightHand;
+    private bool wasPinching = false;
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -86,17 +91,34 @@ public class InstructionPanel : MonoBehaviour
 
     private void Update()
     {
-        // Note: Update() doesn't run when Time.timeScale = 0
-        // Input polling is handled by InputPollingCoroutine when panel is showing
         if (!isShowing) return;
 
-        // Keep panel positioned in front of player (only runs when time isn't frozen)
+        // Check for controller input to dismiss
+        if (OVRInput.GetDown(OVRInput.Button.One) ||      // A or X
+            OVRInput.GetDown(OVRInput.Button.Two) ||      // B or Y
+            OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger) ||
+            OVRInput.GetDown(OVRInput.Button.SecondaryIndexTrigger))
+        {
+            Debug.Log("[InstructionPanel] Dismissed via controller button");
+            DismissPanel();
+            return;
+        }
+
+        // Check for hand tracking pinch gesture to dismiss
+        if (CheckHandPinch())
+        {
+            Debug.Log("[InstructionPanel] Dismissed via hand pinch gesture");
+            DismissPanel();
+            return;
+        }
+
+        // Keep panel positioned in front of player
         PositionPanel();
     }
 
     /// <summary>
-    /// Coroutine that polls for input even when Time.timeScale = 0.
-    /// Uses WaitForSecondsRealtime to keep running during time freeze.
+    /// Coroutine for periodic status logging and backup input polling.
+    /// Primary input handling is in Update().
     /// </summary>
     private IEnumerator InputPollingCoroutine()
     {
@@ -122,16 +144,25 @@ public class InstructionPanel : MonoBehaviour
             if (Time.realtimeSinceStartup - lastStatusLogTime > 3f)
             {
                 lastStatusLogTime = Time.realtimeSinceStartup;
-                bool voiceActive = VoiceInputManager.Instance != null && VoiceInputManager.Instance.IsActivated;
+
+                // Get detailed voice diagnostic status
+                string micStatus = VoiceInputManager.Instance != null
+                    ? VoiceInputManager.Instance.GetDiagnosticStatus()
+                    : "MIC OFF (no VoiceInputManager)";
 
                 // Check if any controller is connected
                 bool leftConnected = OVRInput.IsControllerConnected(OVRInput.Controller.LTouch);
                 bool rightConnected = OVRInput.IsControllerConnected(OVRInput.Controller.RTouch);
 
-                Debug.Log($"[InstructionPanel] Status: isShowing={isShowing}, timeScale={Time.timeScale}, voiceActive={voiceActive}, controllers=L:{leftConnected}/R:{rightConnected}");
+                // Check hand tracking
+                FindHands();
+                bool leftHandTracked = leftHand != null && leftHand.IsTracked;
+                bool rightHandTracked = rightHand != null && rightHand.IsTracked;
+
+                Debug.Log($"[InstructionPanel] Status: {micStatus}, controllers=L:{leftConnected}/R:{rightConnected}, hands=L:{leftHandTracked}/R:{rightHandTracked}");
 
                 // Try to reactivate voice if it's not active
-                if (!voiceActive && VoiceInputManager.Instance != null)
+                if (VoiceInputManager.Instance != null && !VoiceInputManager.Instance.IsActivated)
                 {
                     Debug.Log("[InstructionPanel] Voice not active - attempting to reactivate");
                     VoiceInputManager.Instance.ActivateVoice();
@@ -141,9 +172,8 @@ public class InstructionPanel : MonoBehaviour
             // Position panel (works even when time frozen)
             PositionPanel();
 
-            // Wait a short real-time interval before checking again
-            // WaitForSecondsRealtime runs even when Time.timeScale = 0
-            yield return new WaitForSecondsRealtime(0.05f);
+            // Wait before checking again
+            yield return new WaitForSecondsRealtime(0.1f);
         }
 
         Debug.Log("[InstructionPanel] Input polling coroutine ended");
@@ -225,6 +255,46 @@ public class InstructionPanel : MonoBehaviour
         {
             cameraTransform = Camera.main.transform;
         }
+    }
+
+    private void FindHands()
+    {
+        if (leftHand == null || rightHand == null)
+        {
+            var hands = FindObjectsByType<OVRHand>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            foreach (var hand in hands)
+            {
+                // Identify hands by gameObject name since HandType property may not exist
+                string name = hand.gameObject.name.ToLower();
+                if (name.Contains("left") && leftHand == null)
+                    leftHand = hand;
+                else if (name.Contains("right") && rightHand == null)
+                    rightHand = hand;
+            }
+        }
+    }
+
+    private bool CheckHandPinch()
+    {
+        FindHands();
+
+        bool isPinching = false;
+
+        if (leftHand != null && leftHand.IsTracked)
+        {
+            isPinching |= leftHand.GetFingerIsPinching(OVRHand.HandFinger.Index);
+        }
+
+        if (rightHand != null && rightHand.IsTracked)
+        {
+            isPinching |= rightHand.GetFingerIsPinching(OVRHand.HandFinger.Index);
+        }
+
+        // Detect pinch start (was not pinching, now is)
+        bool pinchStarted = isPinching && !wasPinching;
+        wasPinching = isPinching;
+
+        return pinchStarted;
     }
 
     private void CreateUIIfNeeded()
@@ -391,15 +461,12 @@ public class InstructionPanel : MonoBehaviour
             return;
         }
 
-        string phrase = e.Phrase.ToLower().Trim();
-        if (phrase.Contains("start scenario") || phrase.Contains("start") || phrase.Contains("continue"))
+        // Accept ANY voice input to dismiss the panel (user requested)
+        // This makes it easier to proceed without needing exact phrase recognition
+        if (!string.IsNullOrEmpty(e.Phrase))
         {
             Debug.Log($"[InstructionPanel] Dismissed via voice: '{e.Phrase}'");
             DismissPanel();
-        }
-        else
-        {
-            Debug.Log($"[InstructionPanel] Phrase '{phrase}' did not match dismiss keywords");
         }
     }
 
@@ -447,10 +514,13 @@ public class InstructionPanel : MonoBehaviour
         else
             Debug.LogWarning("[InstructionPanel] panelCanvas is null!");
 
-        // Freeze time
-        Time.timeScale = 0f;
+        // DON'T freeze time - it breaks voice and controller input
+        // Instead, we'll let the scenario state machine wait for panel dismissal
+        // Time.timeScale = 0f;  // REMOVED - causes dictation timeout and controller detection failure
 
-        // Activate voice input (or force restart if already active)
+        // Activate voice input and force restart dictation to ensure it's active
+        // Meta's DictationService ends its session after each transcription, so we need
+        // to restart it when showing a new panel
         if (VoiceInputManager.Instance != null)
         {
             if (!VoiceInputManager.Instance.IsActivated)
@@ -460,8 +530,8 @@ public class InstructionPanel : MonoBehaviour
             }
             else
             {
-                // Force restart in case dictation stopped working after previous time freeze
-                Debug.Log("[InstructionPanel] Voice already active - forcing restart to ensure it works");
+                // Force restart to ensure dictation session is active
+                Debug.Log("[InstructionPanel] Force restarting voice (dictation session may have ended)");
                 VoiceInputManager.Instance.ForceRestartVoice();
             }
         }
@@ -512,9 +582,8 @@ public class InstructionPanel : MonoBehaviour
         if (panelCanvas != null)
             panelCanvas.gameObject.SetActive(false);
 
-        // Unfreeze time
-        Time.timeScale = 1f;
-        Debug.Log("[InstructionPanel] Time unfrozen");
+        // Time is no longer frozen, so no need to unfreeze
+        // Time.timeScale = 1f;  // REMOVED
 
         // Advance to next state
         if (ScenarioStateMachine.Instance != null)

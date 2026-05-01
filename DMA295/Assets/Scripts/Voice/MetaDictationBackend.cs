@@ -36,6 +36,25 @@ public class MetaDictationBackend : MonoBehaviour, IVoiceBackend
     private bool isSubscribed = false;
     private bool initializedKeywords = false;
 
+    /// <summary>
+    /// Returns true if dictation is properly set up and listening.
+    /// </summary>
+    public bool IsDictationReady => dictationService != null && isSubscribed && isListening;
+
+    /// <summary>
+    /// Returns diagnostic info about dictation state.
+    /// </summary>
+    public string GetDiagnosticStatus()
+    {
+        if (dictationService == null)
+            return "MIC OFF (no DictationService)";
+        if (!isSubscribed)
+            return "MIC OFF (not subscribed)";
+        if (!isListening)
+            return "MIC OFF (not listening)";
+        return "MIC ON";
+    }
+
     public void Initialize(string[] keywords)
     {
         Debug.Log($"[MetaDictationBackend] Initialize called with {keywords?.Length ?? 0} keywords");
@@ -249,6 +268,11 @@ public class MetaDictationBackend : MonoBehaviour, IVoiceBackend
         if (string.IsNullOrEmpty(transcription))
         {
             Debug.Log("[MetaDictationBackend] Transcription was empty, ignoring");
+            // Re-activate for next transcription even on empty
+            if (isListening && dictationService != null)
+            {
+                StartCoroutine(ReactivateAfterTranscription());
+            }
             return;
         }
 
@@ -275,6 +299,28 @@ public class MetaDictationBackend : MonoBehaviour, IVoiceBackend
             // Even if no keyword match, still fire the event with the raw transcription
             // This allows for more flexible phrase handling
             OnPhraseDetected?.Invoke(transcription);
+        }
+
+        // Re-activate dictation for next transcription
+        // Meta's DictationService ends the session after a full transcription
+        if (isListening && dictationService != null)
+        {
+            StartCoroutine(ReactivateAfterTranscription());
+        }
+    }
+
+    /// <summary>
+    /// Re-activates dictation after a brief delay.
+    /// Called after each full transcription since Meta's DictationService ends the session.
+    /// </summary>
+    private System.Collections.IEnumerator ReactivateAfterTranscription()
+    {
+        yield return new WaitForSecondsRealtime(0.15f);
+
+        if (isListening && dictationService != null)
+        {
+            dictationService.Activate();
+            Debug.Log("[MetaDictationBackend] Re-activated dictation for continuous listening");
         }
     }
 
