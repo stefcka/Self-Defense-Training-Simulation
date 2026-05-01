@@ -67,7 +67,7 @@ public class InstructionPanel : MonoBehaviour
         CreateUIIfNeeded();
 
         EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
-        EventBus.Subscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognized);
+        EventBus.Subscribe<KeywordDetectedEvent>(OnKeywordDetected);
 
         // Initially hidden
         HidePanel();
@@ -86,7 +86,13 @@ public class InstructionPanel : MonoBehaviour
     private void OnDestroy()
     {
         EventBus.Unsubscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
-        EventBus.Unsubscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognized);
+        EventBus.Unsubscribe<KeywordDetectedEvent>(OnKeywordDetected);
+
+        // Ensure we exit keyword mode if destroyed while showing
+        if (isShowing && VoiceInputManager.Instance != null)
+        {
+            VoiceInputManager.Instance.ExitKeywordMode();
+        }
     }
 
     private void Update()
@@ -118,13 +124,12 @@ public class InstructionPanel : MonoBehaviour
 
     /// <summary>
     /// Coroutine for periodic status logging and backup input polling.
-    /// Primary input handling is in Update().
+    /// Primary input handling is in Update(). Keyword mode handles voice restarts.
     /// </summary>
     private IEnumerator InputPollingCoroutine()
     {
         Debug.Log("[InstructionPanel] Input polling coroutine started");
         float lastStatusLogTime = Time.realtimeSinceStartup;
-        float lastDictationRestartTime = Time.realtimeSinceStartup;
 
         while (isShowing)
         {
@@ -141,8 +146,8 @@ public class InstructionPanel : MonoBehaviour
                 yield break;
             }
 
-            // Periodic status log every 3 seconds (real time)
-            if (Time.realtimeSinceStartup - lastStatusLogTime > 3f)
+            // Periodic status log every 5 seconds (real time)
+            if (Time.realtimeSinceStartup - lastStatusLogTime > 5f)
             {
                 lastStatusLogTime = Time.realtimeSinceStartup;
 
@@ -150,6 +155,10 @@ public class InstructionPanel : MonoBehaviour
                 string micStatus = VoiceInputManager.Instance != null
                     ? VoiceInputManager.Instance.GetDiagnosticStatus()
                     : "MIC OFF (no VoiceInputManager)";
+
+                string voiceMode = VoiceInputManager.Instance != null
+                    ? VoiceInputManager.Instance.CurrentMode.ToString()
+                    : "N/A";
 
                 // Check if any controller is connected
                 bool leftConnected = OVRInput.IsControllerConnected(OVRInput.Controller.LTouch);
@@ -160,27 +169,7 @@ public class InstructionPanel : MonoBehaviour
                 bool leftHandTracked = leftHand != null && leftHand.IsTracked;
                 bool rightHandTracked = rightHand != null && rightHand.IsTracked;
 
-                Debug.Log($"[InstructionPanel] Status: {micStatus}, controllers=L:{leftConnected}/R:{rightConnected}, hands=L:{leftHandTracked}/R:{rightHandTracked}");
-
-                // Try to reactivate voice if it's not active
-                if (VoiceInputManager.Instance != null && !VoiceInputManager.Instance.IsActivated)
-                {
-                    Debug.Log("[InstructionPanel] Voice not active - attempting to reactivate");
-                    VoiceInputManager.Instance.ActivateVoice();
-                }
-            }
-
-            // Force restart dictation every 8 seconds to ensure it's listening
-            // Meta's DictationService can timeout or stop unexpectedly
-            if (Time.realtimeSinceStartup - lastDictationRestartTime > 8f)
-            {
-                lastDictationRestartTime = Time.realtimeSinceStartup;
-
-                if (VoiceInputManager.Instance != null)
-                {
-                    Debug.Log("[InstructionPanel] Periodic dictation restart to ensure listening");
-                    VoiceInputManager.Instance.ForceRestartVoice();
-                }
+                Debug.Log($"[InstructionPanel] Status: {micStatus}, mode={voiceMode}, controllers=L:{leftConnected}/R:{rightConnected}, hands=L:{leftHandTracked}/R:{rightHandTracked}");
             }
 
             // Position panel (works even when time frozen)
@@ -465,23 +454,22 @@ public class InstructionPanel : MonoBehaviour
         }
     }
 
-    private void OnVoicePhraseRecognized(VoicePhraseRecognizedEvent e)
+    /// <summary>
+    /// Called when a keyword is detected in Keyword mode.
+    /// This is more reliable than waiting for full phrase recognition.
+    /// </summary>
+    private void OnKeywordDetected(KeywordDetectedEvent e)
     {
-        Debug.Log($"[InstructionPanel] OnVoicePhraseRecognized: phrase='{e.Phrase}', isShowing={isShowing}, currentState={currentInstructionState}");
+        Debug.Log($"[InstructionPanel] OnKeywordDetected: keyword='{e.Keyword}', phrase='{e.FullPhrase}', isShowing={isShowing}");
 
         if (!isShowing)
         {
-            Debug.Log("[InstructionPanel] Ignoring voice - panel not showing");
             return;
         }
 
-        // Accept ANY voice input to dismiss the panel (user requested)
-        // This makes it easier to proceed without needing exact phrase recognition
-        if (!string.IsNullOrEmpty(e.Phrase))
-        {
-            Debug.Log($"[InstructionPanel] Dismissed via voice: '{e.Phrase}'");
-            DismissPanel();
-        }
+        // Any keyword match dismisses the panel
+        Debug.Log($"[InstructionPanel] Dismissed via keyword '{e.Keyword}' in phrase '{e.FullPhrase}'");
+        DismissPanel();
     }
 
     public void ShowPanel(InstructionContent content, ScenarioState state)
@@ -532,22 +520,12 @@ public class InstructionPanel : MonoBehaviour
         // Instead, we'll let the scenario state machine wait for panel dismissal
         // Time.timeScale = 0f;  // REMOVED - causes dictation timeout and controller detection failure
 
-        // Activate voice input and force restart dictation to ensure it's active
-        // Meta's DictationService ends its session after each transcription, so we need
-        // to restart it when showing a new panel
+        // Enter Keyword mode for reliable voice detection
+        // This uses aggressive dictation restart and simple keyword matching
         if (VoiceInputManager.Instance != null)
         {
-            if (!VoiceInputManager.Instance.IsActivated)
-            {
-                Debug.Log("[InstructionPanel] Activating voice input");
-                VoiceInputManager.Instance.ActivateVoice();
-            }
-            else
-            {
-                // Force restart to ensure dictation session is active
-                Debug.Log("[InstructionPanel] Force restarting voice (dictation session may have ended)");
-                VoiceInputManager.Instance.ForceRestartVoice();
-            }
+            Debug.Log("[InstructionPanel] Entering Keyword mode for instruction panel");
+            VoiceInputManager.Instance.EnterKeywordMode();
         }
         else
         {
@@ -596,8 +574,11 @@ public class InstructionPanel : MonoBehaviour
         if (panelCanvas != null)
             panelCanvas.gameObject.SetActive(false);
 
-        // Time is no longer frozen, so no need to unfreeze
-        // Time.timeScale = 1f;  // REMOVED
+        // Exit Keyword mode and return to Dictation mode for gameplay
+        if (VoiceInputManager.Instance != null)
+        {
+            VoiceInputManager.Instance.ExitKeywordMode();
+        }
 
         // Advance to next state
         if (ScenarioStateMachine.Instance != null)
@@ -622,6 +603,12 @@ public class InstructionPanel : MonoBehaviour
         {
             StopCoroutine(inputPollingCoroutine);
             inputPollingCoroutine = null;
+        }
+
+        // Exit Keyword mode if hiding while showing
+        if (VoiceInputManager.Instance != null && VoiceInputManager.Instance.CurrentMode == VoiceMode.Keyword)
+        {
+            VoiceInputManager.Instance.ExitKeywordMode();
         }
 
         if (panelRoot != null)

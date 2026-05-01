@@ -1,12 +1,15 @@
 using UnityEngine;
 using System;
+using System.Collections;
 using System.Collections.Generic;
 
 /// <summary>
 /// Manages voice input for verbal commands and playlist phrases.
 /// Supports multiple backends (Porcupine, Wit.ai, or Unity's built-in).
 ///
-/// Once activated, voice stays on until explicitly deactivated.
+/// Hybrid Mode Support:
+/// - Keyword Mode: For instruction panels, aggressive restart, simple matching
+/// - Dictation Mode: For gameplay, open transcription for verbal playlist
 /// </summary>
 public class VoiceInputManager : MonoBehaviour
 {
@@ -22,25 +25,33 @@ public class VoiceInputManager : MonoBehaviour
     [Header("Wake Words")]
     [SerializeField] private string[] wakeWords = { "hey guard", "standguard" };
 
+    [Header("Keyword Mode Settings")]
+    [SerializeField] private float keywordRestartInterval = 3f;
+    [SerializeField] private string[] instructionKeywords = { "start", "scenario", "continue", "begin", "go", "ready" };
+
     [Header("State")]
     [SerializeField] private bool isListening = false;
     [SerializeField] private bool isActivated = false;
     [SerializeField] private string lastRecognizedPhrase = "";
     [SerializeField] private VerbalPhase detectedPhase = VerbalPhase.None;
+    [SerializeField] private VoiceMode currentMode = VoiceMode.Dictation;
 
     // Events
     public event Action<string> OnPhraseRecognized;
     public event Action<VerbalPhase, string> OnVerbalPlaylistPhrase;
     public event Action OnVoiceActivated;
     public event Action OnVoiceDeactivated;
+    public event Action<string> OnKeywordDetected; // Fires in Keyword mode when any keyword matches
 
     // Backend implementations
     private IVoiceBackend currentBackend;
+    private Coroutine keywordModeCoroutine;
 
     public bool IsListening => isListening;
     public bool IsActivated => isActivated;
     public string LastRecognizedPhrase => lastRecognizedPhrase;
     public VerbalPhase DetectedPhase => detectedPhase;
+    public VoiceMode CurrentMode => currentMode;
 
     /// <summary>
     /// Returns diagnostic status of the voice system.
@@ -225,6 +236,117 @@ public class VoiceInputManager : MonoBehaviour
         }
     }
 
+    #endregion
+
+    #region Keyword Mode (Hybrid Approach)
+
+    /// <summary>
+    /// Switches to Keyword mode for instruction panels.
+    /// In this mode, dictation restarts aggressively and any matching keyword triggers callback.
+    /// </summary>
+    public void EnterKeywordMode(string[] customKeywords = null)
+    {
+        if (currentMode == VoiceMode.Keyword)
+        {
+            Debug.Log("[VoiceInput] Already in Keyword mode");
+            return;
+        }
+
+        currentMode = VoiceMode.Keyword;
+        Debug.Log("[VoiceInput] Entering Keyword mode - aggressive restart enabled");
+
+        // Use custom keywords if provided, otherwise use defaults
+        if (customKeywords != null && customKeywords.Length > 0)
+        {
+            instructionKeywords = customKeywords;
+        }
+
+        // Ensure voice is activated
+        if (!isActivated)
+        {
+            ActivateVoice();
+        }
+        else
+        {
+            // Force restart to ensure fresh session
+            ForceRestartVoice();
+        }
+
+        // Start aggressive restart coroutine
+        if (keywordModeCoroutine != null)
+        {
+            StopCoroutine(keywordModeCoroutine);
+        }
+        keywordModeCoroutine = StartCoroutine(KeywordModeCoroutine());
+    }
+
+    /// <summary>
+    /// Exits Keyword mode and returns to normal Dictation mode.
+    /// </summary>
+    public void ExitKeywordMode()
+    {
+        if (currentMode != VoiceMode.Keyword)
+        {
+            return;
+        }
+
+        currentMode = VoiceMode.Dictation;
+        Debug.Log("[VoiceInput] Exiting Keyword mode - returning to Dictation mode");
+
+        if (keywordModeCoroutine != null)
+        {
+            StopCoroutine(keywordModeCoroutine);
+            keywordModeCoroutine = null;
+        }
+    }
+
+    /// <summary>
+    /// Coroutine that aggressively restarts dictation in Keyword mode.
+    /// </summary>
+    private IEnumerator KeywordModeCoroutine()
+    {
+        Debug.Log("[VoiceInput] Keyword mode coroutine started");
+
+        while (currentMode == VoiceMode.Keyword)
+        {
+            yield return new WaitForSecondsRealtime(keywordRestartInterval);
+
+            if (currentMode == VoiceMode.Keyword && isActivated)
+            {
+                Debug.Log("[VoiceInput] Keyword mode: periodic dictation restart");
+                ForceRestartVoice();
+            }
+        }
+
+        Debug.Log("[VoiceInput] Keyword mode coroutine ended");
+    }
+
+    /// <summary>
+    /// Checks if a phrase contains any of the instruction keywords.
+    /// </summary>
+    private bool ContainsKeyword(string phrase, out string matchedKeyword)
+    {
+        matchedKeyword = null;
+        if (string.IsNullOrEmpty(phrase)) return false;
+
+        string lower = phrase.ToLower();
+
+        foreach (var keyword in instructionKeywords)
+        {
+            if (lower.Contains(keyword.ToLower()))
+            {
+                matchedKeyword = keyword;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    #endregion
+
+    #region Deactivation
+
     public void DeactivateVoice()
     {
         if (!isActivated) return;
@@ -249,7 +371,7 @@ public class VoiceInputManager : MonoBehaviour
 
     private void HandlePhraseDetected(string phrase)
     {
-        Debug.Log($"[VoiceInput] HandlePhraseDetected called: \"{phrase}\"");
+        Debug.Log($"[VoiceInput] HandlePhraseDetected called: \"{phrase}\" (mode: {currentMode})");
 
         lastRecognizedPhrase = phrase;
         OnPhraseRecognized?.Invoke(phrase);
@@ -262,7 +384,25 @@ public class VoiceInputManager : MonoBehaviour
             Timestamp = Time.time
         });
 
-        // Classify the phrase
+        // In Keyword mode, check for keyword matches and fire dedicated event
+        if (currentMode == VoiceMode.Keyword)
+        {
+            if (ContainsKeyword(phrase, out string matchedKeyword))
+            {
+                Debug.Log($"[VoiceInput] KEYWORD DETECTED: \"{matchedKeyword}\" in phrase \"{phrase}\"");
+                OnKeywordDetected?.Invoke(matchedKeyword);
+
+                // Also publish as event for systems that don't subscribe directly
+                EventBus.Publish(new KeywordDetectedEvent
+                {
+                    Keyword = matchedKeyword,
+                    FullPhrase = phrase,
+                    Timestamp = Time.time
+                });
+            }
+        }
+
+        // Classify the phrase for verbal playlist (works in both modes)
         VerbalPhase phase = ClassifyPhrase(phrase);
         detectedPhase = phase;
 
@@ -372,4 +512,30 @@ public struct VoicePhraseRecognizedEvent
 {
     public string Phrase;
     public float Timestamp;
+}
+
+/// <summary>
+/// Event published when a keyword is detected in Keyword mode.
+/// </summary>
+public struct KeywordDetectedEvent
+{
+    public string Keyword;
+    public string FullPhrase;
+    public float Timestamp;
+}
+
+/// <summary>
+/// Voice input modes for hybrid approach.
+/// </summary>
+public enum VoiceMode
+{
+    /// <summary>
+    /// Normal dictation mode - open transcription for verbal playlist phrases.
+    /// </summary>
+    Dictation,
+
+    /// <summary>
+    /// Keyword mode - aggressive restart, simple keyword matching for instruction panels.
+    /// </summary>
+    Keyword
 }
