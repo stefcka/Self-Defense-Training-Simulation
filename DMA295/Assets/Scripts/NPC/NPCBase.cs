@@ -56,6 +56,19 @@ public abstract class NPCBase : MonoBehaviour
         if (audioSource == null)
             audioSource = GetComponent<AudioSource>();
 
+        // Create AudioSource if prefab doesn't have one
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 1f; // 3D audio
+            audioSource.minDistance = 1f;
+            audioSource.maxDistance = 15f;
+            audioSource.rolloffMode = AudioRolloffMode.Linear;
+            audioSource.volume = 1f;
+            Debug.Log($"[NPCBase] Created AudioSource for {gameObject.name}");
+        }
+
         // Cache animator parameters
         CacheAnimatorParameters();
 
@@ -333,11 +346,21 @@ public abstract class NPCBase : MonoBehaviour
     /// </summary>
     public virtual void Speak(AudioClip clip)
     {
-        if (audioSource != null && clip != null)
+        if (audioSource == null)
         {
-            audioSource.clip = clip;
-            audioSource.Play();
+            Debug.LogWarning($"[NPCBase] {npcId} cannot speak - AudioSource is null!");
+            return;
         }
+
+        if (clip == null)
+        {
+            Debug.LogWarning($"[NPCBase] {npcId} cannot speak - AudioClip is null!");
+            return;
+        }
+
+        audioSource.clip = clip;
+        audioSource.Play();
+        Debug.Log($"[NPCBase] {npcId} speaking: {clip.name} (volume={audioSource.volume}, length={clip.length:F1}s)");
     }
 
     /// <summary>

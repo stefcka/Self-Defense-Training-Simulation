@@ -108,22 +108,26 @@ public class HomelessNPC : NPCBase
         if (hallucinationMuttering == null || hallucinationMuttering.Length == 0)
         {
             hallucinationMuttering = NPCAudioLoader.Instance.GetHomelessMuttering();
-            Debug.Log($"[HomelessNPC] Loaded {hallucinationMuttering.Length} muttering clips.");
+            Debug.Log($"[HomelessNPC] Loaded {hallucinationMuttering?.Length ?? 0} muttering clips.");
         }
 
         // Load harassment lines (using approach lines)
         if (harassmentLines == null || harassmentLines.Length == 0)
         {
             harassmentLines = NPCAudioLoader.Instance.GetHomelessApproach();
-            Debug.Log($"[HomelessNPC] Loaded {harassmentLines.Length} harassment clips.");
+            Debug.Log($"[HomelessNPC] Loaded {harassmentLines?.Length ?? 0} harassment/approach clips.");
         }
 
         // Load escalated lines
         if (escalatedLines == null || escalatedLines.Length == 0)
         {
             escalatedLines = NPCAudioLoader.Instance.GetHomelessEscalation();
-            Debug.Log($"[HomelessNPC] Loaded {escalatedLines.Length} escalated clips.");
+            Debug.Log($"[HomelessNPC] Loaded {escalatedLines?.Length ?? 0} escalated clips.");
         }
+
+        // Summary of audio setup
+        Debug.Log($"[HomelessNPC] Audio setup complete - AudioSource: {(audioSource != null ? $"OK (vol={audioSource.volume})" : "MISSING!")}, " +
+                  $"Muttering: {hallucinationMuttering?.Length ?? 0}, Approach: {harassmentLines?.Length ?? 0}, Escalation: {escalatedLines?.Length ?? 0}");
     }
 
     private void OnDestroy()

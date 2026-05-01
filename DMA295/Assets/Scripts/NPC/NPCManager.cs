@@ -62,9 +62,23 @@ public class NPCManager : MonoBehaviour
 
     private void Start()
     {
-        
+        EnsureAudioLoaderExists();
         FindSpawnPoints();
         SubscribeToScenarioEvents();
+    }
+
+    /// <summary>
+    /// Ensures NPCAudioLoader exists for NPC voice lines.
+    /// </summary>
+    private void EnsureAudioLoaderExists()
+    {
+        if (NPCAudioLoader.Instance == null)
+        {
+            var loaderObj = new GameObject("NPCAudioLoader");
+            loaderObj.AddComponent<NPCAudioLoader>();
+            DontDestroyOnLoad(loaderObj);
+            Debug.Log("[NPCManager] Created NPCAudioLoader");
+        }
     }
 
     private void OnDestroy()
