@@ -5,7 +5,7 @@ using System;
 
 /// <summary>
 /// UI controller for the settings screen.
-/// Can be used in both MainMenu and PauseMenu contexts.
+/// Can be used in MainMenu and other contexts.
 ///
 /// Per issue #67:
 /// "All settings persist via PlayerPrefs or equivalent.

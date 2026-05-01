@@ -262,7 +262,6 @@ public class StandGuardMenuItems
         // Check UI scripts
         report.AppendLine("\nUI SYSTEMS:");
         CheckScript(report, "MainMenuManager");
-        CheckScript(report, "PauseMenu");
         CheckScript(report, "DebriefManager");
         CheckScript(report, "CountdownTimerUI");
         CheckScript(report, "CooperIndicator");

@@ -77,6 +77,7 @@ public class ScenarioStateMachine : MonoBehaviour
     {
         // Subscribe to pause end events to advance state immediately after instructional pauses
         EventBus.Subscribe<InstructionalPauseEndedEvent>(OnInstructionalPauseEnded);
+        EventBus.Subscribe<ScanningHighlightEvent>(OnObjectScanned);
 
         if (autoStartOnSceneLoad && currentState == ScenarioState.None)
         {
@@ -87,21 +88,27 @@ public class ScenarioStateMachine : MonoBehaviour
     private void OnDestroy()
     {
         EventBus.Unsubscribe<InstructionalPauseEndedEvent>(OnInstructionalPauseEnded);
+        EventBus.Unsubscribe<ScanningHighlightEvent>(OnObjectScanned);
     }
 
     private void OnInstructionalPauseEnded(InstructionalPauseEndedEvent e)
     {
         Debug.Log($"[ScenarioStateMachine] Received InstructionalPauseEndedEvent. CurrentState: {currentState}");
+        // InstructionPanel handles Arrival, PedestrianInstructions, and Phase1Instructions
+        // Other pauses (like scanning_intro) auto-resume after their tip is shown
+    }
 
-        // When the Arrival pause ends, advance to Scanning immediately
-        // This creates a seamless flow: Welcome dialog -> Continue -> Situational Awareness dialog
-        // Note: Scanning state continues after its pause ends to allow user to scan objects
-        if (currentState == ScenarioState.Arrival)
+    private void OnObjectScanned(ScanningHighlightEvent e)
+    {
+        Debug.Log($"[ScenarioStateMachine] Object scanned: {e.ObjectName}, CurrentState: {currentState}");
+
+        // When car0 is scanned during Scanning state, advance to PedestrianInstructions
+        if (currentState == ScenarioState.Scanning &&
+            e.ObjectName.ToLower().Contains("car0"))
         {
-            Debug.Log("[ScenarioStateMachine] Arrival pause ended - advancing to Scanning immediately");
-            TransitionTo(ScenarioState.Scanning);
+            Debug.Log("[ScenarioStateMachine] car0 scanned - transitioning to PedestrianInstructions");
+            TransitionTo(ScenarioState.PedestrianInstructions);
         }
-        // Other states continue with normal min duration timing after pause ends
     }
 
     private System.Collections.IEnumerator AutoStartCoroutine()
@@ -115,9 +122,11 @@ public class ScenarioStateMachine : MonoBehaviour
     {
         // Define state flow
         nextStates[ScenarioState.Arrival] = ScenarioState.Scanning;
-        nextStates[ScenarioState.Scanning] = ScenarioState.Pedestrian;
+        nextStates[ScenarioState.Scanning] = ScenarioState.PedestrianInstructions;
+        nextStates[ScenarioState.PedestrianInstructions] = ScenarioState.Pedestrian;
         nextStates[ScenarioState.Pedestrian] = ScenarioState.OldLadyArrival;
-        nextStates[ScenarioState.OldLadyArrival] = ScenarioState.Phase1_SocialViolence;
+        nextStates[ScenarioState.OldLadyArrival] = ScenarioState.Phase1Instructions;
+        nextStates[ScenarioState.Phase1Instructions] = ScenarioState.Phase1_SocialViolence;
         nextStates[ScenarioState.Phase1_SocialViolence] = ScenarioState.Phase1_Resolution;
         nextStates[ScenarioState.Phase1_Resolution] = ScenarioState.Phase2_CriminalEntry;
         nextStates[ScenarioState.Phase2_CriminalEntry] = ScenarioState.Phase2_Interview;
@@ -266,9 +275,12 @@ public class ScenarioStateMachine : MonoBehaviour
     {
         return state switch
         {
-            ScenarioState.Scanning => true,        // Wait for 4 objects to be scanned
-            ScenarioState.Pedestrian => true,      // Wait for pedestrian to exit
-            ScenarioState.OldLadyArrival => true,  // Wait for old lady to sit
+            ScenarioState.Arrival => true,                  // Wait for InstructionPanel dismissal
+            ScenarioState.Scanning => true,                 // Wait for 4 objects to be scanned
+            ScenarioState.PedestrianInstructions => true,   // Wait for InstructionPanel dismissal
+            ScenarioState.Pedestrian => true,               // Wait for pedestrian to exit
+            ScenarioState.OldLadyArrival => true,           // Wait for old lady to sit
+            ScenarioState.Phase1Instructions => true,       // Wait for InstructionPanel dismissal
             _ => false
         };
     }

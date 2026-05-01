@@ -114,9 +114,9 @@ public class PedestrianNPC : NPCBase
             // Warn every second while player is in green zone
             if (timeInGreenZone >= 1f && Time.time - lastGreenZoneWarningTime >= 1f)
             {
-                if (StatusBar.Instance != null)
+                if (HeadsUpDisplay.Instance != null)
                 {
-                    StatusBar.Instance.AddInfoLine("GET OUTSIDE THE GREEN RING!", new Color(0.2f, 0.8f, 0.2f));
+                    HeadsUpDisplay.Instance.AddInfoLine("GET OUTSIDE THE GREEN RING!", new Color(0.2f, 0.8f, 0.2f));
                 }
                 lastGreenZoneWarningTime = Time.time;
             }

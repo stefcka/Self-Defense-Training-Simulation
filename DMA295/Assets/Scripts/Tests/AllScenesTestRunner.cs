@@ -349,16 +349,6 @@ public class AllScenesTestRunner : MonoBehaviour
             Fail(results, "NPCManager NOT FOUND");
         }
 
-        // Check for pause menu
-        var pauseMenu = FindAnyObjectByType<PauseMenu>();
-        if (pauseMenu != null)
-        {
-            Pass(results, "PauseMenu found");
-        }
-        else
-        {
-            results.details.Add("[INFO] PauseMenu not found (may be created at runtime)");
-        }
     }
 
     private void TestTutorialHubSpecific(SceneTestResults results)

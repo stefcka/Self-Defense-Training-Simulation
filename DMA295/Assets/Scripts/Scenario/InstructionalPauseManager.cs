@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 /// <summary>
 /// Manages instructional pauses that freeze the scenario at key teaching moments.
-/// Displays tips via StatusBar and resumes on player confirmation.
+/// Displays tips via HeadsUpDisplay and resumes on player confirmation.
 /// </summary>
 public class InstructionalPauseManager : MonoBehaviour
 {
@@ -88,6 +88,25 @@ public class InstructionalPauseManager : MonoBehaviour
             // Ensure existing audio source is loud enough
             audioSource.volume = Mathf.Max(audioSource.volume, 2f);
         }
+
+        Debug.Log("[InstructionalPause] Started and subscribed to events");
+    }
+
+    private void Update()
+    {
+        // Allow resuming pause with VR controller buttons (OVRInput works even when time is frozen)
+        if (isPaused)
+        {
+            // Check any main controller button (A, B, X, Y, or triggers)
+            if (OVRInput.GetDown(OVRInput.Button.One) ||      // A or X
+                OVRInput.GetDown(OVRInput.Button.Two) ||      // B or Y
+                OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger) ||
+                OVRInput.GetDown(OVRInput.Button.SecondaryIndexTrigger))
+            {
+                Debug.Log("[InstructionalPause] Resumed via VR controller button");
+                ResumePause();
+            }
+        }
     }
 
     private void OnDestroy()
@@ -99,6 +118,8 @@ public class InstructionalPauseManager : MonoBehaviour
 
     private void OnVoicePhraseRecognized(VoicePhraseRecognizedEvent e)
     {
+        Debug.Log($"[InstructionalPause] Voice phrase received: '{e.Phrase}', isPaused: {isPaused}");
+
         if (!isPaused) return;
 
         string phrase = e.Phrase.ToLower().Trim();
@@ -113,16 +134,7 @@ public class InstructionalPauseManager : MonoBehaviour
 
     private void InitializePauseDefinitions()
     {
-        AddPauseDefinition(new InstructionalPause
-        {
-            Id = "arrival_intro",
-            Title = "Welcome to StandGuard VR",
-            Content = "You've just arrived at a bus stop to wait for your ride.",
-            Tip = "Say 'START SCENARIO' to begin.",
-            TriggerState = ScenarioState.Arrival,
-            CanSkip = true,
-            FreezeTime = true
-        });
+        // Note: Arrival, PedestrianInstructions, and Phase1Instructions are handled by InstructionPanel
 
         AddPauseDefinition(new InstructionalPause
         {
@@ -131,16 +143,6 @@ public class InstructionalPauseManager : MonoBehaviour
             Content = "Before any encounter, scan your environment for exits, obstacles, and potential witnesses.",
             Tip = "Look around now to identify key features of this bus stop.",
             TriggerState = ScenarioState.Scanning,
-            CanSkip = true
-        });
-
-        AddPauseDefinition(new InstructionalPause
-        {
-            Id = "homeless_approach",
-            Title = "Pre-Incident Indicators",
-            Content = "Notice how this person is approaching. They're using 'forced teaming'.",
-            Tip = "Watch for manipulation: unsolicited promises, loan-sharking, too many details.",
-            TriggerState = ScenarioState.Phase1_SocialViolence,
             CanSkip = true
         });
 
@@ -196,12 +198,15 @@ public class InstructionalPauseManager : MonoBehaviour
 
     private void OnScenarioStateChanged(ScenarioStateChangedEvent e)
     {
+        Debug.Log($"[InstructionalPause] ScenarioStateChanged: {e.PreviousState} -> {e.NewState}, pausesEnabled: {pausesEnabled}");
+
         if (!pausesEnabled) return;
 
         foreach (var pause in pauseDefinitions.Values)
         {
             if (pause.TriggerState == e.NewState && !triggeredPauses.Contains(pause.Id))
             {
+                Debug.Log($"[InstructionalPause] Found matching pause '{pause.Id}' for state {e.NewState}");
                 TriggerPause(pause.Id);
                 break;
             }
@@ -230,10 +235,13 @@ public class InstructionalPauseManager : MonoBehaviour
 
     public void TriggerPause(string pauseId)
     {
+        Debug.Log($"[InstructionalPause] TriggerPause('{pauseId}') - pausesEnabled: {pausesEnabled}, isPaused: {isPaused}, alreadyTriggered: {triggeredPauses.Contains(pauseId)}");
+
         if (!pausesEnabled || isPaused) return;
         if (triggeredPauses.Contains(pauseId)) return;
         if (!pauseDefinitions.TryGetValue(pauseId, out InstructionalPause pause)) return;
 
+        Debug.Log($"[InstructionalPause] Starting pause '{pauseId}'");
         StartCoroutine(ExecutePause(pause));
     }
 
@@ -243,11 +251,13 @@ public class InstructionalPauseManager : MonoBehaviour
         currentPauseId = pause.Id;
         triggeredPauses.Add(pause.Id);
 
-        // Show tip via StatusBar
-        if (StatusBar.Instance != null)
+        Debug.Log($"[InstructionalPause] ExecutePause '{pause.Id}' - FreezeTime: {pause.FreezeTime}");
+
+        // Show tip via HeadsUpDisplay
+        if (HeadsUpDisplay.Instance != null)
         {
             string tipText = !string.IsNullOrEmpty(pause.Tip) ? pause.Tip : pause.Content;
-            StatusBar.Instance.ShowTip($"{pause.Title}: {tipText}");
+            HeadsUpDisplay.Instance.ShowTip($"{pause.Title}: {tipText}");
         }
 
         // Freeze time if specified
@@ -256,10 +266,13 @@ public class InstructionalPauseManager : MonoBehaviour
             Time.timeScale = 0f;
             AudioListener.pause = true;
 
+            Debug.Log($"[InstructionalPause] === TIME FROZEN === Say 'start scenario' or press A/B/X/Y/trigger to continue");
+
             // Activate voice input so user can say "start scenario"
             if (VoiceInputManager.Instance != null && !VoiceInputManager.Instance.IsActivated)
             {
                 VoiceInputManager.Instance.ActivateVoice();
+                Debug.Log("[InstructionalPause] Voice input activated");
             }
         }
 

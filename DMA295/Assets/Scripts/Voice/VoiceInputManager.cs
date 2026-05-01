@@ -219,7 +219,7 @@ public class VoiceInputManager : MonoBehaviour
         lastRecognizedPhrase = phrase;
         OnPhraseRecognized?.Invoke(phrase);
 
-        // Publish event for any phrase recognition (used by StatusBar)
+        // Publish event for any phrase recognition (used by HeadsUpDisplay)
         EventBus.Publish(new VoicePhraseRecognizedEvent
         {
             Phrase = phrase,

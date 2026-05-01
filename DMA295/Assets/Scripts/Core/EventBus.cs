@@ -275,8 +275,10 @@ public enum ScenarioState
     None,
     Arrival,
     Scanning,
+    PedestrianInstructions,
     Pedestrian,
     OldLadyArrival,
+    Phase1Instructions,
     Phase1_SocialViolence,
     Phase1_Resolution,
     Phase2_CriminalEntry,
@@ -320,9 +322,6 @@ public struct ScoringEventRecordedEvent
 }
 
 // --- UI Events ---
-public struct PauseMenuOpenedEvent { }
-public struct PauseMenuClosedEvent { }
-
 public struct InstructionalPauseStartedEvent
 {
     public string Message;
