@@ -124,6 +124,7 @@ public class InstructionPanel : MonoBehaviour
     {
         Debug.Log("[InstructionPanel] Input polling coroutine started");
         float lastStatusLogTime = Time.realtimeSinceStartup;
+        float lastDictationRestartTime = Time.realtimeSinceStartup;
 
         while (isShowing)
         {
@@ -166,6 +167,19 @@ public class InstructionPanel : MonoBehaviour
                 {
                     Debug.Log("[InstructionPanel] Voice not active - attempting to reactivate");
                     VoiceInputManager.Instance.ActivateVoice();
+                }
+            }
+
+            // Force restart dictation every 8 seconds to ensure it's listening
+            // Meta's DictationService can timeout or stop unexpectedly
+            if (Time.realtimeSinceStartup - lastDictationRestartTime > 8f)
+            {
+                lastDictationRestartTime = Time.realtimeSinceStartup;
+
+                if (VoiceInputManager.Instance != null)
+                {
+                    Debug.Log("[InstructionPanel] Periodic dictation restart to ensure listening");
+                    VoiceInputManager.Instance.ForceRestartVoice();
                 }
             }
 
