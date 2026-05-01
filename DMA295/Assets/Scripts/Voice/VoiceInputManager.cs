@@ -192,6 +192,25 @@ public class VoiceInputManager : MonoBehaviour
         Debug.Log("[VoiceInput] Voice activated");
     }
 
+    /// <summary>
+    /// Force restart the voice backend. Call this if voice stops working (e.g., after time freeze).
+    /// </summary>
+    public void ForceRestartVoice()
+    {
+        Debug.Log("[VoiceInput] ForceRestartVoice called");
+
+        if (currentBackend is MetaDictationBackend metaBackend)
+        {
+            metaBackend.ForceRestart();
+        }
+        else if (currentBackend != null)
+        {
+            // Generic restart for other backends
+            currentBackend.StopListening();
+            currentBackend.StartListening();
+        }
+    }
+
     public void DeactivateVoice()
     {
         if (!isActivated) return;
@@ -216,10 +235,13 @@ public class VoiceInputManager : MonoBehaviour
 
     private void HandlePhraseDetected(string phrase)
     {
+        Debug.Log($"[VoiceInput] HandlePhraseDetected called: \"{phrase}\"");
+
         lastRecognizedPhrase = phrase;
         OnPhraseRecognized?.Invoke(phrase);
 
         // Publish event for any phrase recognition (used by HeadsUpDisplay)
+        Debug.Log($"[VoiceInput] Publishing VoicePhraseRecognizedEvent for: \"{phrase}\"");
         EventBus.Publish(new VoicePhraseRecognizedEvent
         {
             Phrase = phrase,

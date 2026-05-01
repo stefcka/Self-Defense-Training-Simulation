@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using System.Collections;
 using System.Collections.Generic;
 
 /// <summary>
@@ -41,6 +42,7 @@ public class InstructionPanel : MonoBehaviour
     private Transform cameraTransform;
     private bool isShowing = false;
     private ScenarioState currentInstructionState;
+    private Coroutine inputPollingCoroutine;
 
     private void Awake()
     {
@@ -84,20 +86,67 @@ public class InstructionPanel : MonoBehaviour
 
     private void Update()
     {
+        // Note: Update() doesn't run when Time.timeScale = 0
+        // Input polling is handled by InputPollingCoroutine when panel is showing
         if (!isShowing) return;
 
-        // Check for controller input to dismiss
-        if (OVRInput.GetDown(OVRInput.Button.One) ||      // A or X
-            OVRInput.GetDown(OVRInput.Button.Two) ||      // B or Y
-            OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger) ||
-            OVRInput.GetDown(OVRInput.Button.SecondaryIndexTrigger))
+        // Keep panel positioned in front of player (only runs when time isn't frozen)
+        PositionPanel();
+    }
+
+    /// <summary>
+    /// Coroutine that polls for input even when Time.timeScale = 0.
+    /// Uses WaitForSecondsRealtime to keep running during time freeze.
+    /// </summary>
+    private IEnumerator InputPollingCoroutine()
+    {
+        Debug.Log("[InstructionPanel] Input polling coroutine started");
+        float lastStatusLogTime = Time.realtimeSinceStartup;
+
+        while (isShowing)
         {
-            Debug.Log("[InstructionPanel] Dismissed via controller button");
-            DismissPanel();
+            // Check for controller input to dismiss
+            bool btnOne = OVRInput.GetDown(OVRInput.Button.One);
+            bool btnTwo = OVRInput.GetDown(OVRInput.Button.Two);
+            bool trigPri = OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger);
+            bool trigSec = OVRInput.GetDown(OVRInput.Button.SecondaryIndexTrigger);
+
+            if (btnOne || btnTwo || trigPri || trigSec)
+            {
+                Debug.Log($"[InstructionPanel] Dismissed via controller button (from coroutine): One={btnOne}, Two={btnTwo}, PriTrig={trigPri}, SecTrig={trigSec}");
+                DismissPanel();
+                yield break;
+            }
+
+            // Periodic status log every 3 seconds (real time)
+            if (Time.realtimeSinceStartup - lastStatusLogTime > 3f)
+            {
+                lastStatusLogTime = Time.realtimeSinceStartup;
+                bool voiceActive = VoiceInputManager.Instance != null && VoiceInputManager.Instance.IsActivated;
+
+                // Check if any controller is connected
+                bool leftConnected = OVRInput.IsControllerConnected(OVRInput.Controller.LTouch);
+                bool rightConnected = OVRInput.IsControllerConnected(OVRInput.Controller.RTouch);
+
+                Debug.Log($"[InstructionPanel] Status: isShowing={isShowing}, timeScale={Time.timeScale}, voiceActive={voiceActive}, controllers=L:{leftConnected}/R:{rightConnected}");
+
+                // Try to reactivate voice if it's not active
+                if (!voiceActive && VoiceInputManager.Instance != null)
+                {
+                    Debug.Log("[InstructionPanel] Voice not active - attempting to reactivate");
+                    VoiceInputManager.Instance.ActivateVoice();
+                }
+            }
+
+            // Position panel (works even when time frozen)
+            PositionPanel();
+
+            // Wait a short real-time interval before checking again
+            // WaitForSecondsRealtime runs even when Time.timeScale = 0
+            yield return new WaitForSecondsRealtime(0.05f);
         }
 
-        // Keep panel positioned in front of player
-        PositionPanel();
+        Debug.Log("[InstructionPanel] Input polling coroutine ended");
     }
 
     private void InitializeDefaultContent()
@@ -307,37 +356,50 @@ public class InstructionPanel : MonoBehaviour
 
     private void OnScenarioStateChanged(ScenarioStateChangedEvent e)
     {
-        Debug.Log($"[InstructionPanel] State changed: {e.PreviousState} -> {e.NewState}");
+        Debug.Log($"[InstructionPanel] State changed: {e.PreviousState} -> {e.NewState}, isShowing={isShowing}");
 
         switch (e.NewState)
         {
             case ScenarioState.Arrival:
+                Debug.Log("[InstructionPanel] Showing Arrival panel");
                 ShowPanel(arrivalContent, ScenarioState.Arrival);
                 break;
 
             case ScenarioState.PedestrianInstructions:
+                Debug.Log("[InstructionPanel] Showing PedestrianInstructions panel");
                 ShowPanel(pedestrianContent, ScenarioState.PedestrianInstructions);
                 break;
 
             case ScenarioState.Phase1Instructions:
+                Debug.Log("[InstructionPanel] Showing Phase1Instructions panel");
                 ShowPanel(phase1Content, ScenarioState.Phase1Instructions);
                 break;
 
             default:
-                // Other states don't show instructions
+                Debug.Log($"[InstructionPanel] State {e.NewState} does not show instructions");
                 break;
         }
     }
 
     private void OnVoicePhraseRecognized(VoicePhraseRecognizedEvent e)
     {
-        if (!isShowing) return;
+        Debug.Log($"[InstructionPanel] OnVoicePhraseRecognized: phrase='{e.Phrase}', isShowing={isShowing}, currentState={currentInstructionState}");
+
+        if (!isShowing)
+        {
+            Debug.Log("[InstructionPanel] Ignoring voice - panel not showing");
+            return;
+        }
 
         string phrase = e.Phrase.ToLower().Trim();
         if (phrase.Contains("start scenario") || phrase.Contains("start") || phrase.Contains("continue"))
         {
             Debug.Log($"[InstructionPanel] Dismissed via voice: '{e.Phrase}'");
             DismissPanel();
+        }
+        else
+        {
+            Debug.Log($"[InstructionPanel] Phrase '{phrase}' did not match dismiss keywords");
         }
     }
 
@@ -388,14 +450,35 @@ public class InstructionPanel : MonoBehaviour
         // Freeze time
         Time.timeScale = 0f;
 
-        // Activate voice input
-        if (VoiceInputManager.Instance != null && !VoiceInputManager.Instance.IsActivated)
+        // Activate voice input (or force restart if already active)
+        if (VoiceInputManager.Instance != null)
         {
-            VoiceInputManager.Instance.ActivateVoice();
+            if (!VoiceInputManager.Instance.IsActivated)
+            {
+                Debug.Log("[InstructionPanel] Activating voice input");
+                VoiceInputManager.Instance.ActivateVoice();
+            }
+            else
+            {
+                // Force restart in case dictation stopped working after previous time freeze
+                Debug.Log("[InstructionPanel] Voice already active - forcing restart to ensure it works");
+                VoiceInputManager.Instance.ForceRestartVoice();
+            }
+        }
+        else
+        {
+            Debug.LogWarning("[InstructionPanel] VoiceInputManager.Instance is null!");
         }
 
         isShowing = true;
         PositionPanel();
+
+        // Start input polling coroutine (runs even when time frozen)
+        if (inputPollingCoroutine != null)
+        {
+            StopCoroutine(inputPollingCoroutine);
+        }
+        inputPollingCoroutine = StartCoroutine(InputPollingCoroutine());
 
         Debug.Log($"[InstructionPanel] === PANEL SHOWING ===");
         Debug.Log($"[InstructionPanel]   State: {state}");
@@ -406,9 +489,22 @@ public class InstructionPanel : MonoBehaviour
 
     public void DismissPanel()
     {
-        if (!isShowing) return;
+        Debug.Log($"[InstructionPanel] DismissPanel called. isShowing={isShowing}, currentInstructionState={currentInstructionState}");
+
+        if (!isShowing)
+        {
+            Debug.Log("[InstructionPanel] DismissPanel aborted - panel not showing");
+            return;
+        }
 
         isShowing = false;
+
+        // Stop input polling coroutine
+        if (inputPollingCoroutine != null)
+        {
+            StopCoroutine(inputPollingCoroutine);
+            inputPollingCoroutine = null;
+        }
 
         if (panelRoot != null)
             panelRoot.SetActive(false);
@@ -418,18 +514,32 @@ public class InstructionPanel : MonoBehaviour
 
         // Unfreeze time
         Time.timeScale = 1f;
+        Debug.Log("[InstructionPanel] Time unfrozen");
 
         // Advance to next state
         if (ScenarioStateMachine.Instance != null)
         {
-            Debug.Log($"[InstructionPanel] Advancing from {currentInstructionState}");
+            ScenarioState currentMachineState = ScenarioStateMachine.Instance.CurrentState;
+            Debug.Log($"[InstructionPanel] Advancing from {currentInstructionState}. StateMachine.CurrentState={currentMachineState}");
             ScenarioStateMachine.Instance.AdvanceToNextState();
+            Debug.Log($"[InstructionPanel] After AdvanceToNextState, StateMachine.CurrentState={ScenarioStateMachine.Instance.CurrentState}");
+        }
+        else
+        {
+            Debug.LogWarning("[InstructionPanel] ScenarioStateMachine.Instance is null!");
         }
     }
 
     public void HidePanel()
     {
         isShowing = false;
+
+        // Stop input polling coroutine
+        if (inputPollingCoroutine != null)
+        {
+            StopCoroutine(inputPollingCoroutine);
+            inputPollingCoroutine = null;
+        }
 
         if (panelRoot != null)
             panelRoot.SetActive(false);
