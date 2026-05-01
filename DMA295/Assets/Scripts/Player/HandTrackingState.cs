@@ -51,6 +51,7 @@ public class HandTrackingState : MonoBehaviour
         FindHandReferences();
         FindHeadTransform();
         EnsureHandVisualizer();
+        EnsurePlayerNavMeshObstacle();
     }
 
     private void EnsureHandVisualizer()
@@ -61,6 +62,17 @@ public class HandTrackingState : MonoBehaviour
             var visualizerObj = new GameObject("HandControllerVisualizer");
             visualizerObj.AddComponent<HandControllerVisualizer>();
             Debug.Log("[HandTrackingState] Created HandControllerVisualizer.");
+        }
+    }
+
+    private void EnsurePlayerNavMeshObstacle()
+    {
+        // Add PlayerNavMeshObstacle so NPCs avoid walking through the player
+        if (FindAnyObjectByType<PlayerNavMeshObstacle>() == null)
+        {
+            var obstacleObj = new GameObject("PlayerNavMeshObstacle");
+            obstacleObj.AddComponent<PlayerNavMeshObstacle>();
+            Debug.Log("[HandTrackingState] Created PlayerNavMeshObstacle for NPC avoidance.");
         }
     }
 

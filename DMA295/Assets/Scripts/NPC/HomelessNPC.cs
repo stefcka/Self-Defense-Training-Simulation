@@ -19,6 +19,7 @@ public class HomelessNPC : NPCBase
         DeEscalate,
         FaceSavingExit,
         ReEscalate,
+        BackOff,        // Player said "no money" - back off to 2m then exit
         Wander,
         SelfResolve
     }
@@ -94,6 +95,11 @@ public class HomelessNPC : NPCBase
 
         // Subscribe to verbal commands
         EventBus.Subscribe<VerbalCommandIssuedEvent>(OnVerbalCommand);
+
+        // Subscribe to raw voice input to detect "no money" phrases
+        EventBus.Subscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognized);
+
+        Debug.Log("[HomelessNPC] Subscribed to VoicePhraseRecognizedEvent and VerbalCommandIssuedEvent");
     }
 
     private void LoadAudioFromLoader()
@@ -133,6 +139,7 @@ public class HomelessNPC : NPCBase
     private void OnDestroy()
     {
         EventBus.Unsubscribe<VerbalCommandIssuedEvent>(OnVerbalCommand);
+        EventBus.Unsubscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognized);
     }
 
     public override void Activate()
@@ -189,6 +196,9 @@ public class HomelessNPC : NPCBase
                 break;
             case HomelessState.ReEscalate:
                 UpdateReEscalate();
+                break;
+            case HomelessState.BackOff:
+                UpdateBackOff();
                 break;
             case HomelessState.Wander:
                 UpdateWander();
@@ -331,11 +341,11 @@ public class HomelessNPC : NPCBase
             stateTimer = 0f;
         }
 
-        // Check for player saying "I don't have any money" - homeless exits immediately
+        // Check for player saying "I don't have any money" - homeless backs off to 2m then exits
         if (playerSaidNoMoney)
         {
-            Debug.Log("[HomelessNPC] Player said 'I don't have any money' - exiting to HomelessExit");
-            SetState(HomelessState.Wander); // Wander state goes to exitPoint
+            Debug.Log("[HomelessNPC] Player said 'I don't have any money' - backing off to 2m then exiting");
+            SetState(HomelessState.BackOff);
             return;
         }
 
@@ -443,28 +453,47 @@ public class HomelessNPC : NPCBase
     private void UpdateWander()
     {
         // Wander away from scene
-        if (navAgent != null)
+        if (navAgent == null || !navAgent.isOnNavMesh)
         {
-            if (exitPoint != null)
+            Debug.LogWarning("[HomelessNPC] Wander: No navAgent or not on NavMesh");
+            if (stateTimer > 5f)
             {
-                navAgent.SetDestination(exitPoint.position);
-
-                if (navAgent.remainingDistance < 1f)
-                {
-                    SignalPhaseComplete();
-                    Deactivate();
-                }
+                SignalPhaseComplete();
+                Deactivate();
             }
-            else
-            {
-                // Just walk away
-                navAgent.SetDestination(transform.position + transform.forward * 10f);
+            return;
+        }
 
-                if (stateTimer > 10f)
-                {
-                    SignalPhaseComplete();
-                    Deactivate();
-                }
+        navAgent.isStopped = false;
+
+        if (exitPoint != null)
+        {
+            navAgent.SetDestination(exitPoint.position);
+
+            // Debug log periodically
+            if (Mathf.FloorToInt(stateTimer) != Mathf.FloorToInt(stateTimer - Time.deltaTime))
+            {
+                Debug.Log($"[HomelessNPC] Wander: heading to exit, remaining={navAgent.remainingDistance:F1}m, pathPending={navAgent.pathPending}, hasPath={navAgent.hasPath}");
+            }
+
+            // Only check arrival after path is computed and we've been walking for at least 1 second
+            if (!navAgent.pathPending && navAgent.hasPath && stateTimer > 1f && navAgent.remainingDistance < 1f)
+            {
+                Debug.Log("[HomelessNPC] Reached exit point - despawning");
+                SignalPhaseComplete();
+                Deactivate();
+            }
+        }
+        else
+        {
+            Debug.LogWarning("[HomelessNPC] Wander: No exit point found!");
+            // Just walk away
+            navAgent.SetDestination(transform.position + transform.forward * 10f);
+
+            if (stateTimer > 10f)
+            {
+                SignalPhaseComplete();
+                Deactivate();
             }
         }
     }
@@ -475,6 +504,107 @@ public class HomelessNPC : NPCBase
         if (stateTimer > 2f)
         {
             SetState(HomelessState.Wander);
+        }
+    }
+
+    private void UpdateBackOff()
+    {
+        // Back off to 2m from player, facing them, then exit
+        if (playerHead == null)
+        {
+            Debug.Log("[HomelessNPC] BackOff: playerHead is null, going to Wander");
+            SetState(HomelessState.Wander);
+            return;
+        }
+
+        float distToPlayer = Vector3.Distance(transform.position, playerHead.position);
+
+        // Debug log every second
+        if (Mathf.FloorToInt(stateTimer) != Mathf.FloorToInt(stateTimer - Time.deltaTime))
+        {
+            Debug.Log($"[HomelessNPC] BackOff: dist={distToPlayer:F1}m, timer={stateTimer:F1}s, navAgent={(navAgent != null ? (navAgent.isOnNavMesh ? "OK" : "NOT_ON_NAVMESH") : "NULL")}");
+        }
+
+        // Face the player while backing off
+        Vector3 lookDir = playerHead.position - transform.position;
+        lookDir.y = 0;
+        if (lookDir.sqrMagnitude > 0.01f)
+        {
+            Quaternion targetRotation = Quaternion.LookRotation(lookDir);
+            transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, Time.deltaTime * 5f);
+        }
+
+        // If already at safe distance OR been trying for too long, just exit
+        if (distToPlayer >= 2f || stateTimer > 3f)
+        {
+            if (navAgent != null)
+            {
+                navAgent.isStopped = false; // Make sure we can move to exit
+            }
+            Debug.Log($"[HomelessNPC] BackOff complete: dist={distToPlayer:F1}m, timer={stateTimer:F1}s - heading to exit");
+            SetState(HomelessState.Wander);
+            return;
+        }
+
+        // Move away from player to reach 2m distance
+        if (navAgent != null && navAgent.isOnNavMesh)
+        {
+            navAgent.isStopped = false;
+            Vector3 awayFromPlayer = (transform.position - playerHead.position).normalized;
+            awayFromPlayer.y = 0;
+            Vector3 targetPos = playerHead.position + awayFromPlayer * 2.5f;
+
+            if (NavMesh.SamplePosition(targetPos, out NavMeshHit hit, 3f, NavMesh.AllAreas))
+            {
+                navAgent.SetDestination(hit.position);
+            }
+            else
+            {
+                // Can't find NavMesh position, just go to exit
+                Debug.Log("[HomelessNPC] BackOff: Can't find NavMesh position, going to Wander");
+                SetState(HomelessState.Wander);
+            }
+        }
+        else
+        {
+            // No navAgent or not on NavMesh, just go to exit
+            Debug.Log("[HomelessNPC] BackOff: No navAgent or not on NavMesh, going to Wander");
+            SetState(HomelessState.Wander);
+        }
+    }
+
+    private void OnVoicePhraseRecognized(VoicePhraseRecognizedEvent e)
+    {
+        if (string.IsNullOrEmpty(e.Phrase))
+            return;
+
+        Debug.Log($"[HomelessNPC] Voice phrase received: \"{e.Phrase}\", state: {homelessState}, isActive: {isActive}");
+
+        // Only respond during active states (not BackOff, Wander, SelfResolve)
+        if (homelessState == HomelessState.BackOff ||
+            homelessState == HomelessState.Wander ||
+            homelessState == HomelessState.SelfResolve)
+        {
+            Debug.Log($"[HomelessNPC] Ignoring voice - already exiting (state: {homelessState})");
+            return;
+        }
+
+        string lower = e.Phrase.ToLower();
+
+        // Check for "no money" type phrases
+        if (lower.Contains("money") || lower.Contains("change") || lower.Contains("cash") ||
+            lower.Contains("don't have") || lower.Contains("cant help") || lower.Contains("can't help") ||
+            lower.Contains("sorry") || lower.Contains("no") || lower.Contains("leave"))
+        {
+            Debug.Log($"[HomelessNPC] Detected 'no money' phrase from voice: \"{e.Phrase}\" - setting playerSaidNoMoney=true");
+            playerSaidNoMoney = true;
+
+            // If in Enter or NoticeOldLady state, transition directly to BackOff
+            if (homelessState == HomelessState.Enter || homelessState == HomelessState.NoticeOldLady)
+            {
+                Debug.Log($"[HomelessNPC] Early 'no money' response - transitioning to BackOff from {homelessState}");
+                SetState(HomelessState.BackOff);
+            }
         }
     }
 

@@ -150,13 +150,18 @@ public class PedestrianNPC : NPCBase
         {
             // Add NavMeshAgent if prefab doesn't have one
             navAgent = gameObject.AddComponent<NavMeshAgent>();
-            navAgent.speed = walkSpeed;
-            navAgent.angularSpeed = 120f;
-            navAgent.acceleration = 8f;
-            navAgent.stoppingDistance = 0.5f;
-            navAgent.autoBraking = true;
             Debug.Log("[PedestrianNPC] Added NavMeshAgent component at runtime");
         }
+
+        // Configure NavMeshAgent to avoid walking through player
+        navAgent.speed = walkSpeed;
+        navAgent.angularSpeed = 120f;
+        navAgent.acceleration = 8f;
+        navAgent.stoppingDistance = 0.3f; // Stop before reaching target
+        navAgent.autoBraking = true;
+        navAgent.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
+        navAgent.avoidancePriority = 50; // Medium priority
+        navAgent.radius = 0.3f; // Agent radius for avoidance
 
         // Add FirstGazeAudioTrigger for boundary test 2 audio
         if (GetComponent<FirstGazeAudioTrigger>() == null)
@@ -242,6 +247,24 @@ public class PedestrianNPC : NPCBase
     protected override void UpdateBehavior()
     {
         stateTimer += Time.deltaTime;
+
+        // Hard stop: NEVER get closer than red zone distance to player
+        float emergencyStopDistance = DistanceRingRenderer.Instance != null
+            ? DistanceRingRenderer.Instance.RedZoneMax
+            : 1.2f; // Fallback to 4 feet
+        float distToPlayer = GetDistanceToPlayer();
+        if (distToPlayer <= emergencyStopDistance && pedestrianState != PedestrianState.StopClose &&
+            pedestrianState != PedestrianState.Exit && pedestrianState != PedestrianState.Idle)
+        {
+            Debug.Log($"[PedestrianNPC] Emergency stop at {emergencyStopDistance}m! Distance to player: {distToPlayer:F2}m");
+            if (navAgent != null && navAgent.isOnNavMesh)
+            {
+                navAgent.isStopped = true;
+                navAgent.velocity = Vector3.zero;
+            }
+            SetState(PedestrianState.StopClose);
+            return;
+        }
 
         switch (pedestrianState)
         {
@@ -338,12 +361,6 @@ public class PedestrianNPC : NPCBase
 
     private void UpdateApproaching()
     {
-        // Continue walking toward exit (not toward player)
-        if (navAgent != null && navAgent.isOnNavMesh && exitPoint != null)
-        {
-            navAgent.SetDestination(exitPoint.position);
-        }
-
         float dist = GetDistanceToPlayer();
 
         // If player dodged/sidestepped out of the way, continue to exit
@@ -353,16 +370,44 @@ public class PedestrianNPC : NPCBase
             return;
         }
 
-        // If very close and player hasn't moved, stop
+        // If very close and player hasn't moved, stop immediately
         if (dist <= stopCloseDistance)
         {
+            if (navAgent != null && navAgent.isOnNavMesh)
+            {
+                navAgent.isStopped = true;
+            }
             SetState(PedestrianState.StopClose);
+            return;
         }
 
         // If player moved out of the way (distance increased), continue
         if (dist > approachTriggerDistance)
         {
             SetState(PedestrianState.Continue);
+            return;
+        }
+
+        // Continue walking toward exit but stop if we'd get too close to player
+        if (navAgent != null && navAgent.isOnNavMesh && exitPoint != null)
+        {
+            // Check if path to exit goes through player
+            Vector3 toPlayer = playerHead.position - transform.position;
+            Vector3 toExit = exitPoint.position - transform.position;
+            toPlayer.y = 0;
+            toExit.y = 0;
+
+            float dotProduct = Vector3.Dot(toPlayer.normalized, toExit.normalized);
+
+            // If player is roughly between us and exit (dot > 0.5), slow down as we approach
+            if (dotProduct > 0.5f && dist < dodgeMinDistance)
+            {
+                navAgent.isStopped = true;
+                SetState(PedestrianState.StopClose);
+                return;
+            }
+
+            navAgent.SetDestination(exitPoint.position);
         }
     }
 
@@ -396,60 +441,87 @@ public class PedestrianNPC : NPCBase
 
     private void UpdateSidestep()
     {
-        if (navAgent != null && navAgent.isOnNavMesh && playerHead != null)
+        if (navAgent == null || !navAgent.isOnNavMesh || playerHead == null)
+            return;
+
+        navAgent.isStopped = false;
+        navAgent.updateRotation = false; // We control rotation to face player
+
+        float distToPlayer = Vector3.Distance(transform.position, playerHead.position);
+
+        // Always face the player while sidestepping
+        Vector3 lookDir = playerHead.position - transform.position;
+        lookDir.y = 0;
+        if (lookDir.sqrMagnitude > 0.01f)
         {
-            navAgent.isStopped = false;
+            Quaternion targetRotation = Quaternion.LookRotation(lookDir);
+            transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, Time.deltaTime * 5f);
+        }
 
-            // Calculate distance to player
-            float distToPlayer = Vector3.Distance(transform.position, playerHead.position);
+        // Calculate sidestep direction - go perpendicular to player, biased toward exit
+        Vector3 toPlayer = (playerHead.position - transform.position).normalized;
+        toPlayer.y = 0;
 
-            // Face the player while dodging
-            Vector3 lookDir = playerHead.position - transform.position;
-            lookDir.y = 0;
-            if (lookDir.sqrMagnitude > 0.01f)
+        Vector3 toExit = exitPoint != null ?
+            (exitPoint.position - transform.position).normalized :
+            transform.forward;
+        toExit.y = 0;
+
+        // Calculate perpendicular direction (left or right of player)
+        // Choose the side that's closer to the exit direction
+        Vector3 leftDir = Vector3.Cross(Vector3.up, toPlayer).normalized;
+        Vector3 rightDir = -leftDir;
+
+        // Pick the side that better aligns with exit direction
+        Vector3 sideDir = Vector3.Dot(leftDir, toExit) > Vector3.Dot(rightDir, toExit) ? leftDir : rightDir;
+
+        // Target position: maintain safe distance while moving around player toward exit
+        float targetDistance = (dodgeMinDistance + dodgeMaxDistance) / 2f; // 1.25m
+
+        Vector3 dodgeTarget;
+        if (distToPlayer < dodgeMinDistance)
+        {
+            // Too close - move away from player while sidestepping
+            Vector3 awayDir = (transform.position - playerHead.position).normalized;
+            awayDir.y = 0;
+            dodgeTarget = transform.position + (awayDir + sideDir).normalized * 1.5f;
+        }
+        else
+        {
+            // At safe distance - sidestep around player toward exit
+            dodgeTarget = transform.position + (sideDir + toExit * 0.3f).normalized * 1.5f;
+        }
+
+        // Validate target is on NavMesh
+        if (NavMesh.SamplePosition(dodgeTarget, out NavMeshHit hit, 2f, NavMesh.AllAreas))
+        {
+            navAgent.SetDestination(hit.position);
+        }
+
+        // Check if we've successfully gotten around the player
+        // We're done when: at safe distance AND exit is no longer blocked by player
+        if (distToPlayer >= dodgeMinDistance)
+        {
+            // Check if we have a clear path to exit (player not between us and exit)
+            Vector3 toExitNow = exitPoint != null ? (exitPoint.position - transform.position).normalized : transform.forward;
+            Vector3 toPlayerNow = (playerHead.position - transform.position).normalized;
+            toExitNow.y = 0;
+            toPlayerNow.y = 0;
+
+            float alignment = Vector3.Dot(toExitNow, toPlayerNow);
+
+            // If player is no longer in our path to exit (alignment < 0.3) or we've been at safe distance for a bit
+            if (alignment < 0.3f || stateTimer >= 1.5f)
             {
-                Quaternion targetRotation = Quaternion.LookRotation(lookDir);
-                transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, Time.deltaTime * 5f);
+                Debug.Log($"[PedestrianNPC] Sidestep complete, distance: {distToPlayer:F2}m, alignment: {alignment:F2}, proceeding to exit");
+                navAgent.updateRotation = true; // Restore normal rotation
+                SetState(PedestrianState.Continue);
             }
-
-            // Calculate dodge position to maintain 1m-1.5m distance
-            // Move away from player toward a point between min and max distance
-            float targetDistance = (dodgeMinDistance + dodgeMaxDistance) / 2f; // 1.25m
-            Vector3 awayFromPlayer = (transform.position - playerHead.position).normalized;
-            awayFromPlayer.y = 0;
-
-            // Bias toward exit direction
-            Vector3 toExit = exitPoint != null ?
-                (exitPoint.position - transform.position).normalized :
-                transform.forward;
-            toExit.y = 0;
-
-            // Blend away direction with exit direction
-            Vector3 dodgeDirection = (awayFromPlayer + toExit * 0.5f).normalized;
-            Vector3 dodgeTarget = playerHead.position + dodgeDirection * targetDistance;
-
-            // Use NavMesh to find valid position
-            UnityEngine.AI.NavMeshHit hit;
-            if (UnityEngine.AI.NavMesh.SamplePosition(dodgeTarget, out hit, 2f, UnityEngine.AI.NavMesh.AllAreas))
-            {
-                navAgent.SetDestination(hit.position);
-            }
-
-            // Check if we've reached safe distance
-            if (distToPlayer >= dodgeMinDistance)
-            {
-                // Once at safe distance for a moment, proceed to exit
-                if (stateTimer >= 0.5f)
-                {
-                    Debug.Log($"[PedestrianNPC] Dodge complete, distance: {distToPlayer:F2}m, proceeding to exit");
-                    SetState(PedestrianState.Continue);
-                }
-            }
-            else
-            {
-                // Reset timer if still too close
-                stateTimer = 0f;
-            }
+        }
+        else
+        {
+            // Reset timer if still too close
+            stateTimer = 0f;
         }
     }
 
@@ -459,6 +531,18 @@ public class PedestrianNPC : NPCBase
         if (exitPoint != null && navAgent != null && navAgent.isOnNavMesh)
         {
             navAgent.isStopped = false;
+            navAgent.updateRotation = true;
+
+            // Check if we're about to walk through player
+            float dist = GetDistanceToPlayer();
+            if (dist <= stopCloseDistance)
+            {
+                // Player is blocking - go back to sidestep
+                Debug.Log("[PedestrianNPC] Player blocking path during Continue - returning to Sidestep");
+                SetState(PedestrianState.Sidestep);
+                return;
+            }
+
             navAgent.SetDestination(exitPoint.position);
 
             // Check if path is computed and we've arrived

@@ -46,6 +46,10 @@ public class OldLadyNPC : NPCBase
     private bool hasPlayedArrivalLine = false;
     private bool hasPlayedDistressLine = false;
 
+    // Arrival audio looping during Enter state
+    private int currentArrivalLineIndex = 0;
+    private bool isPlayingArrivalLoop = false;
+
     private bool navMeshWarningLogged = false;
 
     // Purse
@@ -189,6 +193,9 @@ public class OldLadyNPC : NPCBase
     {
         base.Activate();
         SetState(OldLadyState.Enter);
+
+        // Start arrival audio loop immediately
+        StartArrivalAudioLoop();
     }
 
     protected override void UpdateBehavior()
@@ -252,6 +259,12 @@ public class OldLadyNPC : NPCBase
 
     private void UpdateEnter()
     {
+        // Continue arrival audio loop - play next clip when current finishes
+        if (isPlayingArrivalLoop && audioSource != null && !audioSource.isPlaying)
+        {
+            PlayNextArrivalLine();
+        }
+
         // Walk to bench
         if (benchPosition != null && navAgent != null && navAgent.isOnNavMesh)
         {
@@ -262,6 +275,7 @@ public class OldLadyNPC : NPCBase
             if (!navAgent.pathPending && navAgent.remainingDistance < 0.5f)
             {
                 Debug.Log("[OldLadyNPC] Reached bench, transitioning to SitDown");
+                StopArrivalAudioLoop();
                 SetState(OldLadyState.SitDown);
             }
         }
@@ -273,6 +287,7 @@ public class OldLadyNPC : NPCBase
             if (stateTimer > 3f)
             {
                 Debug.Log("[OldLadyNPC] No NavMesh - skipping walk, transitioning to SitDown");
+                StopArrivalAudioLoop();
                 SetState(OldLadyState.SitDown);
             }
         }
@@ -282,6 +297,7 @@ public class OldLadyNPC : NPCBase
             if (stateTimer > 1f)
             {
                 Debug.Log("[OldLadyNPC] No bench position - transitioning to Idle");
+                StopArrivalAudioLoop();
                 SetState(OldLadyState.Idle);
             }
         }
@@ -310,11 +326,11 @@ public class OldLadyNPC : NPCBase
 
     private void UpdateIdle()
     {
-        // Play arrival line once when becoming idle (after sitting)
+        // Arrival audio already played during Enter state (walk to bench)
+        // Just signal scenario to advance once seated
         if (!hasPlayedArrivalLine && stateTimer > 0.5f)
         {
             hasPlayedArrivalLine = true;
-            PlayRandomClip(arrivalLines);
 
             // Signal scenario that old lady has arrived and is seated
             if (ScenarioStateMachine.Instance != null)
@@ -336,6 +352,59 @@ public class OldLadyNPC : NPCBase
         AudioClip clip = validClips[Random.Range(0, validClips.Length)];
         Speak(clip);
     }
+
+    #region Arrival Audio Loop
+
+    private void StartArrivalAudioLoop()
+    {
+        if (arrivalLines == null || arrivalLines.Length == 0)
+        {
+            Debug.LogWarning("[OldLadyNPC] No arrival lines to play");
+            return;
+        }
+
+        isPlayingArrivalLoop = true;
+        currentArrivalLineIndex = 0;
+        PlayNextArrivalLine();
+        Debug.Log("[OldLadyNPC] Started arrival audio loop");
+    }
+
+    private void StopArrivalAudioLoop()
+    {
+        isPlayingArrivalLoop = false;
+        if (audioSource != null && audioSource.isPlaying)
+        {
+            audioSource.Stop();
+        }
+        Debug.Log("[OldLadyNPC] Stopped arrival audio loop");
+    }
+
+    private void PlayNextArrivalLine()
+    {
+        if (arrivalLines == null || arrivalLines.Length == 0) return;
+
+        // Find next valid clip (loop through array)
+        int startIndex = currentArrivalLineIndex;
+        AudioClip clipToPlay = null;
+
+        do
+        {
+            if (arrivalLines[currentArrivalLineIndex] != null)
+            {
+                clipToPlay = arrivalLines[currentArrivalLineIndex];
+            }
+            currentArrivalLineIndex = (currentArrivalLineIndex + 1) % arrivalLines.Length;
+        }
+        while (clipToPlay == null && currentArrivalLineIndex != startIndex);
+
+        if (clipToPlay != null)
+        {
+            Speak(clipToPlay);
+            Debug.Log($"[OldLadyNPC] Playing arrival line {currentArrivalLineIndex}: {clipToPlay.name}");
+        }
+    }
+
+    #endregion
 
     private void UpdateDistressed_P1()
     {

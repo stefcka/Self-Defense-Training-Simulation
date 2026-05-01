@@ -96,6 +96,32 @@ public class VoiceInputManager : MonoBehaviour
         {
             GestureRecognizer.Instance.OnVoiceActivationTriggered += OnPointingVoiceActivation;
         }
+
+        // Start continuous dictation monitoring during gameplay
+        StartCoroutine(ContinuousDictationCoroutine());
+    }
+
+    /// <summary>
+    /// Coroutine that ensures dictation stays active during gameplay.
+    /// Periodically restarts if no phrase detected for a while.
+    /// </summary>
+    private IEnumerator ContinuousDictationCoroutine()
+    {
+        Debug.Log("[VoiceInput] Continuous dictation monitoring started");
+        float lastPhraseTime = Time.time;
+        const float restartInterval = 8f; // Restart every 8 seconds if no input
+
+        while (true)
+        {
+            yield return new WaitForSecondsRealtime(restartInterval);
+
+            // Only restart in Dictation mode (Keyword mode has its own restart)
+            if (currentMode == VoiceMode.Dictation && isActivated)
+            {
+                Debug.Log("[VoiceInput] Continuous dictation: periodic restart to ensure listening");
+                ForceRestartVoice();
+            }
+        }
     }
 
     private void OnDestroy()

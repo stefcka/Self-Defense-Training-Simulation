@@ -317,7 +317,7 @@ public class VRDebugConsole : MonoBehaviour
     void LogDiagnostics()
     {
         // Count cameras
-        var cameras = FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var cameras = FindObjectsByType<Camera>(FindObjectsInactive.Include);
         int enabledCameras = 0;
         foreach (var cam in cameras)
         {

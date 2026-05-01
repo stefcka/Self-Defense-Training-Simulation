@@ -264,7 +264,7 @@ public class InstructionPanel : MonoBehaviour
     {
         if (leftHand == null || rightHand == null)
         {
-            var hands = FindObjectsByType<OVRHand>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            var hands = FindObjectsByType<OVRHand>(FindObjectsInactive.Exclude);
             foreach (var hand in hands)
             {
                 // Identify hands by gameObject name since HandType property may not exist

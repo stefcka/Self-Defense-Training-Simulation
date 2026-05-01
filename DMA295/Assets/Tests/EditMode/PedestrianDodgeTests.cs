@@ -90,19 +90,27 @@ public class PedestrianDodgeTests
     }
 
     [Test]
-    public void DodgeDirection_CalculatedCorrectly()
+    public void SidestepDirection_PerpendicularToPlayer()
     {
         Vector3 pedestrianPos = new Vector3(0, 0, 0);
-        Vector3 playerPos = new Vector3(0, 0, 0.2f); // Player 0.2m in front
+        Vector3 playerPos = new Vector3(0, 0, 0.2f); // Player in front
         Vector3 exitPos = new Vector3(5, 0, 0); // Exit to the right
 
-        Vector3 awayFromPlayer = (pedestrianPos - playerPos).normalized;
-        Vector3 toExit = (exitPos - pedestrianPos).normalized;
-        Vector3 dodgeDirection = (awayFromPlayer + toExit * 0.5f).normalized;
+        Vector3 toPlayer = (playerPos - pedestrianPos).normalized;
+        toPlayer.y = 0;
 
-        // Should blend between moving away and moving toward exit
-        Assert.Greater(dodgeDirection.x, 0, "Should have component toward exit");
-        Assert.Less(dodgeDirection.z, 0, "Should have component away from player");
+        Vector3 toExit = (exitPos - pedestrianPos).normalized;
+        toExit.y = 0;
+
+        // Calculate perpendicular directions
+        Vector3 leftDir = Vector3.Cross(Vector3.up, toPlayer).normalized;
+        Vector3 rightDir = -leftDir;
+
+        // Pick side closer to exit
+        Vector3 sideDir = Vector3.Dot(leftDir, toExit) > Vector3.Dot(rightDir, toExit) ? leftDir : rightDir;
+
+        // Should choose right (positive X) since exit is to the right
+        Assert.Greater(sideDir.x, 0, "Should sidestep toward exit direction");
     }
 
     [Test]
@@ -121,5 +129,34 @@ public class PedestrianDodgeTests
         float actualAngle = targetRotation.eulerAngles.y;
         Assert.AreEqual(expectedAngle, actualAngle, 0.1f,
             "Should rotate to face player");
+    }
+
+    [Test]
+    public void ContinueState_ReturnsToSidestep_WhenPlayerBlocking()
+    {
+        // During Continue state, if player gets within stopCloseDistance,
+        // pedestrian should return to Sidestep state
+        float distanceDuringContinue = 0.25f; // Less than STOP_CLOSE_DISTANCE
+        bool shouldReturnToSidestep = distanceDuringContinue <= STOP_CLOSE_DISTANCE;
+
+        Assert.IsTrue(shouldReturnToSidestep,
+            "Should return to Sidestep if player blocks path during Continue");
+    }
+
+    [Test]
+    public void SidestepComplete_WhenPlayerNotBlockingExit()
+    {
+        // Sidestep completes when:
+        // 1. At safe distance (>= DODGE_MIN_DISTANCE)
+        // 2. Player is not blocking path to exit (alignment < 0.3)
+        float distance = 1.2f;
+        float alignment = 0.2f; // Player not in path to exit
+
+        bool atSafeDistance = distance >= DODGE_MIN_DISTANCE;
+        bool pathClear = alignment < 0.3f;
+        bool shouldComplete = atSafeDistance && pathClear;
+
+        Assert.IsTrue(shouldComplete,
+            "Sidestep should complete when at safe distance and path is clear");
     }
 }

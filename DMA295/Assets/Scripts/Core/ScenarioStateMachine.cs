@@ -103,12 +103,23 @@ public class ScenarioStateMachine : MonoBehaviour
         Debug.Log($"[ScenarioStateMachine] Object scanned: {e.ObjectName}, CurrentState: {currentState}");
 
         // When car0 is scanned during Scanning state, advance to PedestrianInstructions
+        // Wait for highlight to fade (2.5s) before transitioning
         if (currentState == ScenarioState.Scanning &&
             e.ObjectName.ToLower().Contains("car0"))
         {
-            Debug.Log("[ScenarioStateMachine] car0 scanned - transitioning to PedestrianInstructions");
-            TransitionTo(ScenarioState.PedestrianInstructions);
+            Debug.Log("[ScenarioStateMachine] car0 scanned - waiting for highlight to fade before transitioning");
+            StartCoroutine(TransitionAfterHighlightFades());
         }
+    }
+
+    private System.Collections.IEnumerator TransitionAfterHighlightFades()
+    {
+        // Highlight duration: 2s pulse (1s up + 1s down) + 0.5s fade = 2.5s total
+        const float highlightDuration = 2.5f;
+        yield return new WaitForSeconds(highlightDuration);
+
+        Debug.Log("[ScenarioStateMachine] Highlight faded - transitioning to PedestrianInstructions");
+        TransitionTo(ScenarioState.PedestrianInstructions);
     }
 
     private System.Collections.IEnumerator AutoStartCoroutine()

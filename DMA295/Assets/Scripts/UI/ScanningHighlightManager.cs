@@ -42,8 +42,8 @@ public class ScanningHighlightManager : MonoBehaviour
 
     [Header("Gaze Settings")]
     [SerializeField] private float gazeDistance = 20f;
-    [SerializeField] private float gazeActivationTime = 0.5f;
-    [SerializeField] private float scanCooldownTime = 3f; // Pause after each scan before allowing next (matches highlight duration)
+    [SerializeField] private float gazeActivationTime = 0.02f;
+    [SerializeField] private float scanCooldownTime = 3f; // Initial cooldown; resets to 0 when highlight fades
     [SerializeField] private LayerMask scanLayerMask = -1;
 
     [Header("Highlight Settings")]
@@ -368,6 +368,10 @@ public class ScanningHighlightManager : MonoBehaviour
                     {
                         highlight.Phase = HighlightPhase.Complete;
                         objectsToRemove.Add(kvp.Key);
+
+                        // Allow next scan as soon as highlight fades
+                        scanCooldownTimer = 0f;
+                        Debug.Log("[ScanningHighlight] Highlight faded - ready for next scan");
                     }
                     break;
             }
