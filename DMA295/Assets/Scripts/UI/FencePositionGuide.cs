@@ -413,22 +413,20 @@ public class FencePositionGuide : MonoBehaviour
 
     private void OnScenarioStateChanged(ScenarioStateChangedEvent e)
     {
-        // Show guide during Phase 2 when player needs to maintain fence position
+        // Hide guide when leaving Phase2Instructions - criminal will show it when approaching
         switch (e.NewState)
         {
             case ScenarioState.Phase2_CriminalEntry:
             case ScenarioState.Phase2_Interview:
-            case ScenarioState.Phase2_Approach:
-                // Show guide during all Phase 2 states where fence position matters
-                SetGuideVisible(true);
-                break;
-
             case ScenarioState.Phase2_Resolution:
             case ScenarioState.PostIncident:
             case ScenarioState.Debrief:
             case ScenarioState.BusArrival:
+                // Hide guide - CriminalNPC will show it when reaching 3m distance
                 SetGuideVisible(false);
                 break;
+
+            // Note: Phase2_Approach does NOT auto-show - CriminalNPC controls visibility
         }
     }
 

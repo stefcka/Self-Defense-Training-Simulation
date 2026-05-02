@@ -143,7 +143,8 @@ public class NPCManager : MonoBehaviour
                 // Homeless exits during this phase
                 break;
 
-            case ScenarioState.Phase2_CriminalEntry:
+            case ScenarioState.Phase2_Approach:
+                // Criminal spawns at Phase2_Approach (after instructions)
                 SpawnNPC(NPCType.Criminal);
                 break;
 
