@@ -78,6 +78,7 @@ public class ScenarioStateMachine : MonoBehaviour
         // Subscribe to pause end events to advance state immediately after instructional pauses
         EventBus.Subscribe<InstructionalPauseEndedEvent>(OnInstructionalPauseEnded);
         EventBus.Subscribe<ScanningHighlightEvent>(OnObjectScanned);
+        EventBus.Subscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognized);
 
         if (autoStartOnSceneLoad && currentState == ScenarioState.None)
         {
@@ -89,6 +90,50 @@ public class ScenarioStateMachine : MonoBehaviour
     {
         EventBus.Unsubscribe<InstructionalPauseEndedEvent>(OnInstructionalPauseEnded);
         EventBus.Unsubscribe<ScanningHighlightEvent>(OnObjectScanned);
+        EventBus.Unsubscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognized);
+    }
+
+    private void OnVoicePhraseRecognized(VoicePhraseRecognizedEvent e)
+    {
+        string phrase = e.Phrase.ToLower();
+
+        Debug.Log($"[ScenarioStateMachine] Voice phrase received: \"{e.Phrase}\"");
+
+        if (phrase.Contains("restart"))
+        {
+            Debug.Log("[ScenarioStateMachine] Restart command detected - resetting to Arrival");
+            RestartScenario();
+        }
+        else if (phrase.Contains("skip scenario") || phrase.Contains("skip"))
+        {
+            Debug.Log("[ScenarioStateMachine] Skip command detected - jumping to Phase2_CriminalEntry");
+            SkipToPhase2();
+        }
+    }
+
+    /// <summary>
+    /// Skips directly to Phase 2 Criminal Entry.
+    /// Used for testing or when player says "skip scenario".
+    /// </summary>
+    public void SkipToPhase2()
+    {
+        Debug.Log("[ScenarioStateMachine] Skipping to Phase 2...");
+
+        // Hide any instruction panels
+        if (InstructionPanel.Instance != null)
+        {
+            InstructionPanel.Instance.HidePanel();
+        }
+
+        // Reset countdown
+        scenarioStartTime = Time.time;
+        currentCountdown = countdownDuration;
+        countdownRunning = true;
+
+        // Transition to Phase 2
+        TransitionTo(ScenarioState.Phase2_CriminalEntry);
+
+        Debug.Log("[ScenarioStateMachine] Skipped to Phase 2.");
     }
 
     private void OnInstructionalPauseEnded(InstructionalPauseEndedEvent e)
@@ -192,6 +237,39 @@ public class ScenarioStateMachine : MonoBehaviour
         TransitionTo(ScenarioState.Arrival);
 
         Debug.Log("[ScenarioStateMachine] Scenario started.");
+    }
+
+    /// <summary>
+    /// Restarts the scenario from the Arrival state.
+    /// Resets countdown and despawns all NPCs.
+    /// </summary>
+    public void RestartScenario()
+    {
+        Debug.Log("[ScenarioStateMachine] Restarting scenario...");
+
+        // Despawn all active NPCs
+        if (NPCManager.Instance != null)
+        {
+            NPCManager.Instance.DespawnAll();
+        }
+
+        // Hide fence position guide
+        if (FencePositionGuide.Instance != null)
+        {
+            FencePositionGuide.Instance.SetGuideVisible(false);
+        }
+
+        // Reset countdown
+        scenarioStartTime = Time.time;
+        currentCountdown = countdownDuration;
+        countdownRunning = true;
+        stateObjectiveComplete = false;
+
+        // Force transition to Arrival (bypass the same-state check)
+        currentState = ScenarioState.None;
+        TransitionTo(ScenarioState.Arrival);
+
+        Debug.Log("[ScenarioStateMachine] Scenario restarted.");
     }
 
     /// <summary>
@@ -419,6 +497,12 @@ public class ScenarioStateMachine : MonoBehaviour
     private void DebugSkipToPhase2()
     {
         TransitionTo(ScenarioState.Phase2_CriminalEntry);
+    }
+
+    [ContextMenu("Restart Scenario")]
+    private void DebugRestartScenario()
+    {
+        RestartScenario();
     }
 
     #endregion
