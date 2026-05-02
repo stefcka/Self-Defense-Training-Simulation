@@ -112,14 +112,14 @@ public class ScenarioStateMachine : MonoBehaviour
     }
 
     /// <summary>
-    /// Skips directly to Phase 2 Criminal Entry.
+    /// Skips to Phase 2 Instructions.
     /// Used for testing or when player says "skip scenario".
     /// </summary>
     public void SkipToPhase2()
     {
-        Debug.Log("[ScenarioStateMachine] Skipping to Phase 2...");
+        Debug.Log("[ScenarioStateMachine] Skipping to Phase 2 Instructions...");
 
-        // Hide any instruction panels
+        // Hide any current instruction panels first
         if (InstructionPanel.Instance != null)
         {
             InstructionPanel.Instance.HidePanel();
@@ -130,10 +130,10 @@ public class ScenarioStateMachine : MonoBehaviour
         currentCountdown = countdownDuration;
         countdownRunning = true;
 
-        // Transition to Phase 2
-        TransitionTo(ScenarioState.Phase2_CriminalEntry);
+        // Transition to Phase 2 Instructions (not directly to CriminalEntry)
+        TransitionTo(ScenarioState.Phase2Instructions);
 
-        Debug.Log("[ScenarioStateMachine] Skipped to Phase 2.");
+        Debug.Log("[ScenarioStateMachine] Skipped to Phase 2 Instructions.");
     }
 
     private void OnInstructionalPauseEnded(InstructionalPauseEndedEvent e)
