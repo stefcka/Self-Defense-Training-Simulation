@@ -193,7 +193,27 @@ public class FencePositionGuide : MonoBehaviour
 
     private void Update()
     {
-        if (!showGuide || playerHead == null) return;
+        if (!showGuide) return;
+
+        // Try to acquire playerHead if we don't have it
+        if (playerHead == null)
+        {
+            if (HandTrackingState.Instance != null)
+                playerHead = HandTrackingState.Instance.HeadTransform;
+            if (playerHead == null)
+                playerHead = Camera.main?.transform;
+
+            if (playerHead != null)
+            {
+                Debug.Log($"[FencePositionGuide] Acquired playerHead in Update: {playerHead.name}");
+                // Force update positions now that we have head
+                UpdateGuidePositions();
+            }
+            else
+            {
+                return; // Still no head, can't update
+            }
+        }
 
         UpdateGuidePositions();
         UpdateGuideColors();
@@ -355,6 +375,7 @@ public class FencePositionGuide : MonoBehaviour
     /// </summary>
     public void SetGuideVisible(bool visible)
     {
+        Debug.Log($"[FencePositionGuide] SetGuideVisible({visible}) called");
         showGuide = visible;
 
         // Ensure guides are created if they don't exist
@@ -364,24 +385,41 @@ public class FencePositionGuide : MonoBehaviour
             CreateGuideVisuals();
         }
 
-        // Ensure we have player head reference
+        // Try multiple ways to get player head reference
         if (visible && playerHead == null)
         {
+            // Try HandTrackingState
             if (HandTrackingState.Instance != null)
                 playerHead = HandTrackingState.Instance.HeadTransform;
+
+            // Try Camera.main
             if (playerHead == null)
                 playerHead = Camera.main?.transform;
 
-            Debug.Log($"[FencePositionGuide] PlayerHead: {(playerHead != null ? playerHead.name : "NULL")}");
+            // Try finding OVRCameraRig center eye
+            if (playerHead == null)
+            {
+                var cameraRig = FindAnyObjectByType<OVRCameraRig>();
+                if (cameraRig != null)
+                    playerHead = cameraRig.centerEyeAnchor;
+            }
+
+            Debug.Log($"[FencePositionGuide] PlayerHead search result: {(playerHead != null ? playerHead.name : "NULL")}");
         }
 
         if (leftHandGuide != null)
+        {
             leftHandGuide.SetActive(visible);
+            Debug.Log($"[FencePositionGuide] leftHandGuide active={visible}, pos={leftHandGuide.transform.position}");
+        }
         else
             Debug.LogWarning("[FencePositionGuide] leftHandGuide is NULL!");
 
         if (rightHandGuide != null)
+        {
             rightHandGuide.SetActive(visible);
+            Debug.Log($"[FencePositionGuide] rightHandGuide active={visible}, pos={rightHandGuide.transform.position}");
+        }
         else
             Debug.LogWarning("[FencePositionGuide] rightHandGuide is NULL!");
 
@@ -393,6 +431,11 @@ public class FencePositionGuide : MonoBehaviour
             if (playerHead != null)
             {
                 UpdateGuidePositions();
+                Debug.Log($"[FencePositionGuide] After positioning - left={leftHandGuide?.transform.position}, right={rightHandGuide?.transform.position}");
+            }
+            else
+            {
+                Debug.LogWarning("[FencePositionGuide] Cannot position guides - playerHead is NULL. Will retry in Update.");
             }
         }
         else
