@@ -371,6 +371,7 @@ public class ScenarioStateMachine : MonoBehaviour
             ScenarioState.Pedestrian => true,               // Wait for pedestrian to exit
             ScenarioState.OldLadyArrival => true,           // Wait for old lady to sit
             ScenarioState.Phase1Instructions => true,       // Wait for InstructionPanel dismissal
+            ScenarioState.Phase2Instructions => true,       // Wait for InstructionPanel dismissal (fence position)
             _ => false
         };
     }
