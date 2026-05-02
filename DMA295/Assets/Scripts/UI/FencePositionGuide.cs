@@ -52,12 +52,10 @@ public class FencePositionGuide : MonoBehaviour
             playerHead = Camera.main?.transform;
 
         // Don't create visuals here - SetGuideVisible will create them when needed
+        // Don't call SetGuideVisible(false) here - it may override InstructionPanel showing it
 
         // Subscribe to events
         EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
-
-        // Hide by default
-        SetGuideVisible(false);
     }
 
     private void OnDestroy()
