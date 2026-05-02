@@ -76,6 +76,54 @@ public class CriminalNPC : NPCBase
 
         if (navAgent == null)
             navAgent = GetComponent<NavMeshAgent>();
+
+        // Add NavMeshAgent if prefab doesn't have one
+        if (navAgent == null)
+        {
+            navAgent = gameObject.AddComponent<NavMeshAgent>();
+            Debug.Log("[CriminalNPC] Added NavMeshAgent component at runtime");
+        }
+
+        // Configure NavMeshAgent
+        navAgent.speed = approachSpeed;
+        navAgent.angularSpeed = 120f;
+        navAgent.acceleration = 8f;
+        navAgent.stoppingDistance = 0.5f;
+        navAgent.autoBraking = true;
+        navAgent.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
+        navAgent.avoidancePriority = 50;
+        navAgent.radius = 0.3f;
+
+        // Find exit point early
+        FindExitPoint();
+    }
+
+    private void FindExitPoint()
+    {
+        if (exitPoint != null) return;
+
+        // Try NPCManager first
+        if (NPCManager.Instance != null)
+        {
+            exitPoint = NPCManager.Instance.GetExitPointForType(NPCType.Criminal);
+            if (exitPoint != null)
+            {
+                Debug.Log("[CriminalNPC] Found exit point from NPCManager");
+                return;
+            }
+        }
+
+        // Fall back to scene search
+        var exitObj = GameObject.Find("CriminalExit");
+        if (exitObj != null)
+        {
+            exitPoint = exitObj.transform;
+            Debug.Log("[CriminalNPC] Found exit point via scene search");
+        }
+        else
+        {
+            Debug.LogWarning("[CriminalNPC] No exit point found! Will walk away from player.");
+        }
     }
 
     protected override void Start()
