@@ -174,7 +174,33 @@ public class CriminalNPC : NPCBase
 
     private void UpdateApproaching()
     {
-        if (navAgent == null || playerHead == null) return;
+        if (navAgent == null || playerHead == null)
+        {
+            // Log why we can't move (only occasionally to avoid spam)
+            if (Time.frameCount % 120 == 0)
+            {
+                Debug.LogWarning($"[CriminalNPC] Cannot approach - navAgent={navAgent != null}, playerHead={playerHead != null}");
+
+                // Try to find player head if missing
+                if (playerHead == null)
+                {
+                    if (HandTrackingState.Instance?.HeadTransform != null)
+                        playerHead = HandTrackingState.Instance.HeadTransform;
+                    else if (Camera.main != null)
+                        playerHead = Camera.main.transform;
+                    else
+                    {
+                        var cameraRig = FindAnyObjectByType<OVRCameraRig>();
+                        if (cameraRig != null)
+                            playerHead = cameraRig.centerEyeAnchor;
+                    }
+
+                    if (playerHead != null)
+                        Debug.Log($"[CriminalNPC] Found playerHead: {playerHead.name}");
+                }
+            }
+            return;
+        }
 
         navAgent.speed = approachSpeed;
         navAgent.isStopped = false;
