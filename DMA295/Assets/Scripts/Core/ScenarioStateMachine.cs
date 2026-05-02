@@ -139,7 +139,8 @@ public class ScenarioStateMachine : MonoBehaviour
         nextStates[ScenarioState.OldLadyArrival] = ScenarioState.Phase1Instructions;
         nextStates[ScenarioState.Phase1Instructions] = ScenarioState.Phase1_SocialViolence;
         nextStates[ScenarioState.Phase1_SocialViolence] = ScenarioState.Phase1_Resolution;
-        nextStates[ScenarioState.Phase1_Resolution] = ScenarioState.Phase2_CriminalEntry;
+        nextStates[ScenarioState.Phase1_Resolution] = ScenarioState.Phase2Instructions;
+        nextStates[ScenarioState.Phase2Instructions] = ScenarioState.Phase2_CriminalEntry;
         nextStates[ScenarioState.Phase2_CriminalEntry] = ScenarioState.Phase2_Interview;
         nextStates[ScenarioState.Phase2_Interview] = ScenarioState.Phase2_Approach;
         nextStates[ScenarioState.Phase2_Approach] = ScenarioState.Phase2_Resolution;

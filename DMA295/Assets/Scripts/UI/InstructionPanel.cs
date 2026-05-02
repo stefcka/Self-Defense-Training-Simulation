@@ -49,6 +49,12 @@ public class InstructionPanel : MonoBehaviour
     private OVRHand rightHand;
     private bool wasPinching = false;
 
+    // Fence position requirement for Phase 2
+    private bool requiresFencePosition = false;
+    private float fenceHoldTime = 0f;
+    private const float RequiredFenceHoldTime = 3f;
+    private bool fenceRequirementMet = false;
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -68,6 +74,7 @@ public class InstructionPanel : MonoBehaviour
 
         EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
         EventBus.Subscribe<KeywordDetectedEvent>(OnKeywordDetected);
+        EventBus.Subscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognized);
 
         // Initially hidden
         HidePanel();
@@ -87,6 +94,7 @@ public class InstructionPanel : MonoBehaviour
     {
         EventBus.Unsubscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
         EventBus.Unsubscribe<KeywordDetectedEvent>(OnKeywordDetected);
+        EventBus.Unsubscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognized);
 
         // Ensure we exit keyword mode if destroyed while showing
         if (isShowing && VoiceInputManager.Instance != null)
@@ -99,27 +107,88 @@ public class InstructionPanel : MonoBehaviour
     {
         if (!isShowing) return;
 
-        // Check for controller input to dismiss
-        if (OVRInput.GetDown(OVRInput.Button.One) ||      // A or X
-            OVRInput.GetDown(OVRInput.Button.Two) ||      // B or Y
-            OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger) ||
-            OVRInput.GetDown(OVRInput.Button.SecondaryIndexTrigger))
+        // Update fence position tracking for Phase 2
+        if (requiresFencePosition)
         {
-            Debug.Log("[InstructionPanel] Dismissed via controller button");
-            DismissPanel();
-            return;
+            UpdateFenceRequirement();
         }
 
-        // Check for hand tracking pinch gesture to dismiss
-        if (CheckHandPinch())
+        // Check for controller input to dismiss (only if fence requirement met or not required)
+        if (!requiresFencePosition || fenceRequirementMet)
         {
-            Debug.Log("[InstructionPanel] Dismissed via hand pinch gesture");
-            DismissPanel();
-            return;
+            if (OVRInput.GetDown(OVRInput.Button.One) ||      // A or X
+                OVRInput.GetDown(OVRInput.Button.Two) ||      // B or Y
+                OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger) ||
+                OVRInput.GetDown(OVRInput.Button.SecondaryIndexTrigger))
+            {
+                Debug.Log("[InstructionPanel] Dismissed via controller button");
+                DismissPanel();
+                return;
+            }
+
+            // Check for hand tracking pinch gesture to dismiss
+            if (CheckHandPinch())
+            {
+                Debug.Log("[InstructionPanel] Dismissed via hand pinch gesture");
+                DismissPanel();
+                return;
+            }
         }
 
         // Keep panel positioned in front of player
         PositionPanel();
+    }
+
+    private void UpdateFenceRequirement()
+    {
+        if (fenceRequirementMet) return;
+
+        // Check if both hands are in the guide boxes
+        bool inFencePosition = FencePositionGuide.Instance != null &&
+                               FencePositionGuide.Instance.BothHandsInBoxes;
+
+        if (inFencePosition)
+        {
+            fenceHoldTime += Time.deltaTime;
+
+            // Update prompt with progress every frame (shows 0.1s precision)
+            float remaining = RequiredFenceHoldTime - fenceHoldTime;
+            if (remaining > 0)
+            {
+                if (promptText != null)
+                {
+                    promptText.text = $"Hold fence position... {remaining:F2}s";
+                    promptText.color = new Color(1f, 0.9f, 0f); // Bright yellow while holding
+                }
+            }
+
+            if (fenceHoldTime >= RequiredFenceHoldTime)
+            {
+                fenceRequirementMet = true;
+                Debug.Log("[InstructionPanel] Fence position held for 3 seconds - requirement met");
+
+                if (promptText != null)
+                {
+                    promptText.text = "Say \"START SCENARIO\" to continue";
+                    promptText.color = new Color(0.5f, 1f, 0.5f); // Green when ready
+                }
+            }
+        }
+        else
+        {
+            // Reset if fence position is lost
+            if (fenceHoldTime > 0)
+            {
+                Debug.Log($"[InstructionPanel] Fence position lost at {fenceHoldTime:F1}s - resetting");
+            }
+            fenceHoldTime = 0f;
+
+            if (promptText != null)
+            {
+                promptText.text = "Hold FENCE POSITION for 3 seconds";
+                promptText.color = new Color(1f, 0.5f, 0.5f); // Red when not in position
+            }
+        }
     }
 
     /// <summary>
@@ -217,10 +286,10 @@ public class InstructionPanel : MonoBehaviour
                 Title = "Phase 1: Social Violence",
                 Subtitle= "Practice verbal boundaries.",
                 Body = "Someone is approaching who may need help - or may be testing boundaries.\n\n" +
-                       "Remember these phrases:\n" +
-                       "I don't know what time it is.\n" +
-                       "I don't have any money\n" +
-                       "I'm not from around here.\n"
+                       "Use these phrases:\n\n" +
+                       " - I don't know what time it is.\n" +
+                       " - I don't have any money\n" +
+                       " - I'm not from around here.\n"
             };
         }
         if (phase2Content == null || string.IsNullOrEmpty(phase2Content.Body))
@@ -228,12 +297,12 @@ public class InstructionPanel : MonoBehaviour
             phase2Content = new InstructionContent
             {
                 Title = "Phase 2: Social Violence",
-                Body = "Someone is approaching who may need help - or may be testing boundaries.\n\n" +
-                       "Watch for pre-incident indicators:\n" +
-                       "• Unsolicited approach\n" +
-                       "• \"Forced teaming\" language\n" +
-                       "• Ignoring social cues\n\n" +
-                       "Maintain your fence position and practice verbal boundaries."
+                Subtitle = "Practice Fence Position and verbal boundaries.",
+                Body = "Use Fence Position: Hold hands up at shoulder level, palms out - a non-threatening barrier that sets boundaries.\n\n" +
+                       "Use these phrases:\n\n" +
+                       " - Please give me some space.\n" +
+                       " - Stay back.\n" +
+                       " - Stop right there.\n\n"
             };
         }
     }
@@ -448,9 +517,30 @@ public class InstructionPanel : MonoBehaviour
                 ShowPanel(phase1Content, ScenarioState.Phase1Instructions);
                 break;
 
+            case ScenarioState.Phase2Instructions:
+                Debug.Log("[InstructionPanel] Showing Phase2Instructions panel");
+                ShowPanel(phase2Content, ScenarioState.Phase2Instructions);
+                break;
+
             default:
                 Debug.Log($"[InstructionPanel] State {e.NewState} does not show instructions");
                 break;
+        }
+    }
+
+    /// <summary>
+    /// Called when any voice phrase is recognized (works in any voice mode).
+    /// Used to detect "skip scenario" command during Arrival.
+    /// </summary>
+    private void OnVoicePhraseRecognized(VoicePhraseRecognizedEvent e)
+    {
+        string lower = e.Phrase.ToLower();
+
+        // Check for "skip" command - only works during Arrival instruction panel
+        if (lower.Contains("skip") && isShowing && currentInstructionState == ScenarioState.Arrival)
+        {
+            Debug.Log($"[InstructionPanel] SKIP detected in phrase '{e.Phrase}' during Arrival - jumping to Phase2Instructions");
+            SkipToPhase2();
         }
     }
 
@@ -460,16 +550,76 @@ public class InstructionPanel : MonoBehaviour
     /// </summary>
     private void OnKeywordDetected(KeywordDetectedEvent e)
     {
-        Debug.Log($"[InstructionPanel] OnKeywordDetected: keyword='{e.Keyword}', phrase='{e.FullPhrase}', isShowing={isShowing}");
+        Debug.Log($"[InstructionPanel] OnKeywordDetected: keyword='{e.Keyword}', phrase='{e.FullPhrase}', isShowing={isShowing}, requiresFence={requiresFencePosition}, fenceMet={fenceRequirementMet}");
 
         if (!isShowing)
         {
             return;
         }
 
+        // Handle "skip" keyword - only during Arrival state
+        if (e.Keyword.ToLower() == "skip" && currentInstructionState == ScenarioState.Arrival)
+        {
+            Debug.Log("[InstructionPanel] SKIP keyword detected during Arrival - jumping to Phase2Instructions");
+            SkipToPhase2();
+            return;
+        }
+
+        // Check if fence requirement must be met first
+        if (requiresFencePosition && !fenceRequirementMet)
+        {
+            Debug.Log("[InstructionPanel] Keyword detected but fence requirement not met - ignoring");
+            return;
+        }
+
         // Any keyword match dismisses the panel
         Debug.Log($"[InstructionPanel] Dismissed via keyword '{e.Keyword}' in phrase '{e.FullPhrase}'");
         DismissPanel();
+    }
+
+    /// <summary>
+    /// Skips directly to Phase2Instructions state.
+    /// </summary>
+    private void SkipToPhase2()
+    {
+        Debug.Log($"[InstructionPanel] SkipToPhase2 called. Current state: {(ScenarioStateMachine.Instance != null ? ScenarioStateMachine.Instance.CurrentState.ToString() : "NULL")}");
+
+        isShowing = false;
+
+        // Stop input polling coroutine
+        if (inputPollingCoroutine != null)
+        {
+            StopCoroutine(inputPollingCoroutine);
+            inputPollingCoroutine = null;
+        }
+
+        if (panelRoot != null)
+            panelRoot.SetActive(false);
+
+        if (panelCanvas != null)
+            panelCanvas.gameObject.SetActive(false);
+
+        // Hide fence position guide and reset state
+        if (FencePositionGuide.Instance != null)
+        {
+            FencePositionGuide.Instance.SetGuideVisible(false);
+        }
+        requiresFencePosition = false;
+        fenceHoldTime = 0f;
+        fenceRequirementMet = false;
+
+        // Exit Keyword mode
+        if (VoiceInputManager.Instance != null)
+        {
+            VoiceInputManager.Instance.ExitKeywordMode();
+        }
+
+        // Jump directly to Phase2Instructions
+        if (ScenarioStateMachine.Instance != null)
+        {
+            Debug.Log("[InstructionPanel] Transitioning directly to Phase2Instructions");
+            ScenarioStateMachine.Instance.TransitionTo(ScenarioState.Phase2Instructions);
+        }
     }
 
     public void ShowPanel(InstructionContent content, ScenarioState state)
@@ -482,6 +632,51 @@ public class InstructionPanel : MonoBehaviour
 
         FindCamera();
         currentInstructionState = state;
+
+        // Reset fence position tracking
+        fenceHoldTime = 0f;
+        fenceRequirementMet = false;
+
+        // Phase 2 requires fence position to be held for 3 seconds
+        requiresFencePosition = (state == ScenarioState.Phase2Instructions);
+
+        // Show/hide fence position guide based on requirement
+        if (requiresFencePosition)
+        {
+            // Ensure FencePositionDetector exists for hand tracking
+            if (FencePositionDetector.Instance == null)
+            {
+                var existingDetector = FindAnyObjectByType<FencePositionDetector>();
+                if (existingDetector == null)
+                {
+                    Debug.Log("[InstructionPanel] Creating FencePositionDetector at runtime");
+                    GameObject detectorObj = new GameObject("FencePositionDetector");
+                    detectorObj.AddComponent<FencePositionDetector>();
+                }
+            }
+
+            // Find or create FencePositionGuide
+            if (FencePositionGuide.Instance == null)
+            {
+                var existing = FindAnyObjectByType<FencePositionGuide>();
+                if (existing == null)
+                {
+                    Debug.Log("[InstructionPanel] Creating FencePositionGuide at runtime");
+                    GameObject guideObj = new GameObject("FencePositionGuide");
+                    guideObj.AddComponent<FencePositionGuide>();
+                }
+            }
+
+            if (FencePositionGuide.Instance != null)
+            {
+                FencePositionGuide.Instance.SetGuideVisible(true);
+                Debug.Log("[InstructionPanel] Showing FencePositionGuide for Phase 2");
+            }
+        }
+        else if (FencePositionGuide.Instance != null)
+        {
+            FencePositionGuide.Instance.SetGuideVisible(false);
+        }
 
         if (titleText != null)
             titleText.text = content.Title;
@@ -535,6 +730,21 @@ public class InstructionPanel : MonoBehaviour
         isShowing = true;
         PositionPanel();
 
+        // Set initial prompt text based on requirements
+        if (promptText != null)
+        {
+            if (requiresFencePosition)
+            {
+                promptText.text = "Hold FENCE POSITION for 3 seconds";
+                promptText.color = new Color(1f, 0.5f, 0.5f); // Red until in position
+            }
+            else
+            {
+                promptText.text = "Say \"START SCENARIO\" to continue";
+                promptText.color = new Color(0.5f, 0.8f, 1f); // Default blue
+            }
+        }
+
         // Start input polling coroutine (runs even when time frozen)
         if (inputPollingCoroutine != null)
         {
@@ -573,6 +783,17 @@ public class InstructionPanel : MonoBehaviour
 
         if (panelCanvas != null)
             panelCanvas.gameObject.SetActive(false);
+
+        // Hide fence position guide
+        if (FencePositionGuide.Instance != null)
+        {
+            FencePositionGuide.Instance.SetGuideVisible(false);
+        }
+
+        // Reset fence tracking state
+        requiresFencePosition = false;
+        fenceHoldTime = 0f;
+        fenceRequirementMet = false;
 
         // Exit Keyword mode and return to Dictation mode for gameplay
         if (VoiceInputManager.Instance != null)
@@ -616,6 +837,15 @@ public class InstructionPanel : MonoBehaviour
 
         if (panelCanvas != null)
             panelCanvas.gameObject.SetActive(false);
+
+        // Hide fence position guide and reset state
+        if (FencePositionGuide.Instance != null)
+        {
+            FencePositionGuide.Instance.SetGuideVisible(false);
+        }
+        requiresFencePosition = false;
+        fenceHoldTime = 0f;
+        fenceRequirementMet = false;
     }
 
     public bool IsShowing => isShowing;

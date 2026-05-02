@@ -10,7 +10,7 @@ public class FencePositionGuide : MonoBehaviour
 
     [Header("Guide Settings")]
     [SerializeField] private bool showGuide = false;
-    [SerializeField] private float guideOpacity = 0.3f;
+    [SerializeField] private float guideOpacity = 0.5f; // Increased for better visibility
 
     [Header("Zone Dimensions (matching FencePositionDetector)")]
     [SerializeField] private float minHeightBelowHead = -0.5f; // Chest level
@@ -20,15 +20,14 @@ public class FencePositionGuide : MonoBehaviour
     [SerializeField] private float maxForwardDistance = 0.5f;
 
     [Header("Colors")]
-    [SerializeField] private Color goodColor = new Color(0f, 1f, 0f, 0.3f);
-    [SerializeField] private Color partialColor = new Color(1f, 1f, 0f, 0.3f);
-    [SerializeField] private Color absentColor = new Color(1f, 0f, 0f, 0.2f);
-    [SerializeField] private Color guideColor = new Color(0.5f, 0.5f, 1f, 0.15f);
+    [SerializeField] private Color goodColor = new Color(0f, 1f, 0f, 0.5f);
+    [SerializeField] private Color partialColor = new Color(1f, 1f, 0f, 0.5f);
+    [SerializeField] private Color absentColor = new Color(1f, 0f, 0f, 0.4f);
+    [SerializeField] private Color guideColor = new Color(0.3f, 0.6f, 1f, 0.4f); // Brighter blue, higher alpha
 
     [Header("References")]
     private GameObject leftHandGuide;
     private GameObject rightHandGuide;
-    private GameObject instructionText;
     private Transform playerHead;
 
     private Material leftGuideMaterial;
@@ -52,16 +51,10 @@ public class FencePositionGuide : MonoBehaviour
         if (playerHead == null)
             playerHead = Camera.main?.transform;
 
-        // Create the guide visuals
-        CreateGuideVisuals();
+        // Don't create visuals here - SetGuideVisible will create them when needed
 
         // Subscribe to events
         EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
-
-        if (FencePositionDetector.Instance != null)
-        {
-            FencePositionDetector.Instance.OnFenceQualityChanged += OnFenceQualityChanged;
-        }
 
         // Hide by default
         SetGuideVisible(false);
@@ -79,21 +72,32 @@ public class FencePositionGuide : MonoBehaviour
 
     private void CreateGuideVisuals()
     {
-        // Calculate zone dimensions
-        float zoneHeight = Mathf.Abs(maxHeightBelowHead - minHeightBelowHead);
-        float zoneWidth = maxLateralDistance * 0.8f; // Slightly smaller than max
-        float zoneDepth = maxForwardDistance - minForwardDistance;
+        // Destroy existing guides first to prevent duplicates
+        if (leftHandGuide != null)
+        {
+            Destroy(leftHandGuide);
+            leftHandGuide = null;
+        }
+        if (rightHandGuide != null)
+        {
+            Destroy(rightHandGuide);
+            rightHandGuide = null;
+        }
+
+        // Hand-sized guide boxes (roughly palm size)
+        float boxSize = 0.12f; // 12cm cube - roughly hand/palm size
 
         // Create left hand guide
-        leftHandGuide = CreateGuideBox("LeftHandGuide", zoneWidth, zoneHeight, zoneDepth);
+        leftHandGuide = CreateGuideBox("LeftHandGuide", boxSize, boxSize, boxSize);
         leftGuideMaterial = leftHandGuide.GetComponent<Renderer>().material;
 
         // Create right hand guide
-        rightHandGuide = CreateGuideBox("RightHandGuide", zoneWidth, zoneHeight, zoneDepth);
+        rightHandGuide = CreateGuideBox("RightHandGuide", boxSize, boxSize, boxSize);
         rightGuideMaterial = rightHandGuide.GetComponent<Renderer>().material;
 
-        // Create instruction text
-        CreateInstructionText();
+        // No instruction text - the InstructionPanel already shows instructions
+
+        Debug.Log("[FencePositionGuide] Created 2 guide boxes");
     }
 
     private GameObject CreateGuideBox(string name, float width, float height, float depth)
@@ -108,42 +112,85 @@ public class FencePositionGuide : MonoBehaviour
         if (collider != null)
             Destroy(collider);
 
-        // Create transparent material
+        // Create transparent material with fallback shader support
         var renderer = box.GetComponent<Renderer>();
-        Material mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-        SetupTransparentMaterial(mat, guideColor);
+        Material mat = CreateTransparentMaterial(guideColor);
         renderer.material = mat;
+
+        Debug.Log($"[FencePositionGuide] Created guide box '{name}' with scale ({width}, {height}, {depth})");
 
         return box;
     }
 
-    private void SetupTransparentMaterial(Material mat, Color color)
+    private Material CreateTransparentMaterial(Color color)
     {
-        mat.SetFloat("_Surface", 1); // Transparent
-        mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-        mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-        mat.SetInt("_ZWrite", 0);
-        mat.DisableKeyword("_ALPHATEST_ON");
-        mat.EnableKeyword("_ALPHABLEND_ON");
-        mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
-        mat.renderQueue = 3000;
-        mat.color = color;
-    }
+        // Try URP shader first, then fallback options
+        Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+        if (shader == null)
+            shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null)
+            shader = Shader.Find("Unlit/Transparent");
+        if (shader == null)
+            shader = Shader.Find("Standard");
 
-    private void CreateInstructionText()
-    {
-        instructionText = new GameObject("FenceInstructionText");
-        instructionText.transform.SetParent(transform);
-
-        // Try TextMeshPro
-        var tmp = instructionText.AddComponent<TMPro.TextMeshPro>();
-        if (tmp != null)
+        if (shader == null)
         {
-            tmp.text = "FENCE POSITION\nPlace hands in the highlighted zones\nPalms facing forward";
-            tmp.fontSize = 0.15f;
-            tmp.alignment = TMPro.TextAlignmentOptions.Center;
-            tmp.color = Color.white;
+            Debug.LogError("[FencePositionGuide] Could not find any shader!");
+            return null;
         }
+
+        Debug.Log($"[FencePositionGuide] Using shader: {shader.name}");
+
+        Material mat = new Material(shader);
+
+        // URP Unlit transparent setup
+        if (shader.name.Contains("Unlit"))
+        {
+            mat.SetFloat("_Surface", 1); // Transparent
+            mat.SetFloat("_Blend", 0); // Alpha blend
+            mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            mat.SetInt("_ZWrite", 0);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = 3000;
+
+            if (mat.HasProperty("_BaseColor"))
+                mat.SetColor("_BaseColor", color);
+            else
+                mat.color = color;
+        }
+        // URP Lit transparent setup
+        else if (shader.name.Contains("Lit"))
+        {
+            mat.SetFloat("_Surface", 1); // Transparent
+            mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            mat.SetInt("_ZWrite", 0);
+            mat.DisableKeyword("_ALPHATEST_ON");
+            mat.EnableKeyword("_ALPHABLEND_ON");
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = 3000;
+
+            if (mat.HasProperty("_BaseColor"))
+                mat.SetColor("_BaseColor", color);
+            else
+                mat.color = color;
+        }
+        // Standard shader fallback
+        else
+        {
+            mat.SetFloat("_Mode", 3); // Transparent mode
+            mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            mat.SetInt("_ZWrite", 0);
+            mat.DisableKeyword("_ALPHATEST_ON");
+            mat.EnableKeyword("_ALPHABLEND_ON");
+            mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            mat.renderQueue = 3000;
+            mat.color = color;
+        }
+
+        return mat;
     }
 
     private void Update()
@@ -162,57 +209,147 @@ public class FencePositionGuide : MonoBehaviour
         headForward.Normalize();
         Vector3 headRight = playerHead.right;
 
-        // Center height of the fence zone
-        float centerHeight = (minHeightBelowHead + maxHeightBelowHead) / 2f;
-        float centerForward = (minForwardDistance + maxForwardDistance) / 2f;
+        // Position relative to player head:
+        // - Height: between shoulder and eye height
+        // - Forward: 10-20cm in front of face
+        // - Lateral: close to midline
+        float heightOffset = -0.05f; // 5cm below head (upper chest/chin level)
+        float forwardOffset = 0.2f;  // 20cm forward
+        float lateralOffset = 0.10f; // 10cm to each side
 
-        // Left hand guide position (to the left of center)
+        // Left hand guide position
         Vector3 leftPos = headPos +
-                          Vector3.up * centerHeight +
-                          headForward * centerForward -
-                          headRight * (maxLateralDistance * 0.5f);
+                          Vector3.up * heightOffset +
+                          headForward * forwardOffset -
+                          headRight * lateralOffset;
         leftHandGuide.transform.position = leftPos;
         leftHandGuide.transform.rotation = Quaternion.LookRotation(headForward);
 
-        // Right hand guide position (to the right of center)
+        // Right hand guide position
         Vector3 rightPos = headPos +
-                           Vector3.up * centerHeight +
-                           headForward * centerForward +
-                           headRight * (maxLateralDistance * 0.5f);
+                           Vector3.up * heightOffset +
+                           headForward * forwardOffset +
+                           headRight * lateralOffset;
         rightHandGuide.transform.position = rightPos;
         rightHandGuide.transform.rotation = Quaternion.LookRotation(headForward);
-
-        // Instruction text position (above the guides)
-        Vector3 textPos = headPos +
-                          Vector3.up * (maxHeightBelowHead + 0.15f) +
-                          headForward * centerForward;
-        instructionText.transform.position = textPos;
-        instructionText.transform.rotation = Quaternion.LookRotation(headForward);
     }
+
+    private float lastColorLogTime = 0f;
+    private const float boxDetectionRadius = 0.25f; // 25cm radius for comfortable detection
+
+    // Track if hands are in boxes (for external use)
+    public bool LeftHandInBox { get; private set; }
+    public bool RightHandInBox { get; private set; }
+    public bool BothHandsInBoxes => LeftHandInBox && RightHandInBox;
 
     private void UpdateGuideColors()
     {
-        if (FencePositionDetector.Instance == null) return;
-
-        // Update left hand guide color
-        Color leftColor = FencePositionDetector.Instance.LeftHandQuality switch
+        if (leftGuideMaterial == null || rightGuideMaterial == null)
         {
-            FenceQuality.Good => goodColor,
-            FenceQuality.Partial => partialColor,
-            _ => absentColor
-        };
+            if (Time.time - lastColorLogTime > 1f)
+            {
+                Debug.LogWarning($"[FencePositionGuide] Materials null - left: {leftGuideMaterial == null}, right: {rightGuideMaterial == null}");
+            }
+            return;
+        }
+        if (leftHandGuide == null || rightHandGuide == null)
+        {
+            if (Time.time - lastColorLogTime > 1f)
+            {
+                Debug.LogWarning($"[FencePositionGuide] Guides null - left: {leftHandGuide == null}, right: {rightHandGuide == null}");
+            }
+            return;
+        }
+
+        // Get hand positions from HandTrackingState
+        bool leftInBox = false;
+        bool rightInBox = false;
+        float leftDist = -1f;
+        float rightDist = -1f;
+        Vector3 leftWristPos = Vector3.zero;
+        Vector3 rightWristPos = Vector3.zero;
+        bool leftTracked = false;
+        bool rightTracked = false;
+
+        if (HandTrackingState.Instance != null)
+        {
+            var leftHand = HandTrackingState.Instance.Left;
+            var rightHand = HandTrackingState.Instance.Right;
+
+            leftTracked = leftHand.IsTracked;
+            rightTracked = rightHand.IsTracked;
+
+            // Check if left hand is in left box
+            if (leftTracked)
+            {
+                leftWristPos = leftHand.WristPosition;
+                leftDist = Vector3.Distance(leftWristPos, leftHandGuide.transform.position);
+                leftInBox = leftDist < boxDetectionRadius;
+            }
+
+            // Check if right hand is in right box
+            if (rightTracked)
+            {
+                rightWristPos = rightHand.WristPosition;
+                rightDist = Vector3.Distance(rightWristPos, rightHandGuide.transform.position);
+                rightInBox = rightDist < boxDetectionRadius;
+            }
+        }
+        else
+        {
+            if (Time.time - lastColorLogTime > 1f)
+            {
+                Debug.LogWarning("[FencePositionGuide] HandTrackingState.Instance is NULL!");
+            }
+        }
+
+        LeftHandInBox = leftInBox;
+        RightHandInBox = rightInBox;
+
+        // Left hand: blue by default, green when in box
+        Color leftColor = leftInBox ? goodColor : guideColor;
         leftColor.a = guideOpacity;
-        leftGuideMaterial.color = leftColor;
+        SetMaterialColor(leftGuideMaterial, leftColor);
 
-        // Update right hand guide color
-        Color rightColor = FencePositionDetector.Instance.RightHandQuality switch
-        {
-            FenceQuality.Good => goodColor,
-            FenceQuality.Partial => partialColor,
-            _ => absentColor
-        };
+        // Right hand: blue by default, green when in box
+        Color rightColor = rightInBox ? goodColor : guideColor;
         rightColor.a = guideOpacity;
-        rightGuideMaterial.color = rightColor;
+        SetMaterialColor(rightGuideMaterial, rightColor);
+
+        // Detailed debug log every 0.5 seconds
+        if (Time.time - lastColorLogTime > 0.5f)
+        {
+            lastColorLogTime = Time.time;
+
+            string handTrackingStatus = HandTrackingState.Instance != null ? "EXISTS" : "NULL";
+
+            Debug.Log($"[FencePositionGuide] === HAND DETECTION DEBUG ===");
+            Debug.Log($"[FencePositionGuide] HandTrackingState: {handTrackingStatus}");
+            Debug.Log($"[FencePositionGuide] Left tracked: {leftTracked}, Right tracked: {rightTracked}");
+            Debug.Log($"[FencePositionGuide] Left box pos: {leftHandGuide.transform.position}");
+            Debug.Log($"[FencePositionGuide] Right box pos: {rightHandGuide.transform.position}");
+
+            if (leftTracked)
+                Debug.Log($"[FencePositionGuide] Left wrist: {leftWristPos}, dist: {leftDist:F3}m, inBox: {leftInBox} (threshold: {boxDetectionRadius}m)");
+            else
+                Debug.Log($"[FencePositionGuide] Left hand NOT TRACKED");
+
+            if (rightTracked)
+                Debug.Log($"[FencePositionGuide] Right wrist: {rightWristPos}, dist: {rightDist:F3}m, inBox: {rightInBox} (threshold: {boxDetectionRadius}m)");
+            else
+                Debug.Log($"[FencePositionGuide] Right hand NOT TRACKED");
+
+            Debug.Log($"[FencePositionGuide] Result - LeftInBox: {LeftHandInBox}, RightInBox: {RightHandInBox}, BothInBoxes: {BothHandsInBoxes}");
+        }
+    }
+
+    private void SetMaterialColor(Material mat, Color color)
+    {
+        if (mat.HasProperty("_BaseColor"))
+            mat.SetColor("_BaseColor", color);
+        if (mat.HasProperty("_Color"))
+            mat.SetColor("_Color", color);
+        mat.color = color;
     }
 
     /// <summary>
@@ -222,16 +359,47 @@ public class FencePositionGuide : MonoBehaviour
     {
         showGuide = visible;
 
+        // Ensure guides are created if they don't exist
+        if (visible && (leftHandGuide == null || rightHandGuide == null))
+        {
+            Debug.Log("[FencePositionGuide] Guides not created yet - creating now");
+            CreateGuideVisuals();
+        }
+
+        // Ensure we have player head reference
+        if (visible && playerHead == null)
+        {
+            if (HandTrackingState.Instance != null)
+                playerHead = HandTrackingState.Instance.HeadTransform;
+            if (playerHead == null)
+                playerHead = Camera.main?.transform;
+
+            Debug.Log($"[FencePositionGuide] PlayerHead: {(playerHead != null ? playerHead.name : "NULL")}");
+        }
+
         if (leftHandGuide != null)
             leftHandGuide.SetActive(visible);
+        else
+            Debug.LogWarning("[FencePositionGuide] leftHandGuide is NULL!");
+
         if (rightHandGuide != null)
             rightHandGuide.SetActive(visible);
-        if (instructionText != null)
-            instructionText.SetActive(visible);
+        else
+            Debug.LogWarning("[FencePositionGuide] rightHandGuide is NULL!");
 
         if (visible)
         {
-            Debug.Log("[FencePositionGuide] Guide shown - place hands in highlighted zones");
+            Debug.Log($"[FencePositionGuide] Guide shown - leftGuide={leftHandGuide != null}, rightGuide={rightHandGuide != null}, playerHead={playerHead != null}");
+
+            // Force update positions immediately
+            if (playerHead != null)
+            {
+                UpdateGuidePositions();
+            }
+        }
+        else
+        {
+            Debug.Log("[FencePositionGuide] Guide hidden");
         }
     }
 

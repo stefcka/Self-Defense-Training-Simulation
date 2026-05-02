@@ -21,6 +21,10 @@ public class HandTrackingState : MonoBehaviour
     [SerializeField] private OVRSkeleton leftSkeleton;
     [SerializeField] private OVRSkeleton rightSkeleton;
 
+    [Header("Controller Anchor Fallback")]
+    [SerializeField] private Transform leftHandAnchor;
+    [SerializeField] private Transform rightHandAnchor;
+
     [Header("Debug")]
     [SerializeField] private bool debugMode = false;
 
@@ -46,12 +50,50 @@ public class HandTrackingState : MonoBehaviour
         Instance = this;
     }
 
+    private bool handReferencesFound = false;
+
     private void Start()
     {
         FindHandReferences();
         FindHeadTransform();
         EnsureHandVisualizer();
         EnsurePlayerNavMeshObstacle();
+
+        // Log initial state for debugging
+        Debug.Log($"[HandTrackingState] Initialized - leftHand: {(leftHand != null ? leftHand.name : "NULL")}, rightHand: {(rightHand != null ? rightHand.name : "NULL")}");
+        Debug.Log($"[HandTrackingState] leftSkeleton: {(leftSkeleton != null ? leftSkeleton.name : "NULL")}, rightSkeleton: {(rightSkeleton != null ? rightSkeleton.name : "NULL")}");
+        Debug.Log($"[HandTrackingState] HeadTransform: {(HeadTransform != null ? HeadTransform.name : "NULL")}");
+
+        // Check controller status
+        bool leftController = OVRInput.IsControllerConnected(OVRInput.Controller.LTouch);
+        bool rightController = OVRInput.IsControllerConnected(OVRInput.Controller.RTouch);
+        Debug.Log($"[HandTrackingState] Controllers - Left: {leftController}, Right: {rightController}");
+
+        // Mark if we found valid anchors
+        handReferencesFound = (leftHandAnchor != null && rightHandAnchor != null);
+
+        // If not found, retry after delay (Building Blocks might initialize later)
+        if (!handReferencesFound)
+        {
+            Debug.Log("[HandTrackingState] Hand anchors not found yet, will retry in 0.5s");
+            Invoke(nameof(RetryFindHandReferences), 0.5f);
+        }
+    }
+
+    private void RetryFindHandReferences()
+    {
+        if (handReferencesFound) return;
+
+        Debug.Log("[HandTrackingState] Retrying to find hand references...");
+        FindHandReferences();
+
+        handReferencesFound = (leftHandAnchor != null && rightHandAnchor != null);
+
+        if (!handReferencesFound)
+        {
+            // Try one more time after a longer delay
+            Invoke(nameof(RetryFindHandReferences), 1f);
+        }
     }
 
     private void EnsureHandVisualizer()
@@ -78,38 +120,166 @@ public class HandTrackingState : MonoBehaviour
 
     private void FindHandReferences()
     {
+        // Try multiple approaches to find hand references
+
+        // Approach 1: Standard OVRCameraRig
+        var cameraRig = FindAnyObjectByType<OVRCameraRig>();
+        if (cameraRig != null)
+        {
+            leftHandAnchor = cameraRig.leftHandAnchor;
+            rightHandAnchor = cameraRig.rightHandAnchor;
+            Debug.Log($"[HandTrackingState] OVRCameraRig anchors - Left: {(leftHandAnchor != null)}, Right: {(rightHandAnchor != null)}");
+        }
+
+        // Approach 2: Search for Building Block hand anchors
+        if (leftHandAnchor == null || rightHandAnchor == null)
+        {
+            var leftAnchorObj = GameObject.Find("LeftHandAnchor");
+            var rightAnchorObj = GameObject.Find("RightHandAnchor");
+            if (leftAnchorObj != null) leftHandAnchor = leftAnchorObj.transform;
+            if (rightAnchorObj != null) rightHandAnchor = rightAnchorObj.transform;
+            Debug.Log($"[HandTrackingState] GameObject.Find anchors - Left: {(leftHandAnchor != null)}, Right: {(rightHandAnchor != null)}");
+        }
+
+        // Approach 3: Search for OVRInteractionComprehensive hands (Interaction SDK)
+        // These often have "LeftHand" or "RightHand" in their name
+        if (leftHandAnchor == null || (leftHandAnchor.position.sqrMagnitude < 0.01f))
+        {
+            var leftHandObj = GameObject.Find("LeftHand");
+            if (leftHandObj == null) leftHandObj = GameObject.Find("Left Hand");
+            if (leftHandObj == null) leftHandObj = GameObject.Find("LeftHandSynthetic");
+            if (leftHandObj != null)
+            {
+                leftHandAnchor = leftHandObj.transform;
+                Debug.Log($"[HandTrackingState] Found Interaction SDK left hand: {leftHandObj.name}");
+            }
+        }
+
+        if (rightHandAnchor == null || (rightHandAnchor.position.sqrMagnitude < 0.01f))
+        {
+            var rightHandObj = GameObject.Find("RightHand");
+            if (rightHandObj == null) rightHandObj = GameObject.Find("Right Hand");
+            if (rightHandObj == null) rightHandObj = GameObject.Find("RightHandSynthetic");
+            if (rightHandObj != null)
+            {
+                rightHandAnchor = rightHandObj.transform;
+                Debug.Log($"[HandTrackingState] Found Interaction SDK right hand: {rightHandObj.name}");
+            }
+        }
+
+        // Approach 4: Search for any OVRHand components in the scene
         if (leftHand == null || rightHand == null)
         {
-            var cameraRig = FindAnyObjectByType<OVRCameraRig>();
-            if (cameraRig != null)
+            var allOVRHands = FindObjectsByType<OVRHand>(FindObjectsInactive.Include);
+            foreach (var hand in allOVRHands)
             {
-                var leftAnchor = cameraRig.transform.Find("TrackingSpace/LeftHandAnchor");
-                var rightAnchor = cameraRig.transform.Find("TrackingSpace/RightHandAnchor");
-
-                if (leftAnchor != null)
+                string objName = hand.gameObject.name.ToLower();
+                if (objName.Contains("left") && leftHand == null)
                 {
-                    leftHand = leftAnchor.GetComponent<OVRHand>();
-                    leftSkeleton = leftAnchor.GetComponent<OVRSkeleton>();
+                    leftHand = hand;
+                    // Try to find skeleton on same object or in children
+                    leftSkeleton = hand.GetComponent<OVRSkeleton>();
+                    if (leftSkeleton == null)
+                        leftSkeleton = hand.GetComponentInChildren<OVRSkeleton>();
+                    if (leftHandAnchor == null) leftHandAnchor = hand.transform;
+                    Debug.Log($"[HandTrackingState] Found OVRHand for left: {hand.gameObject.name}, skeleton: {(leftSkeleton != null ? leftSkeleton.name : "NULL")}");
                 }
-
-                if (rightAnchor != null)
+                else if (objName.Contains("right") && rightHand == null)
                 {
-                    rightHand = rightAnchor.GetComponent<OVRHand>();
-                    rightSkeleton = rightAnchor.GetComponent<OVRSkeleton>();
+                    rightHand = hand;
+                    // Try to find skeleton on same object or in children
+                    rightSkeleton = hand.GetComponent<OVRSkeleton>();
+                    if (rightSkeleton == null)
+                        rightSkeleton = hand.GetComponentInChildren<OVRSkeleton>();
+                    if (rightHandAnchor == null) rightHandAnchor = hand.transform;
+                    Debug.Log($"[HandTrackingState] Found OVRHand for right: {hand.gameObject.name}, skeleton: {(rightSkeleton != null ? rightSkeleton.name : "NULL")}");
                 }
             }
         }
 
-        if (leftHand == null || rightHand == null)
+        // Approach 5: Search for OVRSkeleton components directly if not found
+        if (leftSkeleton == null || rightSkeleton == null)
         {
-#if UNITY_EDITOR
-            Debug.Log("HandTrackingState: OVRHand components not found. " +
-                     "This is expected when testing in Editor without a headset.");
-#else
-            Debug.LogWarning("HandTrackingState: Could not find OVRHand components. " +
-                           "Make sure OVRCameraRig is in the scene with hand tracking enabled.");
-#endif
+            var allSkeletons = FindObjectsByType<OVRSkeleton>(FindObjectsInactive.Include);
+            foreach (var skeleton in allSkeletons)
+            {
+                string objName = skeleton.gameObject.name.ToLower();
+                if (objName.Contains("left") && leftSkeleton == null)
+                {
+                    leftSkeleton = skeleton;
+                    if (leftHandAnchor == null) leftHandAnchor = skeleton.transform;
+                    Debug.Log($"[HandTrackingState] Found OVRSkeleton for left: {skeleton.gameObject.name}");
+                }
+                else if (objName.Contains("right") && rightSkeleton == null)
+                {
+                    rightSkeleton = skeleton;
+                    if (rightHandAnchor == null) rightHandAnchor = skeleton.transform;
+                    Debug.Log($"[HandTrackingState] Found OVRSkeleton for right: {skeleton.gameObject.name}");
+                }
+            }
         }
+
+        // Try to get skeleton from anchors if still not found
+        if (leftSkeleton == null && leftHandAnchor != null)
+        {
+            leftSkeleton = leftHandAnchor.GetComponentInChildren<OVRSkeleton>();
+        }
+        if (rightSkeleton == null && rightHandAnchor != null)
+        {
+            rightSkeleton = rightHandAnchor.GetComponentInChildren<OVRSkeleton>();
+        }
+
+        // Approach 6: Search ALL transforms for visual hands (last resort)
+        // The Interaction SDK may use differently named visual hand objects
+        if (rightHandAnchor == null || rightHandAnchor.position.sqrMagnitude < 0.01f)
+        {
+            Debug.Log("[HandTrackingState] Searching ALL transforms for right hand visual...");
+            var allTransforms = FindObjectsByType<Transform>(FindObjectsInactive.Exclude);
+            foreach (var t in allTransforms)
+            {
+                string name = t.name.ToLower();
+                // Look for visual/synthetic/tracked hand objects
+                if ((name.Contains("right") && name.Contains("hand")) ||
+                    name.Contains("rhand") ||
+                    (name.Contains("hand") && name.Contains("visual") && !name.Contains("left")))
+                {
+                    if (t.position.sqrMagnitude > 0.01f)
+                    {
+                        Debug.Log($"[HandTrackingState] Found visual right hand: {t.name} at {t.position}");
+                        rightHandAnchor = t;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (leftHandAnchor == null || leftHandAnchor.position.sqrMagnitude < 0.01f)
+        {
+            Debug.Log("[HandTrackingState] Searching ALL transforms for left hand visual...");
+            var allTransforms = FindObjectsByType<Transform>(FindObjectsInactive.Exclude);
+            foreach (var t in allTransforms)
+            {
+                string name = t.name.ToLower();
+                if ((name.Contains("left") && name.Contains("hand")) ||
+                    name.Contains("lhand") ||
+                    (name.Contains("hand") && name.Contains("visual") && !name.Contains("right")))
+                {
+                    if (t.position.sqrMagnitude > 0.01f)
+                    {
+                        Debug.Log($"[HandTrackingState] Found visual left hand: {t.name} at {t.position}");
+                        leftHandAnchor = t;
+                        break;
+                    }
+                }
+            }
+        }
+
+        // Final status log
+        Debug.Log($"[HandTrackingState] Final status:");
+        Debug.Log($"[HandTrackingState]   Left anchor: {(leftHandAnchor != null ? leftHandAnchor.name : "NULL")}");
+        Debug.Log($"[HandTrackingState]   Right anchor: {(rightHandAnchor != null ? rightHandAnchor.name : "NULL")}");
+        Debug.Log($"[HandTrackingState]   Left OVRHand: {(leftHand != null ? leftHand.name : "NULL")}");
+        Debug.Log($"[HandTrackingState]   Right OVRHand: {(rightHand != null ? rightHand.name : "NULL")}");
     }
 
     private void FindHeadTransform()
@@ -126,9 +296,151 @@ public class HandTrackingState : MonoBehaviour
         }
     }
 
+    private float lastDynamicSearchTime = 0f;
+
+    /// <summary>
+    /// Dynamically searches for hand visual transforms at runtime.
+    /// Called when anchor is missing or at origin.
+    /// </summary>
+    private void TryFindHandVisualDynamic(bool isLeft)
+    {
+        // Only search every 0.5 seconds to avoid performance impact
+        if (Time.time - lastDynamicSearchTime < 0.5f) return;
+        lastDynamicSearchTime = Time.time;
+
+        string handName = isLeft ? "left" : "right";
+
+        // Search for SkinnedMeshRenderers that represent visual hands
+        var skinnedMeshes = FindObjectsByType<SkinnedMeshRenderer>(FindObjectsInactive.Exclude);
+        foreach (var smr in skinnedMeshes)
+        {
+            string name = smr.gameObject.name.ToLower();
+            if (name.Contains(handName) && (name.Contains("hand") || name.Contains("mesh")))
+            {
+                if (smr.transform.position.sqrMagnitude > 0.01f)
+                {
+                    if (isLeft)
+                    {
+                        leftHandAnchor = smr.transform;
+                        Debug.Log($"[HandTrackingState] Dynamic: Found left hand mesh at {smr.transform.position}");
+                    }
+                    else
+                    {
+                        rightHandAnchor = smr.transform;
+                        Debug.Log($"[HandTrackingState] Dynamic: Found right hand mesh at {smr.transform.position}");
+                    }
+                    return;
+                }
+            }
+        }
+
+        // Search for any transform with valid position that looks like a hand
+        var allTransforms = FindObjectsByType<Transform>(FindObjectsInactive.Exclude);
+        foreach (var t in allTransforms)
+        {
+            string name = t.name.ToLower();
+            bool matches = false;
+
+            if (isLeft)
+            {
+                matches = (name.Contains("left") && name.Contains("hand")) ||
+                          name == "lhand" || name.Contains("lefthand") ||
+                          (name.Contains("hand") && name.Contains("l_"));
+            }
+            else
+            {
+                matches = (name.Contains("right") && name.Contains("hand")) ||
+                          name == "rhand" || name.Contains("righthand") ||
+                          (name.Contains("hand") && name.Contains("r_"));
+            }
+
+            if (matches && t.position.sqrMagnitude > 0.01f)
+            {
+                if (isLeft)
+                {
+                    leftHandAnchor = t;
+                    Debug.Log($"[HandTrackingState] Dynamic: Found left hand transform '{t.name}' at {t.position}");
+                }
+                else
+                {
+                    rightHandAnchor = t;
+                    Debug.Log($"[HandTrackingState] Dynamic: Found right hand transform '{t.name}' at {t.position}");
+                }
+                return;
+            }
+        }
+    }
+
+    private float lastDebugLogTime = 0f;
+
     private void Update()
     {
+        // Try to recover missing anchors dynamically
+        if (rightHandAnchor == null || rightHandAnchor.position.sqrMagnitude < 0.01f)
+        {
+            TryFindHandVisualDynamic(false);
+        }
+        if (leftHandAnchor == null || leftHandAnchor.position.sqrMagnitude < 0.01f)
+        {
+            TryFindHandVisualDynamic(true);
+        }
+
         UpdateHandStates();
+
+        // Periodic debug logging every 2 seconds
+        if (Time.time - lastDebugLogTime > 2f)
+        {
+            lastDebugLogTime = Time.time;
+
+            bool leftController = OVRInput.IsControllerConnected(OVRInput.Controller.LTouch);
+            bool rightController = OVRInput.IsControllerConnected(OVRInput.Controller.RTouch);
+
+            Debug.Log($"[HandTrackingState] === PERIODIC STATUS ===");
+            Debug.Log($"[HandTrackingState] Left - tracked: {Left.IsTracked}, wrist: {Left.WristPosition}");
+            Debug.Log($"[HandTrackingState] Right - tracked: {Right.IsTracked}, wrist: {Right.WristPosition}");
+            Debug.Log($"[HandTrackingState] Controllers - L: {leftController}, R: {rightController}");
+
+            // Show hand tracking availability
+            bool lHandConnected = OVRInput.IsControllerConnected(OVRInput.Controller.LHand);
+            bool rHandConnected = OVRInput.IsControllerConnected(OVRInput.Controller.RHand);
+            Debug.Log($"[HandTrackingState] Hand tracking - L: {lHandConnected}, R: {rHandConnected}");
+
+            // Log anchor positions
+            if (leftHandAnchor != null)
+                Debug.Log($"[HandTrackingState] Left anchor pos: {leftHandAnchor.position}");
+            else
+                Debug.Log($"[HandTrackingState] Left anchor: NULL");
+
+            if (rightHandAnchor != null)
+                Debug.Log($"[HandTrackingState] Right anchor pos: {rightHandAnchor.position}");
+            else
+                Debug.Log($"[HandTrackingState] Right anchor: NULL");
+
+            if (leftHand != null)
+            {
+                Debug.Log($"[HandTrackingState] OVRHand left.IsTracked: {leftHand.IsTracked}, pos: {leftHand.transform.position}");
+                if (leftHand.transform.parent != null)
+                    Debug.Log($"[HandTrackingState] OVRHand left parent: {leftHand.transform.parent.name} at {leftHand.transform.parent.position}");
+            }
+            if (rightHand != null)
+            {
+                Debug.Log($"[HandTrackingState] OVRHand right.IsTracked: {rightHand.IsTracked}, pos: {rightHand.transform.position}");
+                if (rightHand.transform.parent != null)
+                    Debug.Log($"[HandTrackingState] OVRHand right parent: {rightHand.transform.parent.name} at {rightHand.transform.parent.position}");
+            }
+
+            // Log hand controller positions from OVRInput
+            if (OVRInput.IsControllerConnected(OVRInput.Controller.LHand))
+            {
+                Vector3 lHandPos = OVRInput.GetLocalControllerPosition(OVRInput.Controller.LHand);
+                Debug.Log($"[HandTrackingState] OVRInput LHand connected, local pos: {lHandPos}");
+            }
+            if (OVRInput.IsControllerConnected(OVRInput.Controller.RHand))
+            {
+                Vector3 rHandPos = OVRInput.GetLocalControllerPosition(OVRInput.Controller.RHand);
+                Debug.Log($"[HandTrackingState] OVRInput RHand connected, local pos: {rHandPos}");
+            }
+        }
     }
 
     /// <summary>
@@ -160,23 +472,195 @@ public class HandTrackingState : MonoBehaviour
 
     private void UpdateSingleHandState(OVRHand hand, OVRSkeleton skeleton, HandState state, Vector3 previousWristPos)
     {
-        if (hand == null || skeleton == null)
+        bool isLeftHand = (state == Left);
+        OVRInput.Controller controller = isLeftHand ? OVRInput.Controller.LTouch : OVRInput.Controller.RTouch;
+        Transform handAnchor = isLeftHand ? leftHandAnchor : rightHandAnchor;
+
+        // PRIORITY 1: Use OVRSkeleton bones if available and hand is tracked
+        // This is the most accurate source for hand tracking
+        if (hand != null && hand.IsTracked)
         {
-            state.IsTracked = false;
+            if (skeleton == null)
+            {
+                if (Time.frameCount % 120 == 0)
+                    Debug.LogWarning($"[HandTrackingState] {(isLeftHand ? "Left" : "Right")} - OVRHand tracked but skeleton is NULL");
+            }
+            else
+            {
+                var bones = skeleton.Bones;
+                if (bones == null || bones.Count == 0)
+                {
+                    if (Time.frameCount % 120 == 0)
+                        Debug.LogWarning($"[HandTrackingState] {(isLeftHand ? "Left" : "Right")} - skeleton exists but bones null/empty");
+                }
+                else
+                {
+                    Vector3 wristPos = GetBonePosition(bones, OVRSkeleton.BoneId.Hand_WristRoot);
+                    if (Time.frameCount % 120 == 0)
+                    {
+                        Debug.Log($"[HandTrackingState] {(isLeftHand ? "Left" : "Right")} skeleton bones count: {bones.Count}, wristPos: {wristPos}");
+                    }
+                    if (wristPos.sqrMagnitude > 0.01f)
+                    {
+                        state.IsTracked = true;
+                        state.WristPosition = wristPos;
+                        state.Confidence = hand.HandConfidence;
+                        state.IsHighConfidence = hand.HandConfidence == OVRHand.TrackingConfidence.High;
+
+                        // Calculate velocity
+                        if (Time.deltaTime > 0 && previousWristPos.sqrMagnitude > 0.01f)
+                        {
+                            state.WristVelocity = (state.WristPosition - previousWristPos) / Time.deltaTime;
+                        }
+
+                        // Update finger data
+                        UpdateFingerData(bones, state);
+
+                        if (debugMode && Time.frameCount % 60 == 0)
+                        {
+                            Debug.Log($"[HandTrackingState] {(isLeftHand ? "Left" : "Right")} using skeleton wrist: {state.WristPosition}");
+                        }
+                        return;
+                    }
+                }
+            }
+        }
+
+        // PRIORITY 2: Try OVRInput hand tracking position (LHand/RHand) - MOST RELIABLE
+        // This gives correct world-space positions from Meta's hand tracking
+        OVRInput.Controller handController = isLeftHand ? OVRInput.Controller.LHand : OVRInput.Controller.RHand;
+        if (OVRInput.IsControllerConnected(handController))
+        {
+            Vector3 handPos = OVRInput.GetLocalControllerPosition(handController);
+            var cameraRig = FindAnyObjectByType<OVRCameraRig>();
+            if (cameraRig != null && cameraRig.trackingSpace != null)
+            {
+                handPos = cameraRig.trackingSpace.TransformPoint(handPos);
+            }
+            // Validate position is reasonable (above floor level)
+            if (handPos.sqrMagnitude > 0.01f && handPos.y > 0.3f)
+            {
+                state.IsTracked = true;
+                state.WristPosition = handPos;
+                state.IsHighConfidence = true;
+
+                if (Time.deltaTime > 0 && previousWristPos.sqrMagnitude > 0.01f)
+                {
+                    state.WristVelocity = (state.WristPosition - previousWristPos) / Time.deltaTime;
+                }
+
+                if (Time.frameCount % 60 == 0)
+                {
+                    Debug.Log($"[HandTrackingState] {(isLeftHand ? "Left" : "Right")} using OVRInput hand tracking: {state.WristPosition}");
+                }
+                return;
+            }
+        }
+
+        // PRIORITY 3: Try OVRInput controller position (Touch controllers)
+        if (OVRInput.IsControllerConnected(controller))
+        {
+            state.IsTracked = true;
+            state.WristPosition = OVRInput.GetLocalControllerPosition(controller);
+            var cameraRig = FindAnyObjectByType<OVRCameraRig>();
+            if (cameraRig != null && cameraRig.trackingSpace != null)
+            {
+                state.WristPosition = cameraRig.trackingSpace.TransformPoint(state.WristPosition);
+            }
+            state.IsHighConfidence = true;
+            if (debugMode && Time.frameCount % 60 == 0)
+            {
+                Debug.Log($"[HandTrackingState] {(isLeftHand ? "Left" : "Right")} using OVRInput controller: {state.WristPosition}");
+            }
             return;
         }
 
-        state.IsTracked = hand.IsTracked;
-        state.Confidence = hand.HandConfidence;
-        state.IsHighConfidence = hand.HandConfidence == OVRHand.TrackingConfidence.High;
+        // PRIORITY 4: Use hand anchor position directly
+        // Only if anchor position is reasonable (above floor, not at origin)
+        if (handAnchor != null)
+        {
+            Vector3 anchorPos = handAnchor.position;
+            // Validate: must be above 0.3m (not near floor) and not at origin
+            if (anchorPos.sqrMagnitude > 0.01f && anchorPos.y > 0.3f)
+            {
+                state.IsTracked = true;
+                state.WristPosition = anchorPos;
+                state.IsHighConfidence = true;
 
-        if (!state.IsTracked)
-            return;
+                if (Time.deltaTime > 0 && previousWristPos.sqrMagnitude > 0.01f)
+                {
+                    state.WristVelocity = (state.WristPosition - previousWristPos) / Time.deltaTime;
+                }
 
-        // Get bone transforms
+                if (debugMode && Time.frameCount % 60 == 0)
+                {
+                    Debug.Log($"[HandTrackingState] {(isLeftHand ? "Left" : "Right")} using anchor position: {state.WristPosition}");
+                }
+                return;
+            }
+        }
+
+        // PRIORITY 4: Use OVRHand transform position as last resort
+        if (hand != null && hand.IsTracked)
+        {
+            Vector3 handPos = hand.transform.position;
+            if (handPos.sqrMagnitude > 0.01f)
+            {
+                state.IsTracked = true;
+                state.WristPosition = handPos;
+                state.IsHighConfidence = true;
+
+                if (debugMode && Time.frameCount % 60 == 0)
+                {
+                    Debug.Log($"[HandTrackingState] {(isLeftHand ? "Left" : "Right")} using OVRHand transform: {state.WristPosition}");
+                }
+                return;
+            }
+
+            // Try parent transform (OVRHand might be child of actual tracked transform)
+            if (hand.transform.parent != null)
+            {
+                handPos = hand.transform.parent.position;
+                if (handPos.sqrMagnitude > 0.01f)
+                {
+                    state.IsTracked = true;
+                    state.WristPosition = handPos;
+                    state.IsHighConfidence = true;
+                    if (Time.frameCount % 60 == 0)
+                    {
+                        Debug.Log($"[HandTrackingState] {(isLeftHand ? "Left" : "Right")} using OVRHand parent: {state.WristPosition}");
+                    }
+                    return;
+                }
+            }
+        }
+
+        // No valid position found
+        state.IsTracked = false;
+
+        // Always log failure details to help diagnose
+        if (Time.frameCount % 60 == 0)
+        {
+            string handName = isLeftHand ? "Left" : "Right";
+            bool hasHand = hand != null;
+            bool handTracked = hand != null && hand.IsTracked;
+            bool hasSkeleton = skeleton != null;
+            int boneCount = (skeleton != null && skeleton.Bones != null) ? skeleton.Bones.Count : 0;
+            Vector3 anchorPos = handAnchor != null ? handAnchor.position : Vector3.zero;
+
+            Debug.LogWarning($"[HandTrackingState] {handName} - NO VALID POSITION! " +
+                $"OVRHand={hasHand}, IsTracked={handTracked}, Skeleton={hasSkeleton}, Bones={boneCount}, AnchorPos={anchorPos}");
+        }
+    }
+
+    // Keep the bone-reading code for when skeleton IS available
+    private void UpdateSingleHandStateWithSkeleton(OVRSkeleton skeleton, HandState state, Vector3 previousWristPos)
+    {
         var bones = skeleton.Bones;
         if (bones == null || bones.Count == 0)
+        {
             return;
+        }
 
         // Cache key joint positions
         state.WristPosition = GetBonePosition(bones, OVRSkeleton.BoneId.Hand_WristRoot);
@@ -252,6 +736,43 @@ public class HandTrackingState : MonoBehaviour
         float tipDist = Vector3.Distance(tip, wrist);
 
         return tipDist > mcpDist * 1.3f; // Tip should be at least 30% further
+    }
+
+    /// <summary>
+    /// Updates finger position and gesture data from skeleton bones.
+    /// Called when we have hand tracking data available alongside controller position.
+    /// </summary>
+    private void UpdateFingerData(IList<OVRBone> bones, HandState state)
+    {
+        // Cache key joint positions
+        state.IndexTipPosition = GetBonePosition(bones, OVRSkeleton.BoneId.Hand_IndexTip);
+        state.ThumbTipPosition = GetBonePosition(bones, OVRSkeleton.BoneId.Hand_ThumbTip);
+        state.MiddleTipPosition = GetBonePosition(bones, OVRSkeleton.BoneId.Hand_MiddleTip);
+        state.PalmPosition = GetBonePosition(bones, OVRSkeleton.BoneId.Hand_Middle1);
+
+        // Calculate palm normal
+        state.PalmNormal = CalculatePalmNormal(bones);
+
+        // Get finger curl states
+        state.IsIndexExtended = IsFingerExtended(bones, OVRSkeleton.BoneId.Hand_Index1, OVRSkeleton.BoneId.Hand_IndexTip);
+        state.IsMiddleExtended = IsFingerExtended(bones, OVRSkeleton.BoneId.Hand_Middle1, OVRSkeleton.BoneId.Hand_MiddleTip);
+        state.IsRingExtended = IsFingerExtended(bones, OVRSkeleton.BoneId.Hand_Ring1, OVRSkeleton.BoneId.Hand_RingTip);
+        state.IsPinkyExtended = IsFingerExtended(bones, OVRSkeleton.BoneId.Hand_Pinky1, OVRSkeleton.BoneId.Hand_PinkyTip);
+        state.IsThumbExtended = IsFingerExtended(bones, OVRSkeleton.BoneId.Hand_Thumb1, OVRSkeleton.BoneId.Hand_ThumbTip);
+
+        // Check for pinch gesture
+        float pinchDistance = Vector3.Distance(state.ThumbTipPosition, state.IndexTipPosition);
+        state.IsPinching = pinchDistance < 0.02f;
+
+        // Store finger positions for detailed analysis
+        state.IndexMCPPosition = GetBonePosition(bones, OVRSkeleton.BoneId.Hand_Index1);
+        state.IndexPIPPosition = GetBonePosition(bones, OVRSkeleton.BoneId.Hand_Index2);
+
+        // Calculate index finger pointing direction
+        if (state.IsIndexExtended)
+        {
+            state.IndexPointingDirection = (state.IndexTipPosition - state.IndexPIPPosition).normalized;
+        }
     }
 
     private void DebugDrawHands()

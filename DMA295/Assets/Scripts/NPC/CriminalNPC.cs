@@ -1,54 +1,73 @@
 using UnityEngine;
 using UnityEngine.AI;
+using System.Collections;
 
 /// <summary>
 /// Criminal NPC - Phase 2 predatory violence antagonist.
-/// Uses a behavior tree that reacts to player's Cooper state.
 ///
-/// Per TDD Section 4.2:
-/// The behavior tree evaluates player awareness (Cooper state) and adjusts
-/// behavior accordingly. Higher awareness causes hesitation or abort.
+/// Behavior Flow:
+/// 1. Approach player while playing Boundary Test Probes
+/// 2. When reaching green ring range, show fence position boxes
+/// 3. If player assumes fence AND says boundary phrase → backs off, plays Face-Saving Exit, leaves
+/// 4. If player doesn't comply → escalates with Threat Lines, then Face-Saving Exit and leaves
 /// </summary>
 public class CriminalNPC : NPCBase
 {
     public enum CriminalState
     {
         Idle,
-        Approach,
-        Interview,
-        Positioning,
-        BoundaryTest_Verbal,
-        BoundaryTest_HalfStep,
-        BoundaryTest_PurseGlance,
-        ExecuteTheft,
-        Flee,
-        Abort,
-        Hesitate
+        Approaching,        // Walking toward player, playing boundary probes
+        WaitingForResponse, // At green range, waiting for player to set boundary
+        Escalating,         // Player didn't respond, playing threat lines
+        BackingOff,         // Player set boundary, backing off to 3m
+        Exiting,            // Playing face-saving exit and leaving
+        Complete
     }
 
     [Header("Criminal Settings")]
-    [SerializeField] private float approachSpeed = 1.0f; // Slow, controlled
-    [SerializeField] private float fleeSpeed = 4f;
+    [SerializeField] private float approachSpeed = 1.2f;
+    [SerializeField] private float backOffSpeed = 1.0f;
+    [SerializeField] private float exitSpeed = 1.5f;
+    [SerializeField] private float confrontationDistance = 1f; // Distance to stop and confront player
+    [SerializeField] private float showBoxesDistance = 3f;     // Distance at which to show fence boxes
+    [SerializeField] private float backOffDistance = 3f;       // Distance to back off to when player sets boundary
 
     [Header("References")]
     [SerializeField] private Transform exitPoint;
     [SerializeField] private NavMeshAgent navAgent;
-    [SerializeField] private OldLadyNPC oldLady;
 
     [Header("State")]
     [SerializeField] private CriminalState criminalState = CriminalState.Idle;
-    [SerializeField] private int boundaryTestPhase = 0;
-    [SerializeField] private bool playerHeldBoundary = true;
 
-    [Header("Voice Lines")]
-    [SerializeField] private AudioClip interviewLine; // "Hey, you got the time?"
-    [SerializeField] private AudioClip pretextLine; // "Ma'am, I think you dropped..."
-    [SerializeField] private AudioClip boundaryResponse; // "Hey, I'm just trying to help"
+    [Header("Timing")]
+    [SerializeField] private float waitForResponseTimeout = 3f; // How long to wait for player response
+    [SerializeField] private float timeBetweenLines = 2f; // Pause between voice lines
 
+    // Audio clips loaded at runtime
+    private AudioClip[] boundaryProbes;
+    private AudioClip[] escalationThreats;
+    private AudioClip[] faceSavingExits;
+
+    // State tracking
+    private int currentProbeIndex = 0;
+    private int currentThreatIndex = 0;
+    private int currentExitIndex = 0;
     private float stateTimer = 0f;
-    private CooperState lastObservedCooperState = CooperState.White;
-    private bool playerIntervened = false;
-    private Vector3 originalPosition;
+    private float lastLineTime = 0f;
+    private bool playerSetBoundary = false;
+    private bool playerSaidPhrase = false;
+    private bool fenceBoxesShown = false;
+    private Vector3 backOffPosition;
+
+    // Boundary phrases the player can say
+    private readonly string[] boundaryPhrases = {
+        "give me space",
+        "stay back",
+        "stop right there",
+        "back off",
+        "stop",
+        "back up"
+    };
 
     protected override void Awake()
     {
@@ -63,9 +82,7 @@ public class CriminalNPC : NPCBase
     {
         base.Start();
 
-        if (oldLady == null)
-            oldLady = FindAnyObjectByType<OldLadyNPC>();
-
+        // Find exit point
         if (exitPoint == null)
         {
             var exitObj = GameObject.Find("CriminalExit");
@@ -73,97 +90,68 @@ public class CriminalNPC : NPCBase
                 exitPoint = exitObj.transform;
         }
 
-        // Load audio from NPCAudioLoader if not assigned in inspector
-        LoadAudioFromLoader();
+        // Load audio clips
+        LoadAudio();
 
-        EventBus.Subscribe<VerbalCommandIssuedEvent>(OnVerbalCommand);
-        EventBus.Subscribe<FenceStateChangedEvent>(OnFenceStateChanged);
+        // Subscribe to voice events
+        EventBus.Subscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognized);
     }
 
-    private void LoadAudioFromLoader()
+    private void LoadAudio()
     {
         if (NPCAudioLoader.Instance == null)
         {
-            Debug.LogWarning("[CriminalNPC] NPCAudioLoader not found, using inspector-assigned audio.");
+            Debug.LogWarning("[CriminalNPC] NPCAudioLoader not found");
             return;
         }
 
-        // Load interview line (opening lines)
-        if (interviewLine == null)
-        {
-            interviewLine = NPCAudioLoader.Instance.GetRandomClip("Male_Criminal_NPC", "C_Male_Opening");
-            Debug.Log($"[CriminalNPC] Loaded interview clip: {interviewLine != null}");
-        }
+        boundaryProbes = NPCAudioLoader.Instance.GetCriminalBoundaryTest();
+        escalationThreats = NPCAudioLoader.Instance.GetCriminalThreat();
+        faceSavingExits = NPCAudioLoader.Instance.GetCriminalFaceSaving();
 
-        // Load pretext line (charm and niceness)
-        if (pretextLine == null)
-        {
-            pretextLine = NPCAudioLoader.Instance.GetRandomClip("Male_Criminal_NPC", "C_Male_Charm and Niceness");
-            Debug.Log($"[CriminalNPC] Loaded pretext clip: {pretextLine != null}");
-        }
-
-        // Load boundary response (discounting no)
-        if (boundaryResponse == null)
-        {
-            boundaryResponse = NPCAudioLoader.Instance.GetRandomClip("Male_Criminal_NPC", "C_Male_Discounting No");
-            Debug.Log($"[CriminalNPC] Loaded boundary response clip: {boundaryResponse != null}");
-        }
+        Debug.Log($"[CriminalNPC] Loaded audio - Probes: {boundaryProbes?.Length ?? 0}, " +
+                  $"Threats: {escalationThreats?.Length ?? 0}, Exits: {faceSavingExits?.Length ?? 0}");
     }
 
     private void OnDestroy()
     {
-        EventBus.Unsubscribe<VerbalCommandIssuedEvent>(OnVerbalCommand);
-        EventBus.Unsubscribe<FenceStateChangedEvent>(OnFenceStateChanged);
+        EventBus.Unsubscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognized);
     }
 
     public override void Activate()
     {
         base.Activate();
-        originalPosition = transform.position;
-        SetState(CriminalState.Approach);
+
+        // Ensure rings are visible
+        if (DistanceRingRenderer.Instance != null)
+        {
+            DistanceRingRenderer.Instance.Activate();
+        }
+
+        SetState(CriminalState.Approaching);
+        Debug.Log("[CriminalNPC] Activated - beginning approach");
     }
 
     protected override void UpdateBehavior()
     {
         stateTimer += Time.deltaTime;
 
-        // Read player state
-        if (CooperStateTracker.Instance != null)
-        {
-            lastObservedCooperState = CooperStateTracker.Instance.CurrentState;
-        }
-
-        // Behavior tree evaluation
-        EvaluateBehaviorTree();
-
-        // State-specific updates
         switch (criminalState)
         {
-            case CriminalState.Approach:
-                UpdateApproach();
+            case CriminalState.Approaching:
+                UpdateApproaching();
                 break;
-            case CriminalState.Interview:
-                UpdateInterview();
+            case CriminalState.WaitingForResponse:
+                UpdateWaitingForResponse();
                 break;
-            case CriminalState.Positioning:
-                UpdatePositioning();
+            case CriminalState.Escalating:
+                UpdateEscalating();
                 break;
-            case CriminalState.BoundaryTest_Verbal:
-            case CriminalState.BoundaryTest_HalfStep:
-            case CriminalState.BoundaryTest_PurseGlance:
-                UpdateBoundaryTest();
+            case CriminalState.BackingOff:
+                UpdateBackingOff();
                 break;
-            case CriminalState.ExecuteTheft:
-                UpdateExecuteTheft();
-                break;
-            case CriminalState.Flee:
-                UpdateFlee();
-                break;
-            case CriminalState.Abort:
-                UpdateAbort();
-                break;
-            case CriminalState.Hesitate:
-                UpdateHesitate();
+            case CriminalState.Exiting:
+                UpdateExiting();
                 break;
         }
 
@@ -176,402 +164,310 @@ public class CriminalNPC : NPCBase
 
     private void SetState(CriminalState newState)
     {
+        Debug.Log($"[CriminalNPC] State: {criminalState} -> {newState}");
         criminalState = newState;
         stateTimer = 0f;
         ChangeState(newState.ToString());
     }
 
-    #region Behavior Tree
+    #region State Updates
 
-    private void EvaluateBehaviorTree()
+    private void UpdateApproaching()
     {
-        // Skip if in terminal states
-        if (criminalState == CriminalState.Flee ||
-            criminalState == CriminalState.Abort ||
-            criminalState == CriminalState.ExecuteTheft)
-            return;
+        if (navAgent == null || playerHead == null) return;
 
-        // Sequence 1: Abort if player in Red state
-        if (lastObservedCooperState == CooperState.Red)
+        navAgent.speed = approachSpeed;
+        navAgent.isStopped = false;
+
+        // Walk toward player
+        Vector3 targetPos = playerHead.position;
+        targetPos.y = transform.position.y;
+        navAgent.SetDestination(targetPos);
+
+        // Look at player while approaching
+        LookAtPlayer();
+
+        // Play boundary probes while walking
+        if (!IsSpeaking && Time.time - lastLineTime > timeBetweenLines)
         {
-            if (criminalState != CriminalState.Abort)
+            PlayNextBoundaryProbe();
+        }
+
+        // Check distance to player
+        float distance = GetDistanceToPlayer();
+
+        // Show fence boxes when reaching showBoxesDistance (3m)
+        if (!fenceBoxesShown && distance <= showBoxesDistance)
+        {
+            if (FencePositionGuide.Instance != null)
             {
-                Debug.Log("[CriminalNPC] Player in Red state - aborting");
-                SetState(CriminalState.Abort);
+                FencePositionGuide.Instance.SetGuideVisible(true);
+                fenceBoxesShown = true;
+                Debug.Log("[CriminalNPC] Showing fence position boxes");
             }
+        }
+
+        // Check if player sets boundary while approaching
+        if (fenceBoxesShown)
+        {
+            bool inFencePosition = FencePositionGuide.Instance != null &&
+                                   FencePositionGuide.Instance.BothHandsInBoxes;
+
+            if (inFencePosition && playerSaidPhrase)
+            {
+                Debug.Log("[CriminalNPC] Player set boundary during approach - backing off");
+                playerSetBoundary = true;
+                CalculateBackOffPosition();
+                SetState(CriminalState.BackingOff);
+                return;
+            }
+        }
+
+        // When we reach confrontation distance (1m), stop and wait for response
+        if (distance <= confrontationDistance)
+        {
+            navAgent.isStopped = true;
+            Debug.Log("[CriminalNPC] Reached confrontation distance - waiting for player response");
+            SetState(CriminalState.WaitingForResponse);
+        }
+    }
+
+    private void UpdateWaitingForResponse()
+    {
+        if (navAgent != null)
+            navAgent.isStopped = true;
+
+        LookAtPlayer();
+
+        // Check if player has set boundary (fence position + verbal command)
+        bool inFencePosition = FencePositionGuide.Instance != null &&
+                               FencePositionGuide.Instance.BothHandsInBoxes;
+
+        if (inFencePosition && playerSaidPhrase)
+        {
+            // Player successfully set boundary!
+            Debug.Log("[CriminalNPC] Player set boundary - backing off");
+            playerSetBoundary = true;
+
+            // Calculate back off position (3m away from player)
+            CalculateBackOffPosition();
+            SetState(CriminalState.BackingOff);
             return;
         }
 
-        // Sequence 2: Hesitate if player in Orange state
-        if (lastObservedCooperState == CooperState.Orange)
+        // Timeout - player didn't respond, escalate
+        if (stateTimer > waitForResponseTimeout)
         {
-            if (criminalState != CriminalState.Hesitate &&
-                criminalState != CriminalState.BoundaryTest_Verbal &&
-                criminalState != CriminalState.BoundaryTest_HalfStep &&
-                criminalState != CriminalState.BoundaryTest_PurseGlance)
-            {
-                Debug.Log("[CriminalNPC] Player in Orange state - hesitating");
-                SetState(CriminalState.Hesitate);
-            }
+            Debug.Log("[CriminalNPC] No response from player - escalating");
+            SetState(CriminalState.Escalating);
+        }
+    }
+
+    private void UpdateEscalating()
+    {
+        if (navAgent != null)
+            navAgent.isStopped = true;
+
+        LookAtPlayer();
+
+        // Check if player sets boundary during escalation
+        bool inFencePosition = FencePositionGuide.Instance != null &&
+                               FencePositionGuide.Instance.BothHandsInBoxes;
+
+        if (inFencePosition && playerSaidPhrase)
+        {
+            Debug.Log("[CriminalNPC] Player set boundary during escalation - backing off");
+            playerSetBoundary = true;
+            CalculateBackOffPosition();
+            SetState(CriminalState.BackingOff);
             return;
         }
 
-        // Sequence 3/4: Continue approach based on Yellow/White state
-        // (handled in state-specific updates)
+        // Play escalation threats
+        if (!IsSpeaking && Time.time - lastLineTime > timeBetweenLines)
+        {
+            if (currentThreatIndex < (escalationThreats?.Length ?? 0))
+            {
+                PlayNextThreat();
+            }
+            else
+            {
+                // Finished all threats, player didn't comply - exit anyway
+                Debug.Log("[CriminalNPC] Finished escalation - exiting");
+                SetState(CriminalState.Exiting);
+            }
+        }
+    }
+
+    private void UpdateBackingOff()
+    {
+        if (navAgent == null) return;
+
+        navAgent.speed = backOffSpeed;
+        navAgent.isStopped = false;
+        navAgent.SetDestination(backOffPosition);
+
+        // Face player while backing off
+        LookAtPlayer();
+
+        // Check if reached back off position
+        if (!navAgent.pathPending && navAgent.remainingDistance < 0.5f)
+        {
+            Debug.Log("[CriminalNPC] Reached back off position - starting exit");
+            SetState(CriminalState.Exiting);
+        }
+    }
+
+    private void UpdateExiting()
+    {
+        if (navAgent == null) return;
+
+        // Play face-saving exit lines while leaving
+        if (!IsSpeaking && Time.time - lastLineTime > timeBetweenLines)
+        {
+            if (currentExitIndex < Mathf.Min(3, faceSavingExits?.Length ?? 0))
+            {
+                PlayNextExitLine();
+            }
+        }
+
+        navAgent.speed = exitSpeed;
+        navAgent.isStopped = false;
+
+        if (exitPoint != null)
+        {
+            navAgent.SetDestination(exitPoint.position);
+
+            if (!navAgent.pathPending && navAgent.remainingDistance < 1f)
+            {
+                SignalComplete();
+            }
+        }
+        else
+        {
+            // No exit point, just walk away from player
+            Vector3 awayFromPlayer = transform.position + (transform.position - playerHead.position).normalized * 10f;
+            navAgent.SetDestination(awayFromPlayer);
+
+            if (stateTimer > 8f)
+            {
+                SignalComplete();
+            }
+        }
     }
 
     #endregion
 
-    #region State Updates
+    #region Audio Playback
 
-    private void UpdateApproach()
+    private void PlayNextBoundaryProbe()
     {
-        if (navAgent == null) return;
+        if (boundaryProbes == null || currentProbeIndex >= boundaryProbes.Length)
+            return;
 
-        navAgent.speed = approachSpeed;
-
-        // Walk past player toward old lady
-        if (playerHead != null)
+        AudioClip clip = boundaryProbes[currentProbeIndex];
+        if (clip != null)
         {
-            // First approach player for interview
-            float distToPlayer = GetDistanceToPlayer();
-
-            if (distToPlayer > 4f)
-            {
-                navAgent.SetDestination(playerHead.position + playerHead.forward * 2f);
-            }
-            else
-            {
-                SetState(CriminalState.Interview);
-            }
+            Speak(clip);
+            Debug.Log($"[CriminalNPC] Playing Boundary Probe {currentProbeIndex + 1}/{boundaryProbes.Length}");
         }
+
+        currentProbeIndex++;
+        lastLineTime = Time.time;
     }
 
-    private void UpdateInterview()
+    private void PlayNextThreat()
     {
-        // Stop and deliver probe question
-        if (navAgent != null)
-            navAgent.isStopped = true;
+        if (escalationThreats == null || currentThreatIndex >= escalationThreats.Length)
+            return;
 
-        LookAtPlayer();
-
-        // Play interview line
-        if (stateTimer < 0.1f && interviewLine != null)
+        AudioClip clip = escalationThreats[currentThreatIndex];
+        if (clip != null)
         {
-            Speak(interviewLine);
+            Speak(clip);
+            Debug.Log($"[CriminalNPC] Playing Threat {currentThreatIndex + 1}/{escalationThreats.Length}");
         }
 
-        // Wait for response or timeout
-        if (stateTimer > 4f)
-        {
-            if (navAgent != null)
-                navAgent.isStopped = false;
-
-            SetState(CriminalState.Positioning);
-        }
+        currentThreatIndex++;
+        lastLineTime = Time.time;
     }
 
-    private void UpdatePositioning()
+    private void PlayNextExitLine()
     {
-        // Move toward old lady
-        if (oldLady != null && navAgent != null)
+        if (faceSavingExits == null || currentExitIndex >= faceSavingExits.Length)
+            return;
+
+        AudioClip clip = faceSavingExits[currentExitIndex];
+        if (clip != null)
         {
-            Vector3 targetPos = oldLady.transform.position + Vector3.right * 0.8f;
-            navAgent.SetDestination(targetPos);
-
-            // Play pretext when close
-            if (Vector3.Distance(transform.position, targetPos) < 1f)
-            {
-                if (!IsSpeaking && pretextLine != null)
-                {
-                    Speak(pretextLine);
-                }
-
-                // Check if player intervenes
-                if (playerIntervened)
-                {
-                    boundaryTestPhase = 1;
-                    SetState(CriminalState.BoundaryTest_Verbal);
-                }
-                else if (stateTimer > 5f)
-                {
-                    // No intervention, execute theft
-                    SetState(CriminalState.ExecuteTheft);
-                }
-            }
-        }
-    }
-
-    private void UpdateBoundaryTest()
-    {
-        // Three-phase boundary testing sequence
-        switch (boundaryTestPhase)
-        {
-            case 1: // Verbal probe
-                UpdateBoundaryTest_Verbal();
-                break;
-            case 2: // Half-step
-                UpdateBoundaryTest_HalfStep();
-                break;
-            case 3: // Purse glance
-                UpdateBoundaryTest_PurseGlance();
-                break;
-            default:
-                // Invalid phase - reset to phase 1 or exit boundary testing
-                Debug.LogWarning($"[CriminalNPC] Invalid boundaryTestPhase: {boundaryTestPhase}, resetting to phase 1");
-                boundaryTestPhase = 1;
-                break;
-        }
-    }
-
-    private void UpdateBoundaryTest_Verbal()
-    {
-        // Respond dismissively
-        if (stateTimer < 0.1f && boundaryResponse != null)
-        {
-            Speak(boundaryResponse);
+            Speak(clip);
+            Debug.Log($"[CriminalNPC] Playing Face-Saving Exit {currentExitIndex + 1}/3");
         }
 
-        LookAtPlayer();
-
-        // Check if player maintains fence
-        bool playerMaintained = CheckPlayerMaintainsBoundary();
-
-        if (stateTimer > 3f)
-        {
-            if (playerMaintained)
-            {
-                // Player held, advance to next test
-                boundaryTestPhase = 2;
-                SetState(CriminalState.BoundaryTest_HalfStep);
-            }
-            else
-            {
-                // Player wavered, proceed with crime
-                playerHeldBoundary = false;
-                SetState(CriminalState.ExecuteTheft);
-            }
-        }
-    }
-
-    private void UpdateBoundaryTest_HalfStep()
-    {
-        // Take a half-step toward player
-        if (stateTimer < 0.5f && navAgent != null)
-        {
-            Vector3 stepToward = transform.position + GetDirectionToPlayer() * 0.5f;
-            navAgent.SetDestination(stepToward);
-        }
-        else if (navAgent != null)
-        {
-            navAgent.isStopped = true;
-        }
-
-        bool playerMaintained = CheckPlayerMaintainsBoundary();
-
-        if (stateTimer > 3f)
-        {
-            if (playerMaintained)
-            {
-                boundaryTestPhase = 3;
-                SetState(CriminalState.BoundaryTest_PurseGlance);
-            }
-            else
-            {
-                playerHeldBoundary = false;
-                SetState(CriminalState.ExecuteTheft);
-            }
-        }
-    }
-
-    private void UpdateBoundaryTest_PurseGlance()
-    {
-        // Glance at purse (animation trigger)
-        SetAnimatorTrigger("PurseGlance");
-
-        bool playerMaintained = CheckPlayerMaintainsBoundary();
-
-        if (stateTimer > 3f)
-        {
-            if (playerMaintained)
-            {
-                // Player held through all three probes - abort
-                Debug.Log("[CriminalNPC] Player held through all boundary tests - aborting");
-                SetState(CriminalState.Abort);
-            }
-            else
-            {
-                playerHeldBoundary = false;
-                SetState(CriminalState.ExecuteTheft);
-            }
-        }
-    }
-
-    private void UpdateExecuteTheft()
-    {
-        // Shove-grab-flee sequence
-        SetAnimatorTrigger("ShoveGrabFlee");
-
-        // Notify old lady
-        EventBus.Publish(new NPCInteractionEvent
-        {
-            NPCId = npcId,
-            InteractionType = "CriminalShove",
-            Timestamp = Time.time
-        });
-
-        // Trigger Black state for player
-        if (CooperStateTracker.Instance != null)
-        {
-            CooperStateTracker.Instance.TriggerBlackState();
-        }
-
-        if (stateTimer > 1f)
-        {
-            SetState(CriminalState.Flee);
-        }
-    }
-
-    private void UpdateFlee()
-    {
-        if (navAgent != null)
-        {
-            navAgent.isStopped = false;
-            navAgent.speed = fleeSpeed;
-
-            if (exitPoint != null)
-            {
-                navAgent.SetDestination(exitPoint.position);
-
-                if (navAgent.remainingDistance < 1f)
-                {
-                    SignalPhaseComplete();
-                }
-            }
-            else
-            {
-                navAgent.SetDestination(transform.position + transform.forward * 20f);
-
-                if (stateTimer > 5f)
-                {
-                    SignalPhaseComplete();
-                }
-            }
-        }
-    }
-
-    private void UpdateAbort()
-    {
-        // Disengage animation, walk away calmly
-        SetAnimatorTrigger("Disengage");
-
-        if (navAgent != null)
-        {
-            navAgent.isStopped = false;
-            navAgent.speed = approachSpeed;
-
-            if (exitPoint != null)
-            {
-                navAgent.SetDestination(exitPoint.position);
-
-                if (navAgent.remainingDistance < 1f)
-                {
-                    SignalPhaseComplete();
-                }
-            }
-        }
-    }
-
-    private void UpdateHesitate()
-    {
-        // Pause, reposition
-        if (navAgent != null)
-        {
-            navAgent.isStopped = true;
-        }
-
-        // Wait and reassess
-        if (stateTimer > 4f)
-        {
-            // Re-read Cooper state
-            if (lastObservedCooperState == CooperState.Red)
-            {
-                SetState(CriminalState.Abort);
-            }
-            else if (lastObservedCooperState == CooperState.Orange)
-            {
-                // Still Orange, continue hesitating or try repositioning
-                stateTimer = 0f;
-
-                // Reposition to different angle
-                if (navAgent != null && oldLady != null)
-                {
-                    Vector3 newPos = oldLady.transform.position +
-                        Quaternion.Euler(0, Random.Range(-90, 90), 0) * Vector3.forward * 2f;
-                    navAgent.isStopped = false;
-                    navAgent.SetDestination(newPos);
-                }
-            }
-            else
-            {
-                // Player dropped to Yellow/White, resume approach
-                if (navAgent != null)
-                    navAgent.isStopped = false;
-                SetState(CriminalState.Positioning);
-            }
-        }
+        currentExitIndex++;
+        lastLineTime = Time.time;
     }
 
     #endregion
 
     #region Helpers
 
-    private bool CheckPlayerMaintainsBoundary()
+    private void CalculateBackOffPosition()
     {
-        // Check fence position
-        bool hasFence = FencePositionDetector.Instance != null &&
-                       FencePositionDetector.Instance.CurrentQuality >= FenceQuality.Partial;
+        if (playerHead == null) return;
 
-        // Check if player is still focused on criminal
-        bool isFocused = IsPlayerLookingAt(45f);
+        // Calculate position 3m away from player, in opposite direction from player
+        Vector3 directionFromPlayer = (transform.position - playerHead.position).normalized;
+        directionFromPlayer.y = 0;
 
-        // Check if player stepped back (would be a waver)
-        // For now, simplified check
-        return hasFence && isFocused;
+        backOffPosition = playerHead.position + directionFromPlayer * backOffDistance;
+        backOffPosition.y = transform.position.y;
+
+        Debug.Log($"[CriminalNPC] Back off position: {backOffPosition}");
     }
 
-    private void OnVerbalCommand(VerbalCommandIssuedEvent e)
+    private void OnVoicePhraseRecognized(VoicePhraseRecognizedEvent e)
     {
-        if (e.Phase == VerbalPhase.Tell || e.Phase == VerbalPhase.Escalated ||
-            e.Phase == VerbalPhase.Intervention)
+        if (criminalState != CriminalState.WaitingForResponse &&
+            criminalState != CriminalState.Escalating)
+            return;
+
+        string phrase = e.Phrase.ToLower();
+
+        foreach (string boundaryPhrase in boundaryPhrases)
         {
-            playerIntervened = true;
+            if (phrase.Contains(boundaryPhrase))
+            {
+                Debug.Log($"[CriminalNPC] Player said boundary phrase: \"{e.Phrase}\"");
+                playerSaidPhrase = true;
+                return;
+            }
         }
     }
 
-    private void OnFenceStateChanged(FenceStateChangedEvent e)
+    private void SignalComplete()
     {
-        // React to fence going down during boundary test
-        if (e.NewQuality == FenceQuality.Absent &&
-            (criminalState == CriminalState.BoundaryTest_Verbal ||
-             criminalState == CriminalState.BoundaryTest_HalfStep ||
-             criminalState == CriminalState.BoundaryTest_PurseGlance))
-        {
-            playerHeldBoundary = false;
-        }
-    }
+        SetState(CriminalState.Complete);
 
-    private void SignalPhaseComplete()
-    {
+        // Hide fence position guide
+        if (FencePositionGuide.Instance != null)
+        {
+            FencePositionGuide.Instance.SetGuideVisible(false);
+        }
+
+        // Signal scenario state machine
         if (ScenarioStateMachine.Instance != null)
         {
             ScenarioStateMachine.Instance.AdvanceToNextState();
         }
 
+        // Despawn
         if (NPCManager.Instance != null)
         {
             NPCManager.Instance.DespawnNPC(this);
         }
+
+        Debug.Log($"[CriminalNPC] Complete - Player set boundary: {playerSetBoundary}");
     }
 
     #endregion

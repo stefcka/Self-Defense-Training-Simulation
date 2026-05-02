@@ -281,6 +281,7 @@ public enum ScenarioState
     Phase1Instructions,
     Phase1_SocialViolence,
     Phase1_Resolution,
+    Phase2Instructions,
     Phase2_CriminalEntry,
     Phase2_Interview,
     Phase2_Approach,
