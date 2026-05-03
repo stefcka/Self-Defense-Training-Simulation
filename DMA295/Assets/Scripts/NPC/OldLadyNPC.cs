@@ -250,6 +250,26 @@ public class OldLadyNPC : NPCBase
         stateTimer = 0f;
         ChangeState(newState.ToString());
 
+        // For seated states, stop NavAgent immediately before animation triggers
+        if (newState == OldLadyState.Idle ||
+            newState == OldLadyState.SitDown ||
+            newState == OldLadyState.Distressed_P1 ||
+            newState == OldLadyState.Recovering ||
+            newState == OldLadyState.Distressed_P2)
+        {
+            if (navAgent != null && navAgent.isOnNavMesh)
+            {
+                navAgent.isStopped = true;
+                navAgent.velocity = Vector3.zero;
+                navAgent.ResetPath();
+            }
+            // Disable root motion to prevent animator from moving character
+            if (animator != null)
+            {
+                animator.applyRootMotion = false;
+            }
+        }
+
         // Trigger animations
         if (animator != null)
         {
@@ -331,11 +351,14 @@ public class OldLadyNPC : NPCBase
         {
             navAgent.isStopped = true;
             navAgent.velocity = Vector3.zero;
+            if (navAgent.hasPath)
+                navAgent.ResetPath();
         }
 
-        // Set animator to sitting idle
+        // Disable root motion and set animator to sitting idle
         if (animator != null)
         {
+            animator.applyRootMotion = false;
             SetAnimatorFloat("Speed", 0f);
         }
 
@@ -426,11 +449,14 @@ public class OldLadyNPC : NPCBase
         {
             navAgent.isStopped = true;
             navAgent.velocity = Vector3.zero;
+            if (navAgent.hasPath)
+                navAgent.ResetPath();
         }
 
-        // Set animator to sitting (no walking)
+        // Disable root motion and set animator to sitting (no walking)
         if (animator != null)
         {
+            animator.applyRootMotion = false;
             SetAnimatorFloat("Speed", 0f);
         }
 
@@ -452,11 +478,14 @@ public class OldLadyNPC : NPCBase
         {
             navAgent.isStopped = true;
             navAgent.velocity = Vector3.zero;
+            if (navAgent.hasPath)
+                navAgent.ResetPath();
         }
 
-        // Set animator to sitting (no walking)
+        // Disable root motion and set animator to sitting (no walking)
         if (animator != null)
         {
+            animator.applyRootMotion = false;
             SetAnimatorFloat("Speed", 0f);
         }
 
@@ -471,11 +500,14 @@ public class OldLadyNPC : NPCBase
         {
             navAgent.isStopped = true;
             navAgent.velocity = Vector3.zero;
+            if (navAgent.hasPath)
+                navAgent.ResetPath();
         }
 
-        // Set animator to sitting (no walking)
+        // Disable root motion and set animator to sitting (no walking)
         if (animator != null)
         {
+            animator.applyRootMotion = false;
             SetAnimatorFloat("Speed", 0f);
         }
 
