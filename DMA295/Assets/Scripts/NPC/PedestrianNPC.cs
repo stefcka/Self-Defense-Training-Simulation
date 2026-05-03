@@ -44,10 +44,10 @@ public class PedestrianNPC : NPCBase
     private int currentMutteringIndex = 0;
     private bool navMeshWarningLogged = false;
 
-    // Green ring warning tracking
-    private const float GREEN_ZONE_MAX = 3f;  // Same as DistanceRingRenderer greenZoneMax
-    private float timeInGreenZone = 0f;
+    // Zone warning tracking
     private float lastGreenZoneWarningTime = 0f;
+    private float yellowZoneStopDuration = 2f; // Stop for 2 seconds when player enters yellow zone
+    private bool stoppedForYellowZone = false;
 
     private void LoadMutteringClips()
     {
@@ -106,15 +106,36 @@ public class PedestrianNPC : NPCBase
     private void CheckGreenZoneWarning()
     {
         if (!isActive) return;
+        if (DistanceRingRenderer.Instance == null) return;
 
         float dist = GetDistanceToPlayer();
+        float yellowZoneMax = DistanceRingRenderer.Instance.YellowZoneMax;
+        float greenZoneMax = DistanceRingRenderer.Instance.GreenZoneMax;
 
-        if (dist <= GREEN_ZONE_MAX)
+        // Yellow zone check - stop and face player for 2 seconds
+        if (dist <= yellowZoneMax && !stoppedForYellowZone)
         {
-            timeInGreenZone += Time.deltaTime;
+            if (pedestrianState != PedestrianState.StopClose &&
+                pedestrianState != PedestrianState.Exit &&
+                pedestrianState != PedestrianState.Idle)
+            {
+                Debug.Log($"[PedestrianNPC] Player entered yellow zone at {dist:F2}m - stopping for 2 seconds");
+                stoppedForYellowZone = true;
+                SetState(PedestrianState.StopClose);
+                return;
+            }
+        }
+        else if (dist > yellowZoneMax)
+        {
+            // Reset yellow zone flag when player exits
+            stoppedForYellowZone = false;
+        }
 
-            // Warn every second while player is in green zone
-            if (timeInGreenZone >= 1f && Time.time - lastGreenZoneWarningTime >= 1f)
+        // Green zone check - warn immediately and every second
+        if (dist <= greenZoneMax)
+        {
+            // Warn immediately on entry and every second thereafter
+            if (Time.time - lastGreenZoneWarningTime >= 1f)
             {
                 if (HeadsUpDisplay.Instance != null)
                 {
@@ -122,11 +143,6 @@ public class PedestrianNPC : NPCBase
                 }
                 lastGreenZoneWarningTime = Time.time;
             }
-        }
-        else
-        {
-            // Reset timer when player exits green zone
-            timeInGreenZone = 0f;
         }
     }
 
@@ -419,6 +435,12 @@ public class PedestrianNPC : NPCBase
             navAgent.isStopped = true;
         }
 
+        // Set animator to Idle (Speed = 0)
+        if (animator != null)
+        {
+            SetAnimatorFloat("Speed", 0f);
+        }
+
         // Face the player while stopped
         if (playerHead != null)
         {
@@ -431,10 +453,11 @@ public class PedestrianNPC : NPCBase
             }
         }
 
-        // After duration (1.5 seconds), sidestep around player
-        if (stateTimer >= stopCloseDuration)
+        // After duration (2 seconds for yellow zone, 1.5 seconds otherwise), sidestep around player
+        float requiredDuration = stoppedForYellowZone ? yellowZoneStopDuration : stopCloseDuration;
+        if (stateTimer >= requiredDuration)
         {
-            Debug.Log("[PedestrianNPC] Finished facing player, starting dodge");
+            Debug.Log($"[PedestrianNPC] Finished facing player after {requiredDuration}s, starting dodge");
             SetState(PedestrianState.Sidestep);
         }
     }
@@ -567,6 +590,12 @@ public class PedestrianNPC : NPCBase
 
     private void UpdateExit()
     {
+        // Wait for any audio to finish before exiting
+        if (IsSpeaking)
+        {
+            return;
+        }
+
         // Signal scenario to advance
         if (ScenarioStateMachine.Instance != null)
         {

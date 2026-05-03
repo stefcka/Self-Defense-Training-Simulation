@@ -309,12 +309,12 @@ public class OldLadyNPC : NPCBase
         if (navAgent != null && navAgent.isOnNavMesh)
             navAgent.isStopped = true;
 
-        // Spawn purse next to her on the bench
-        if (stateTimer > 0.5f && purseInstance == null)
-        {
-            Debug.Log("[OldLadyNPC] SitDown timer elapsed, spawning purse...");
-            SpawnPurse();
-        }
+        // Purse spawning disabled
+        // if (stateTimer > 0.5f && purseInstance == null)
+        // {
+        //     Debug.Log("[OldLadyNPC] SitDown timer elapsed, spawning purse...");
+        //     SpawnPurse();
+        // }
 
         // Transition to idle after animation
         if (stateTimer > 2f)
@@ -326,6 +326,19 @@ public class OldLadyNPC : NPCBase
 
     private void UpdateIdle()
     {
+        // Stay seated - ensure NavAgent is stopped
+        if (navAgent != null && navAgent.isOnNavMesh)
+        {
+            navAgent.isStopped = true;
+            navAgent.velocity = Vector3.zero;
+        }
+
+        // Set animator to sitting idle
+        if (animator != null)
+        {
+            SetAnimatorFloat("Speed", 0f);
+        }
+
         // Arrival audio already played during Enter state (walk to bench)
         // Just signal scenario to advance once seated
         if (!hasPlayedArrivalLine && stateTimer > 0.5f)
@@ -408,6 +421,19 @@ public class OldLadyNPC : NPCBase
 
     private void UpdateDistressed_P1()
     {
+        // Stay seated on bench - do not move
+        if (navAgent != null && navAgent.isOnNavMesh)
+        {
+            navAgent.isStopped = true;
+            navAgent.velocity = Vector3.zero;
+        }
+
+        // Set animator to sitting (no walking)
+        if (animator != null)
+        {
+            SetAnimatorFloat("Speed", 0f);
+        }
+
         // Reacting to homeless harassment
         SetAnimatorBool("IsDistressed", true);
 
@@ -421,12 +447,38 @@ public class OldLadyNPC : NPCBase
 
     private void UpdateRecovering()
     {
+        // Stay seated on bench - do not move
+        if (navAgent != null && navAgent.isOnNavMesh)
+        {
+            navAgent.isStopped = true;
+            navAgent.velocity = Vector3.zero;
+        }
+
+        // Set animator to sitting (no walking)
+        if (animator != null)
+        {
+            SetAnimatorFloat("Speed", 0f);
+        }
+
         SetAnimatorBool("IsDistressed", false);
         // Calmer but shaken
     }
 
     private void UpdateDistressed_P2()
     {
+        // Stay seated on bench - do not move
+        if (navAgent != null && navAgent.isOnNavMesh)
+        {
+            navAgent.isStopped = true;
+            navAgent.velocity = Vector3.zero;
+        }
+
+        // Set animator to sitting (no walking)
+        if (animator != null)
+        {
+            SetAnimatorFloat("Speed", 0f);
+        }
+
         // Growing discomfort as Criminal approaches
         SetAnimatorBool("IsDistressed", true);
     }

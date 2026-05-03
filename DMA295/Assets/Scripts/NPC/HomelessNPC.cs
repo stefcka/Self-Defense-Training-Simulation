@@ -456,7 +456,7 @@ public class HomelessNPC : NPCBase
         if (navAgent == null || !navAgent.isOnNavMesh)
         {
             Debug.LogWarning("[HomelessNPC] Wander: No navAgent or not on NavMesh");
-            if (stateTimer > 5f)
+            if (stateTimer > 5f && !IsSpeaking)
             {
                 SignalPhaseComplete();
                 Deactivate();
@@ -477,8 +477,16 @@ public class HomelessNPC : NPCBase
             }
 
             // Only check arrival after path is computed and we've been walking for at least 1 second
-            if (!navAgent.pathPending && navAgent.hasPath && stateTimer > 1f && navAgent.remainingDistance < 1f)
+            bool reachedExit = !navAgent.pathPending && navAgent.hasPath && stateTimer > 1f && navAgent.remainingDistance < 1f;
+            if (reachedExit)
             {
+                // Wait for audio to finish before exiting
+                if (IsSpeaking)
+                {
+                    navAgent.isStopped = true;
+                    return;
+                }
+
                 Debug.Log("[HomelessNPC] Reached exit point - despawning");
                 SignalPhaseComplete();
                 Deactivate();
@@ -490,7 +498,7 @@ public class HomelessNPC : NPCBase
             // Just walk away
             navAgent.SetDestination(transform.position + transform.forward * 10f);
 
-            if (stateTimer > 10f)
+            if (stateTimer > 10f && !IsSpeaking)
             {
                 SignalPhaseComplete();
                 Deactivate();

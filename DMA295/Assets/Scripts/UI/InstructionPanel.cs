@@ -5,7 +5,8 @@ using System.Collections;
 using System.Collections.Generic;
 
 /// <summary>
-/// Displays instruction panels at key scenario states.
+/// Display component for instruction panels.
+/// Used by InstructionalPauseManager to show pauses at key scenario moments.
 /// Panel is dismissed by saying "start scenario" or pressing controller buttons.
 /// </summary>
 public class InstructionPanel : MonoBehaviour
@@ -24,21 +25,6 @@ public class InstructionPanel : MonoBehaviour
     [SerializeField] private float distanceFromCamera = 2f;
     [SerializeField] private float verticalOffset = 0f;
 
-    [Header("Instructions Content")]
-    [SerializeField] private InstructionContent arrivalContent;
-    [SerializeField] private InstructionContent pedestrianContent;
-    [SerializeField] private InstructionContent phase1Content;
-    [SerializeField] private InstructionContent phase2Content;
-
-    [System.Serializable]
-    public class InstructionContent
-    {
-        public string Title = "Instructions";
-        [TextArea(5, 15)]
-        public string Body = "";
-        public string Subtitle = ""; // If empty, defaults to last sentence of Body
-    }
-
     private Transform cameraTransform;
     private bool isShowing = false;
     private ScenarioState currentInstructionState;
@@ -49,10 +35,9 @@ public class InstructionPanel : MonoBehaviour
     private OVRHand rightHand;
     private bool wasPinching = false;
 
-    // Fence position requirement for Phase 2
+    // Fence position requirement
     private bool requiresFencePosition = false;
     private float fenceHoldTime = 0f;
-    private const float RequiredFenceHoldTime = 3f;
     private bool fenceRequirementMet = false;
 
     private void Awake()
@@ -63,8 +48,6 @@ public class InstructionPanel : MonoBehaviour
             return;
         }
         Instance = this;
-
-        InitializeDefaultContent();
     }
 
     private void Start()
@@ -72,29 +55,17 @@ public class InstructionPanel : MonoBehaviour
         FindCamera();
         CreateUIIfNeeded();
 
-        EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
         EventBus.Subscribe<KeywordDetectedEvent>(OnKeywordDetected);
-        EventBus.Subscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognized);
 
         // Initially hidden
         HidePanel();
 
-        Debug.Log("[InstructionPanel] Started and subscribed to events");
-
-        // Check if we missed the Arrival state (scenario already started)
-        if (ScenarioStateMachine.Instance != null &&
-            ScenarioStateMachine.Instance.CurrentState == ScenarioState.Arrival)
-        {
-            Debug.Log("[InstructionPanel] Scenario already in Arrival state - showing panel");
-            ShowPanel(arrivalContent, ScenarioState.Arrival);
-        }
+        Debug.Log("[InstructionPanel] Started - display component ready");
     }
 
     private void OnDestroy()
     {
-        EventBus.Unsubscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
         EventBus.Unsubscribe<KeywordDetectedEvent>(OnKeywordDetected);
-        EventBus.Unsubscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognized);
 
         // Ensure we exit keyword mode if destroyed while showing
         if (isShowing && VoiceInputManager.Instance != null)
@@ -149,10 +120,10 @@ public class InstructionPanel : MonoBehaviour
 
         if (inFencePosition)
         {
-            fenceHoldTime += Time.deltaTime;
+            fenceHoldTime += Time.unscaledDeltaTime; // Use unscaled time since game may be frozen
 
-            // Update prompt with progress every frame (shows 0.1s precision)
-            float remaining = RequiredFenceHoldTime - fenceHoldTime;
+            // Update prompt with progress every frame
+            float remaining = requiredFenceHoldTime - fenceHoldTime;
             if (remaining > 0)
             {
                 if (promptText != null)
@@ -162,14 +133,22 @@ public class InstructionPanel : MonoBehaviour
                 }
             }
 
-            if (fenceHoldTime >= RequiredFenceHoldTime)
+            if (fenceHoldTime >= requiredFenceHoldTime)
             {
                 fenceRequirementMet = true;
-                Debug.Log("[InstructionPanel] Fence position held for 3 seconds - requirement met");
+                Debug.Log($"[InstructionPanel] Fence position held for {requiredFenceHoldTime}s - requirement met");
 
                 if (promptText != null)
                 {
-                    promptText.text = "Say \"START SCENARIO\" to continue";
+                    // If there's a next slide, prompt for that; otherwise prompt for start
+                    if (hasNextSlide)
+                    {
+                        promptText.text = "Say \"NEXT SLIDE\" to continue";
+                    }
+                    else
+                    {
+                        promptText.text = "Say \"START SCENARIO\" to continue";
+                    }
                     promptText.color = new Color(0.5f, 1f, 0.5f); // Green when ready
                 }
             }
@@ -185,7 +164,7 @@ public class InstructionPanel : MonoBehaviour
 
             if (promptText != null)
             {
-                promptText.text = "Hold FENCE POSITION for 3 seconds";
+                promptText.text = $"Hold FENCE POSITION for {requiredFenceHoldTime:F0} seconds";
                 promptText.color = new Color(1f, 0.5f, 0.5f); // Red when not in position
             }
         }
@@ -249,62 +228,6 @@ public class InstructionPanel : MonoBehaviour
         }
 
         Debug.Log("[InstructionPanel] Input polling coroutine ended");
-    }
-
-    private void InitializeDefaultContent()
-    {
-        if (arrivalContent == null || string.IsNullOrEmpty(arrivalContent.Body))
-        {
-            arrivalContent = new InstructionContent
-            {
-                Title = "Welcome to StandGuard VR",
-                Subtitle = "Do a 360 degree 'lifeguard scan' in 2-4 seconds.",
-                Body = "You've just arrived at a bus stop to wait for your ride.\n\n" +
-                       "In this training, you'll practice situational awareness and de-escalation techniques.\n\n" +
-                       "Your first exercise is: Do a 360 degree 'lifeguard scan' in 2-4 seconds.\n\n"
-            };
-        }
-
-        if (pedestrianContent == null || string.IsNullOrEmpty(pedestrianContent.Body))
-        {
-            pedestrianContent = new InstructionContent
-            {
-                Title = "Pedestrian Approaching",
-                Subtitle = "Stay outside their green ring.",
-                Body = "A pedestrian is about to walk by.\n\n" +
-                       "Practice maintaining awareness without staring.\n\n" +
-                       "Notice how they move through the space, but keep scanning.\n\n" +
-                       "Move to stay outside their green ring.\n\n" +
-                       "Stay relaxed but alert - Condition Yellow."
-            };
-        }
-
-        if (phase1Content == null || string.IsNullOrEmpty(phase1Content.Body))
-        {
-            phase1Content = new InstructionContent
-            {
-                Title = "Phase 1: Social Violence",
-                Subtitle= "Practice verbal boundaries.",
-                Body = "Someone is approaching who may need help - or may be testing boundaries.\n\n" +
-                       "Use these phrases:\n\n" +
-                       " - I don't know what time it is.\n" +
-                       " - I don't have any money\n" +
-                       " - I'm not from around here.\n"
-            };
-        }
-        if (phase2Content == null || string.IsNullOrEmpty(phase2Content.Body))
-        {
-            phase2Content = new InstructionContent
-            {
-                Title = "Phase 2: Social Violence",
-                Subtitle = "Practice Fence Position and verbal boundaries.",
-                Body = "Use Fence Position: Hold hands up at shoulder level, palms out - a non-threatening barrier that sets boundaries.\n\n" +
-                       "Use these phrases:\n\n" +
-                       " - Please give me some space.\n" +
-                       " - Stay back.\n" +
-                       " - Stop right there.\n\n"
-            };
-        }
     }
 
     private void FindCamera()
@@ -496,101 +419,69 @@ public class InstructionPanel : MonoBehaviour
         panelCanvas.transform.Rotate(0, 180, 0);
     }
 
-    private void OnScenarioStateChanged(ScenarioStateChangedEvent e)
-    {
-        Debug.Log($"[InstructionPanel] State changed: {e.PreviousState} -> {e.NewState}, isShowing={isShowing}");
-
-        switch (e.NewState)
-        {
-            case ScenarioState.Arrival:
-                Debug.Log("[InstructionPanel] Showing Arrival panel");
-                ShowPanel(arrivalContent, ScenarioState.Arrival);
-                break;
-
-            case ScenarioState.PedestrianInstructions:
-                Debug.Log("[InstructionPanel] Showing PedestrianInstructions panel");
-                ShowPanel(pedestrianContent, ScenarioState.PedestrianInstructions);
-                break;
-
-            case ScenarioState.Phase1Instructions:
-                Debug.Log("[InstructionPanel] Showing Phase1Instructions panel");
-                ShowPanel(phase1Content, ScenarioState.Phase1Instructions);
-                break;
-
-            case ScenarioState.Phase2Instructions:
-                Debug.Log("[InstructionPanel] Showing Phase2Instructions panel");
-                ShowPanel(phase2Content, ScenarioState.Phase2Instructions);
-                break;
-
-            default:
-                Debug.Log($"[InstructionPanel] State {e.NewState} does not show instructions");
-                break;
-        }
-    }
-
-    /// <summary>
-    /// Called when any voice phrase is recognized (works in any voice mode).
-    /// Used to detect "skip scenario" command during Arrival.
-    /// </summary>
-    private void OnVoicePhraseRecognized(VoicePhraseRecognizedEvent e)
-    {
-        string lower = e.Phrase.ToLower();
-
-        // Check for "skip" command - only works during Arrival instruction panel
-        if (lower.Contains("skip") && isShowing && currentInstructionState == ScenarioState.Arrival)
-        {
-            Debug.Log($"[InstructionPanel] SKIP detected in phrase '{e.Phrase}' during Arrival - jumping to Phase2Instructions");
-            SkipToPhase2();
-        }
-    }
-
     /// <summary>
     /// Called when a keyword is detected in Keyword mode.
     /// This is more reliable than waiting for full phrase recognition.
     /// </summary>
     private void OnKeywordDetected(KeywordDetectedEvent e)
     {
-        Debug.Log($"[InstructionPanel] OnKeywordDetected: keyword='{e.Keyword}', phrase='{e.FullPhrase}', isShowing={isShowing}, requiresFence={requiresFencePosition}, fenceMet={fenceRequirementMet}");
+        Debug.Log($"[InstructionPanel] OnKeywordDetected: keyword='{e.Keyword}', phrase='{e.FullPhrase}', isShowing={isShowing}, hasNextSlide={hasNextSlide}");
 
         if (!isShowing)
         {
             return;
         }
 
-        // Handle "skip" keyword - only during Arrival state
-        if (e.Keyword.ToLower() == "skip" && currentInstructionState == ScenarioState.Arrival)
-        {
-            Debug.Log("[InstructionPanel] SKIP keyword detected during Arrival - jumping to Phase2Instructions");
-            SkipToPhase2();
-            return;
-        }
+        string keyword = e.Keyword.ToLower();
+        string phrase = e.FullPhrase.ToLower();
 
-        // Check if fence requirement must be met first
+        // Check if fence requirement must be met first (blocks ALL keywords until met)
         if (requiresFencePosition && !fenceRequirementMet)
         {
             Debug.Log("[InstructionPanel] Keyword detected but fence requirement not met - ignoring");
             return;
         }
 
-        // Any keyword match dismisses the panel
+        // Handle "next slide" for pauses with sequences
+        if (hasNextSlide)
+        {
+            // Check for "next" or "slide" keywords, or phrase containing "next slide"
+            if (keyword == "next" || keyword == "slide" || phrase.Contains("next slide"))
+            {
+                Debug.Log("[InstructionPanel] NEXT SLIDE detected - advancing to next pause");
+                AdvanceToNextSlide();
+                return;
+            }
+        }
+
+        // Ignore "next" and "slide" keywords if there's no next slide (race condition protection)
+        if (!hasNextSlide && (keyword == "next" || keyword == "slide"))
+        {
+            Debug.Log($"[InstructionPanel] Ignoring '{keyword}' - no next slide available");
+            return;
+        }
+
+        // Any other keyword match dismisses the panel (start, scenario, continue)
         Debug.Log($"[InstructionPanel] Dismissed via keyword '{e.Keyword}' in phrase '{e.FullPhrase}'");
         DismissPanel();
     }
 
-    /// <summary>
-    /// Skips directly to Phase2Instructions state.
-    /// </summary>
-    private void SkipToPhase2()
+    public void HidePanel()
     {
-        Debug.Log($"[InstructionPanel] SkipToPhase2 called. Current state: {(ScenarioStateMachine.Instance != null ? ScenarioStateMachine.Instance.CurrentState.ToString() : "NULL")}");
-
         isShowing = false;
+        hasNextSlide = false;
 
         // Stop input polling coroutine
         if (inputPollingCoroutine != null)
         {
             StopCoroutine(inputPollingCoroutine);
             inputPollingCoroutine = null;
+        }
+
+        // Exit Keyword mode if hiding while showing
+        if (VoiceInputManager.Instance != null && VoiceInputManager.Instance.CurrentMode == VoiceMode.Keyword)
+        {
+            VoiceInputManager.Instance.ExitKeywordMode();
         }
 
         if (panelRoot != null)
@@ -607,161 +498,11 @@ public class InstructionPanel : MonoBehaviour
         requiresFencePosition = false;
         fenceHoldTime = 0f;
         fenceRequirementMet = false;
-
-        // Exit Keyword mode
-        if (VoiceInputManager.Instance != null)
-        {
-            VoiceInputManager.Instance.ExitKeywordMode();
-        }
-
-        // Jump directly to Phase2Instructions
-        if (ScenarioStateMachine.Instance != null)
-        {
-            Debug.Log("[InstructionPanel] Transitioning directly to Phase2Instructions");
-            ScenarioStateMachine.Instance.TransitionTo(ScenarioState.Phase2Instructions);
-        }
-    }
-
-    public void ShowPanel(InstructionContent content, ScenarioState state)
-    {
-        if (content == null)
-        {
-            Debug.LogWarning($"[InstructionPanel] ShowPanel called with null content for {state}");
-            return;
-        }
-
-        FindCamera();
-        currentInstructionState = state;
-
-        // Reset fence position tracking
-        fenceHoldTime = 0f;
-        fenceRequirementMet = false;
-
-        // Phase 2 requires fence position to be held for 3 seconds
-        requiresFencePosition = (state == ScenarioState.Phase2Instructions);
-
-        // Show/hide fence position guide based on requirement
-        if (requiresFencePosition)
-        {
-            // Ensure FencePositionDetector exists for hand tracking
-            if (FencePositionDetector.Instance == null)
-            {
-                var existingDetector = FindAnyObjectByType<FencePositionDetector>();
-                if (existingDetector == null)
-                {
-                    Debug.Log("[InstructionPanel] Creating FencePositionDetector at runtime");
-                    GameObject detectorObj = new GameObject("FencePositionDetector");
-                    detectorObj.AddComponent<FencePositionDetector>();
-                }
-            }
-
-            // Find or create FencePositionGuide
-            if (FencePositionGuide.Instance == null)
-            {
-                var existing = FindAnyObjectByType<FencePositionGuide>();
-                if (existing == null)
-                {
-                    Debug.Log("[InstructionPanel] Creating FencePositionGuide at runtime");
-                    GameObject guideObj = new GameObject("FencePositionGuide");
-                    guideObj.AddComponent<FencePositionGuide>();
-                }
-            }
-
-            if (FencePositionGuide.Instance != null)
-            {
-                FencePositionGuide.Instance.SetGuideVisible(true);
-                Debug.Log("[InstructionPanel] Showing FencePositionGuide for Phase 2");
-            }
-        }
-        else if (FencePositionGuide.Instance != null)
-        {
-            FencePositionGuide.Instance.SetGuideVisible(false);
-        }
-
-        if (titleText != null)
-            titleText.text = content.Title;
-        else
-            Debug.LogWarning("[InstructionPanel] titleText is null!");
-
-        // Set subtitle - default to last sentence of body if empty
-        if (subtitleText != null)
-        {
-            string subtitle = content.Subtitle;
-            if (string.IsNullOrEmpty(subtitle))
-            {
-                subtitle = GetLastSentence(content.Body);
-            }
-            subtitleText.text = subtitle;
-        }
-        else
-            Debug.LogWarning("[InstructionPanel] subtitleText is null!");
-
-        if (bodyText != null)
-            bodyText.text = content.Body;
-        else
-            Debug.LogWarning("[InstructionPanel] bodyText is null!");
-
-        if (panelRoot != null)
-            panelRoot.SetActive(true);
-        else
-            Debug.LogWarning("[InstructionPanel] panelRoot is null!");
-
-        if (panelCanvas != null)
-            panelCanvas.gameObject.SetActive(true);
-        else
-            Debug.LogWarning("[InstructionPanel] panelCanvas is null!");
-
-        // DON'T freeze time - it breaks voice and controller input
-        // Instead, we'll let the scenario state machine wait for panel dismissal
-        // Time.timeScale = 0f;  // REMOVED - causes dictation timeout and controller detection failure
-
-        // Enter Keyword mode for reliable voice detection
-        // This uses aggressive dictation restart and simple keyword matching
-        if (VoiceInputManager.Instance != null)
-        {
-            Debug.Log("[InstructionPanel] Entering Keyword mode for instruction panel");
-            VoiceInputManager.Instance.EnterKeywordMode();
-        }
-        else
-        {
-            Debug.LogWarning("[InstructionPanel] VoiceInputManager.Instance is null!");
-        }
-
-        isShowing = true;
-        PositionPanel();
-
-        // Set initial prompt text based on requirements
-        if (promptText != null)
-        {
-            if (requiresFencePosition)
-            {
-                promptText.text = "Hold FENCE POSITION for 3 seconds";
-                promptText.color = new Color(1f, 0.5f, 0.5f); // Red until in position
-            }
-            else
-            {
-                promptText.text = "Say \"START SCENARIO\" to continue";
-                promptText.color = new Color(0.5f, 0.8f, 1f); // Default blue
-            }
-        }
-
-        // Start input polling coroutine (runs even when time frozen)
-        if (inputPollingCoroutine != null)
-        {
-            StopCoroutine(inputPollingCoroutine);
-        }
-        inputPollingCoroutine = StartCoroutine(InputPollingCoroutine());
-
-        Debug.Log($"[InstructionPanel] === PANEL SHOWING ===");
-        Debug.Log($"[InstructionPanel]   State: {state}");
-        Debug.Log($"[InstructionPanel]   Title: {content.Title}");
-        Debug.Log($"[InstructionPanel]   Camera: {(cameraTransform != null ? cameraTransform.name : "NULL")}");
-        Debug.Log($"[InstructionPanel]   Position: {(panelCanvas != null ? panelCanvas.transform.position.ToString() : "NULL")}");
     }
 
     public void DismissPanel()
     {
-        Debug.Log($"[InstructionPanel] DismissPanel called. isShowing={isShowing}, currentInstructionState={currentInstructionState}");
+        Debug.Log($"[InstructionPanel] DismissPanel called. isShowing={isShowing}");
 
         if (!isShowing)
         {
@@ -770,6 +511,7 @@ public class InstructionPanel : MonoBehaviour
         }
 
         isShowing = false;
+        hasNextSlide = false;
 
         // Stop input polling coroutine
         if (inputPollingCoroutine != null)
@@ -801,96 +543,193 @@ public class InstructionPanel : MonoBehaviour
             VoiceInputManager.Instance.ExitKeywordMode();
         }
 
-        // Advance to next state
-        if (ScenarioStateMachine.Instance != null)
+        // Call the dismiss callback (InstructionalPauseManager handles state machine advancement)
+        var callback = onPauseDismiss;
+        onPauseDismiss = null;
+        onNextSlide = null;
+        callback?.Invoke();
+    }
+
+    public bool IsShowing => isShowing;
+
+    #region Pause Display (Unified)
+
+    private System.Action onPauseDismiss;
+    private System.Action onNextSlide;
+    private bool hasNextSlide = false;
+    private float requiredFenceHoldTime = 3f;
+
+    /// <summary>
+    /// Shows a pause on the instruction panel. This is the unified method used by InstructionalPauseManager.
+    /// </summary>
+    /// <param name="title">Panel title</param>
+    /// <param name="content">Main body content</param>
+    /// <param name="tip">Subtitle/tip text</param>
+    /// <param name="promptOverride">Custom prompt text (null for default)</param>
+    /// <param name="onNextSlideCallback">Called when user says "next slide" (null if no next slide)</param>
+    /// <param name="onDismissCallback">Called when dismissed</param>
+    /// <param name="requiresFence">If true, requires fence position hold before dismissal</param>
+    /// <param name="fenceHoldTime">How long to hold fence position (default 3s)</param>
+    public void ShowPause(string title, string content, string tip, string promptOverride,
+        System.Action onNextSlideCallback, System.Action onDismissCallback,
+        bool requiresFence = false, float fenceHoldTime = 3f)
+    {
+        onPauseDismiss = onDismissCallback;
+        onNextSlide = onNextSlideCallback;
+        hasNextSlide = onNextSlideCallback != null;
+
+        // Fence position requirement
+        requiresFencePosition = requiresFence;
+        this.fenceHoldTime = 0f;
+        fenceRequirementMet = false;
+        requiredFenceHoldTime = fenceHoldTime;
+
+        // Setup fence position guide if required
+        if (requiresFencePosition)
         {
-            ScenarioState currentMachineState = ScenarioStateMachine.Instance.CurrentState;
-            Debug.Log($"[InstructionPanel] Advancing from {currentInstructionState}. StateMachine.CurrentState={currentMachineState}");
-            ScenarioStateMachine.Instance.AdvanceToNextState();
-            Debug.Log($"[InstructionPanel] After AdvanceToNextState, StateMachine.CurrentState={ScenarioStateMachine.Instance.CurrentState}");
+            SetupFencePositionGuide();
         }
-        else
+        else if (FencePositionGuide.Instance != null)
         {
-            Debug.LogWarning("[InstructionPanel] ScenarioStateMachine.Instance is null!");
+            FencePositionGuide.Instance.SetGuideVisible(false);
+        }
+
+        FindCamera();
+        currentInstructionState = ScenarioState.None;
+
+        if (titleText != null)
+            titleText.text = title;
+
+        if (subtitleText != null)
+            subtitleText.text = tip;
+
+        if (bodyText != null)
+            bodyText.text = content;
+
+        if (promptText != null)
+        {
+            if (requiresFencePosition)
+            {
+                promptText.text = $"Hold FENCE POSITION for {fenceHoldTime:F0} seconds";
+                promptText.color = new Color(1f, 0.5f, 0.5f); // Red until in position
+            }
+            else if (!string.IsNullOrEmpty(promptOverride))
+            {
+                promptText.text = promptOverride;
+                promptText.color = new Color(0.5f, 0.8f, 1f);
+            }
+            else if (hasNextSlide)
+            {
+                promptText.text = "Say \"NEXT SLIDE\" to continue, or \"START SCENARIO\" to skip";
+                promptText.color = new Color(0.5f, 0.8f, 1f);
+            }
+            else
+            {
+                promptText.text = "Say \"START SCENARIO\" or press any button to continue";
+                promptText.color = new Color(0.5f, 0.8f, 1f);
+            }
+        }
+
+        if (panelRoot != null)
+            panelRoot.SetActive(true);
+
+        if (panelCanvas != null)
+            panelCanvas.gameObject.SetActive(true);
+
+        // Enter Keyword mode for reliable voice detection
+        // Note: Avoid broad keywords like "go", "ready", "begin" which can be misrecognized
+        if (VoiceInputManager.Instance != null)
+        {
+            string[] keywords = hasNextSlide
+                ? new[] { "start", "scenario", "skip", "next", "slide" }
+                : new[] { "start", "scenario", "skip", "continue" };
+            VoiceInputManager.Instance.EnterKeywordMode(keywords);
+        }
+
+        isShowing = true;
+        PositionPanel();
+
+        // Start input polling coroutine
+        if (inputPollingCoroutine != null)
+        {
+            StopCoroutine(inputPollingCoroutine);
+        }
+        inputPollingCoroutine = StartCoroutine(InputPollingCoroutine());
+
+        Debug.Log($"[InstructionPanel] ShowPause: {title}, hasNextSlide: {hasNextSlide}, requiresFence: {requiresFencePosition}");
+    }
+
+    private void SetupFencePositionGuide()
+    {
+        // Ensure FencePositionDetector exists for hand tracking
+        if (FencePositionDetector.Instance == null)
+        {
+            var existingDetector = FindAnyObjectByType<FencePositionDetector>();
+            if (existingDetector == null)
+            {
+                Debug.Log("[InstructionPanel] Creating FencePositionDetector at runtime");
+                GameObject detectorObj = new GameObject("FencePositionDetector");
+                detectorObj.AddComponent<FencePositionDetector>();
+            }
+        }
+
+        // Find or create FencePositionGuide
+        if (FencePositionGuide.Instance == null)
+        {
+            var existing = FindAnyObjectByType<FencePositionGuide>();
+            if (existing == null)
+            {
+                Debug.Log("[InstructionPanel] Creating FencePositionGuide at runtime");
+                GameObject guideObj = new GameObject("FencePositionGuide");
+                guideObj.AddComponent<FencePositionGuide>();
+            }
+        }
+
+        if (FencePositionGuide.Instance != null)
+        {
+            FencePositionGuide.Instance.SetGuideVisible(true);
+            Debug.Log("[InstructionPanel] Showing FencePositionGuide");
         }
     }
 
-    public void HidePanel()
+    /// <summary>
+    /// Called when "next slide" is detected.
+    /// </summary>
+    public void AdvanceToNextSlide()
     {
-        isShowing = false;
+        if (!isShowing || !hasNextSlide)
+        {
+            Debug.Log("[InstructionPanel] AdvanceToNextSlide called but not applicable");
+            return;
+        }
 
-        // Stop input polling coroutine
+        Debug.Log("[InstructionPanel] Advancing to next slide");
+
+        // Stop input polling (will restart when next pause shows)
         if (inputPollingCoroutine != null)
         {
             StopCoroutine(inputPollingCoroutine);
             inputPollingCoroutine = null;
         }
 
-        // Exit Keyword mode if hiding while showing
-        if (VoiceInputManager.Instance != null && VoiceInputManager.Instance.CurrentMode == VoiceMode.Keyword)
-        {
-            VoiceInputManager.Instance.ExitKeywordMode();
-        }
-
+        // Hide current panel (next pause will show it again)
         if (panelRoot != null)
             panelRoot.SetActive(false);
 
         if (panelCanvas != null)
             panelCanvas.gameObject.SetActive(false);
 
-        // Hide fence position guide and reset state
-        if (FencePositionGuide.Instance != null)
-        {
-            FencePositionGuide.Instance.SetGuideVisible(false);
-        }
-        requiresFencePosition = false;
-        fenceHoldTime = 0f;
-        fenceRequirementMet = false;
+        isShowing = false;
+        hasNextSlide = false;
+
+        // Don't exit keyword mode - next pause will use it
+        // Don't call onPauseDismiss - that's for final dismissal
+
+        // Call the next slide callback
+        var callback = onNextSlide;
+        onNextSlide = null;
+        callback?.Invoke();
     }
 
-    public bool IsShowing => isShowing;
-
-    /// <summary>
-    /// Extracts the last sentence from a body of text.
-    /// Handles sentences ending with '.', '!', or '?'
-    /// </summary>
-    private string GetLastSentence(string text)
-    {
-        if (string.IsNullOrEmpty(text))
-            return "";
-
-        // Clean up the text - remove trailing whitespace and newlines
-        text = text.TrimEnd();
-
-        // Find the last sentence by looking for sentence-ending punctuation
-        int lastPeriod = text.LastIndexOf('.');
-        int lastExclamation = text.LastIndexOf('!');
-        int lastQuestion = text.LastIndexOf('?');
-
-        // Find the end of the last sentence
-        int lastEnd = Mathf.Max(lastPeriod, Mathf.Max(lastExclamation, lastQuestion));
-
-        if (lastEnd <= 0)
-        {
-            // No sentence ending found, return the whole text
-            return text;
-        }
-
-        // Find the start of the last sentence (previous sentence ending or start of text)
-        string beforeLast = text.Substring(0, lastEnd);
-        int prevPeriod = beforeLast.LastIndexOf('.');
-        int prevExclamation = beforeLast.LastIndexOf('!');
-        int prevQuestion = beforeLast.LastIndexOf('?');
-        int prevNewline = beforeLast.LastIndexOf('\n');
-
-        int lastStart = Mathf.Max(prevPeriod, Mathf.Max(prevExclamation, Mathf.Max(prevQuestion, prevNewline)));
-
-        if (lastStart < 0)
-            lastStart = -1;
-
-        // Extract the last sentence
-        string lastSentence = text.Substring(lastStart + 1, lastEnd - lastStart).Trim();
-
-        return lastSentence;
-    }
+    #endregion
 }

@@ -3,8 +3,9 @@ using System.Collections;
 using System.Collections.Generic;
 
 /// <summary>
-/// Manages instructional pauses that freeze the scenario at key teaching moments.
-/// Displays tips via HeadsUpDisplay and resumes on player confirmation.
+/// Unified system for all instructional pauses in the scenario.
+/// Handles intro screens (state transitions), tutorial slides, and post-event followups.
+/// Uses InstructionPanel as the display component.
 /// </summary>
 public class InstructionalPauseManager : MonoBehaviour
 {
@@ -53,6 +54,19 @@ public class InstructionalPauseManager : MonoBehaviour
         public string TriggerEvent;
         public bool CanSkip;
         public bool FreezeTime; // If true, freeze time until resumed
+        public string NextPauseId; // ID of next pause in sequence (triggered by "next slide")
+        public PausePhase Phase; // Tutorial, Start, or Followup
+        public bool AdvancesStateMachine; // If true, advances state machine when dismissed
+        public bool RequiresFencePosition; // If true, requires fence position hold before dismissal
+        public float RequiredFenceHoldTime = 3f; // How long to hold fence position
+    }
+
+    public enum PausePhase
+    {
+        Intro,      // Scenario intro - advances state machine when dismissed
+        Tutorial,   // Teaching content - say "next slide" to continue
+        Start,      // Ready to begin - say "start scenario" to continue
+        Followup    // Post-event reflection
     }
 
     private void Awake()
@@ -92,22 +106,8 @@ public class InstructionalPauseManager : MonoBehaviour
         Debug.Log("[InstructionalPause] Started and subscribed to events");
     }
 
-    private void Update()
-    {
-        // Allow resuming pause with VR controller buttons (OVRInput works even when time is frozen)
-        if (isPaused)
-        {
-            // Check any main controller button (A, B, X, Y, or triggers)
-            if (OVRInput.GetDown(OVRInput.Button.One) ||      // A or X
-                OVRInput.GetDown(OVRInput.Button.Two) ||      // B or Y
-                OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger) ||
-                OVRInput.GetDown(OVRInput.Button.SecondaryIndexTrigger))
-            {
-                Debug.Log("[InstructionalPause] Resumed via VR controller button");
-                ResumePause();
-            }
-        }
-    }
+    // Note: Input handling for tutorial pauses is now done by InstructionPanel
+    // which handles both voice commands and controller buttons
 
     private void OnDestroy()
     {
@@ -118,71 +118,307 @@ public class InstructionalPauseManager : MonoBehaviour
 
     private void OnVoicePhraseRecognized(VoicePhraseRecognizedEvent e)
     {
-        Debug.Log($"[InstructionalPause] Voice phrase received: '{e.Phrase}', isPaused: {isPaused}");
-
-        if (!isPaused) return;
-
-        string phrase = e.Phrase.ToLower().Trim();
-        if (phrase.Contains("start scenario"))
-        {
-            Debug.Log("[InstructionalPause] Resumed via voice command 'start scenario'");
-            ResumePause();
-        }
+        // Note: "start scenario" is handled by InstructionPanel's keyword detection,
+        // which properly calls DismissPanel() and triggers OnPauseDismissed().
+        // We don't handle it here to avoid bypassing the callback chain.
+        Debug.Log($"[InstructionalPause] Voice phrase: '{e.Phrase}'");
     }
 
     #region Pause Definitions
 
     private void InitializePauseDefinitions()
     {
-        // Note: Arrival, PedestrianInstructions, and Phase1Instructions are handled by InstructionPanel
+        // Pauses are defined in scenario order:
+        // Arrival → Scanning → PedestrianInstructions → Pedestrian →
+        // Phase1Instructions → Phase1 → Phase2Instructions → Phase2 → PostIncident
+
+        // =====================================================================
+        // 1. ARRIVAL STATE
+        //    arrival_intro → scanning_tutorial → scanning_start → advances to Scanning
+        // =====================================================================
 
         AddPauseDefinition(new InstructionalPause
         {
-            Id = "scanning_intro",
-            Title = "Situational Awareness",
-            Content = "Before any encounter, scan your environment for exits, obstacles, and potential witnesses.",
-            Tip = "Look around now to identify key features of this bus stop.",
-            TriggerState = ScenarioState.Scanning,
+            Id = "arrival_intro",
+            Title = "Welcome to StandGuard VR",
+            Content = "You've just arrived at a bus stop to wait for your ride.\n\n" +
+                      "In this training, you'll practice situational awareness and de-escalation techniques.",
+            Tip = "Say 'next slide' to continue.",
+            TriggerState = ScenarioState.Arrival,
+            Phase = PausePhase.Tutorial,
+            NextPauseId = "scanning_tutorial",
+            AdvancesStateMachine = true, // If user skips with "start scenario", advance state
+            FreezeTime = true,
             CanSkip = true
         });
 
         AddPauseDefinition(new InstructionalPause
         {
-            Id = "criminal_interview",
-            Title = "The Interview Phase",
-            Content = "The criminal is assessing you as a potential target.",
-            Tip = "Project confidence without aggression. Maintain your fence position.",
-            TriggerState = ScenarioState.Phase2_Interview,
+            Id = "scanning_tutorial",
+            Title = "Cooper Color Code",
+            Content = "Your awareness level determines your readiness:\n\n" +
+                      "WHITE = Unaware, looking at your phone (dangerous)\n" +
+                      "YELLOW = Scanning and alert (ideal baseline)\n" +
+                      "ORANGE = Specific threat identified\n" +
+                      "RED = Fight or flight activated",
+            Tip = "Stay ALERT, stay in YELLOW.",
+            TriggerState = ScenarioState.None, // Triggered via chain
+            Phase = PausePhase.Tutorial,
+            NextPauseId = "scanning_start",
+            FreezeTime = true,
             CanSkip = true
         });
 
         AddPauseDefinition(new InstructionalPause
         {
-            Id = "boundary_test",
+            Id = "scanning_start",
+            Title = "Lifeguard Scan",
+            Content = "Do a 360-degree scan in 3 seconds - like a lifeguard scanning a pool.\n\n" +
+                      "Establish a BASELINE of normal activity, then watch for ANOMALIES.\n\n" +
+                      "Look for: exits, cover, witnesses, and anyone acting unusually.",
+            Tip = "Do a 3 second 360-degree scan",
+            TriggerState = ScenarioState.None, // Triggered via chain
+            Phase = PausePhase.Start,
+            AdvancesStateMachine = true, // Advances to Scanning state
+            FreezeTime = true,
+            CanSkip = true
+        });
+
+        // =====================================================================
+        // 2. PEDESTRIAN INSTRUCTIONS STATE
+        //    pedestrian_intro → pedestrian_tutorial → pedestrian_start → advances to Pedestrian
+        // =====================================================================
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "pedestrian_intro",
+            Title = "Reactionary Gap",
+            Content = "The colored rings show distance zones:\n\n" +
+                      "GREEN (6-10 ft) = Safe conversation distance\n" +
+                      "YELLOW (4-6 ft) = Reactionary gap - you can still respond\n" +
+                      "RED (under 4 ft) = Danger zone - too close for safety",
+            Tip = "An average person can close 21 feet in 1.5 seconds.",
+            TriggerState = ScenarioState.PedestrianInstructions,
+            Phase = PausePhase.Tutorial,
+            NextPauseId = "pedestrian_tutorial",
+            AdvancesStateMachine = true, // If user skips with "start scenario", advance state
+            FreezeTime = true,
+            CanSkip = true
+        });
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "pedestrian_tutorial",
+            Title = "Distance Management",
+            Content = "Maintain GREEN distance from strangers.\n\n" +
+                      "If someone enters YELLOW, prepare to move or set boundaries.\n\n" +
+                      "Never let someone you don't trust into RED zone.",
+            Tip = "Sidestep to maintain distance.",
+            TriggerState = ScenarioState.None, // Triggered via chain
+            Phase = PausePhase.Tutorial,
+            NextPauseId = "pedestrian_start",
+            FreezeTime = true,
+            CanSkip = true
+        });
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "pedestrian_start",
+
+            Title = "Pedestrian Approaching",
+            Content = "A pedestrian is about to walk by.\n\n" +
+                      "Practice maintaining awareness without staring.\n\n" +
+                      "Notice how they move through the space, but keep scanning.\n\n" +
+                      "Move to stay outside their green ring.\n\n" +
+                      "Stay relaxed but alert - Condition Yellow.",
+            Tip = "Stay outside their green ring.",
+            TriggerState = ScenarioState.None, // Triggered via chain
+            Phase = PausePhase.Start,
+            AdvancesStateMachine = true, // Advances to Pedestrian state
+            FreezeTime = true,
+            CanSkip = true
+        });
+
+        // =====================================================================
+        // 3. PHASE 1 INSTRUCTIONS STATE
+        //    phase1_intro → phase1_tutorial → phase1_start → advances to Phase1_SocialViolence
+        // =====================================================================
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "phase1_intro",
+            Title = "The 5Ds of Bystander Intervention",
+            Content = "DIRECT - Call out the behavior clearly and firmly\n" +
+                      "DISTRACT - Redirect without confrontation ('What time is it?')\n" +
+                      "DELEGATE - Get help from others or authority figures\n" +
+                      "DELAY - Check on the person afterward and offer support\n" +
+                      "DOCUMENT - Record the incident (with consent) for evidence\n",
+            Tip = "Distraction is often the safest first approach.",
+            TriggerState = ScenarioState.Phase1Instructions,
+            Phase = PausePhase.Tutorial,
+            NextPauseId = "phase1_tutorial",
+            FreezeTime = true,
+            CanSkip = true
+        });
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "phase1_tutorial",
+            Title = "Verbal De-Escalation",
+            Content = "Use the verbal playlist to intervene:\n\n" +
+                      "ASK - 'Can I help you?' / 'Is everything okay?'\n" +
+                      "TELL - 'Please leave her alone' / 'That's enough'\n" +
+                      "QUALIFIED - 'I don't have any money' (redirect attention)",
+            Tip = "Speak calmly but firmly. Give them a face-saving way to disengage.",
+            TriggerState = ScenarioState.None, // Triggered via chain
+            Phase = PausePhase.Tutorial,
+            NextPauseId = "phase1_start",
+            FreezeTime = true,
+            CanSkip = true
+        });
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "phase1_start",
+            Title = "Phase 1: Social Violence",
+            Content = "Someone is approaching who may need help - or may be testing boundaries.\n\n" +
+                      "Use these phrases:\n\n" +
+                      " - I don't know what time it is.\n" +
+                      " - I don't have any money\n" +
+                      " - I'm not from around here.",
+            Tip = "Practice verbal boundaries.",
+            TriggerState = ScenarioState.None, // Triggered via chain
+            Phase = PausePhase.Start,
+            AdvancesStateMachine = true, // Advances to Phase1_SocialViolence
+            FreezeTime = true,
+            CanSkip = true
+        });
+
+        // =====================================================================
+        // 4. PHASE 2 INSTRUCTIONS STATE
+        //    phase2_intro → phase2_tutorial → phase2_start → advances to Phase2_CriminalEntry
+        // =====================================================================
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "phase2_intro",
+            Title = "The 21-Foot Rule",
+            Content = "An attacker can cover 21 feet (6.4 meters) in about 1.5 seconds - faster than most people can react.\n\n" +
+                      "When someone enters this range with hostile intent, you must already be prepared.",
+
+            TriggerState = ScenarioState.Phase2Instructions,
+            Phase = PausePhase.Tutorial,
+            NextPauseId = "phase2_tutorial",
+            RequiresFencePosition = false,
+            FreezeTime = true,
+            CanSkip = true
+        });
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "phase2_tutorial",
+            Title = "Phase 2: Predatory Violence",
+            Content = "Hold hands up at shoulder level, palms out in the boxes.\n\n",
+            Tip = "Practice Fence Position",
+            TriggerState = ScenarioState.None, // Triggered via chain
+            Phase = PausePhase.Tutorial,
+            RequiresFencePosition = true,
+            RequiredFenceHoldTime = 3f,
+            NextPauseId = "phase2_start",
+            FreezeTime = true,
+            CanSkip = true,
+            AdvancesStateMachine = true, // If user skips with "start scenario", advance state
+        });
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "phase2_start",
+            Title = "The Interview",
+            Content = "Predators 'interview' potential targets, testing for vulnerability.\n" +
+                      "They look for: distraction, compliance, isolation, and fear.\n" +
+                      "Use these phrases:\n\n" +
+                      " - Give me space.\n" +
+                      " - Stay back.\n" +
+                      " - Stop right there.",
+            Tip = "Practice Fence Position and verbal boundaries.",
+            TriggerState = ScenarioState.None, // Triggered via chain
+            Phase = PausePhase.Start,
+            AdvancesStateMachine = true, // Advances to Phase2_CriminalEntry
+            FreezeTime = true,
+            CanSkip = true
+        });
+
+        // =====================================================================
+        // 5. PHASE 2 APPROACH STATE
+        //    approach_tutorial → approach_start
+        // =====================================================================
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "approach_tutorial",
             Title = "Boundary Testing",
-            Content = "They're testing your boundaries - moving closer, making demands.",
-            Tip = "Use clear verbal boundaries. Don't yield space unnecessarily.",
-            TriggerEvent = "BoundaryTestStart",
+            Content = "They're testing your boundaries - moving closer, making demands.\n\n" +
+                      "- Hands up (fence position)\n" +
+                      "- Voice firm and clear\n" +
+                      "- Body language confident",
+            Tip = "Incongruence (weak voice + strong stance) signals vulnerability.",
+            TriggerState = ScenarioState.Phase2_Approach,
+            Phase = PausePhase.Tutorial,
+            NextPauseId = "approach_start",
+            FreezeTime = true,
             CanSkip = true
         });
 
         AddPauseDefinition(new InstructionalPause
         {
-            Id = "de_escalation",
-            Title = "De-Escalation",
-            Content = "Remember the verbal playlist: Ask, Tell, qualified cooperation.",
-            Tip = "Speak calmly but firmly. Give them a way to save face.",
-            TriggerEvent = "DeEscalationOpportunity",
+            Id = "approach_start",
+            Title = "Setting Boundaries",
+            Content = "Use clear, direct commands:\n\n" +
+                      "\"STAY BACK\"\n" +
+                      "\"STOP RIGHT THERE\"\n" +
+                      "\"GIVE ME SPACE\"\n\n",
+            Tip = "Say your boundary phrase NOW while maintaining fence position.",
+            TriggerState = ScenarioState.None, // Triggered via chain
+            Phase = PausePhase.Start,
+            FreezeTime = true,
             CanSkip = true
         });
 
+        // =====================================================================
+        // 6. POST-INCIDENT STATE
+        //    postincident_tutorial → postincident_followup
+        // =====================================================================
+
         AddPauseDefinition(new InstructionalPause
         {
-            Id = "post_incident",
-            Title = "After the Incident",
-            Content = "Check yourself, check your surroundings, consider next steps.",
-            Tip = "Take a breath. The adrenaline dump may affect your judgment.",
+            Id = "postincident_tutorial",
+            Title = "After Action",
+            Content = "The threat has passed, but you're still in an elevated state.\n\n" +
+                      "Adrenaline affects:\n" +
+                      "- Judgment and decision-making\n" +
+                      "- Memory (tunnel memory)\n" +
+                      "- Fine motor control\n" +
+                      "- Time perception",
+            Tip = "Take time to recover before making important decisions.",
             TriggerState = ScenarioState.PostIncident,
+            Phase = PausePhase.Tutorial,
+            NextPauseId = "postincident_followup",
+            FreezeTime = true,
+            CanSkip = true
+        });
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "postincident_followup",
+            Title = "Recovery Checklist",
+            Content = "1. BREATHE - Slow, deep breaths to calm your system\n\n" +
+                      "2. CHECK YOURSELF - Any injuries you didn't notice?\n\n" +
+                      "3. SCAN - Are there additional threats?\n\n" +
+                      "4. DECIDE - What are your next steps? (Leave, call for help, report)",
+            Tip = "You handled this situation. Take a moment to process.",
+            TriggerState = ScenarioState.None, // Triggered via chain
+            Phase = PausePhase.Followup,
+            FreezeTime = true,
             CanSkip = true
         });
     }
@@ -198,15 +434,12 @@ public class InstructionalPauseManager : MonoBehaviour
 
     private void OnScenarioStateChanged(ScenarioStateChangedEvent e)
     {
-        Debug.Log($"[InstructionalPause] ScenarioStateChanged: {e.PreviousState} -> {e.NewState}, pausesEnabled: {pausesEnabled}");
-
         if (!pausesEnabled) return;
 
         foreach (var pause in pauseDefinitions.Values)
         {
             if (pause.TriggerState == e.NewState && !triggeredPauses.Contains(pause.Id))
             {
-                Debug.Log($"[InstructionalPause] Found matching pause '{pause.Id}' for state {e.NewState}");
                 TriggerPause(pause.Id);
                 break;
             }
@@ -235,13 +468,11 @@ public class InstructionalPauseManager : MonoBehaviour
 
     public void TriggerPause(string pauseId)
     {
-        Debug.Log($"[InstructionalPause] TriggerPause('{pauseId}') - pausesEnabled: {pausesEnabled}, isPaused: {isPaused}, alreadyTriggered: {triggeredPauses.Contains(pauseId)}");
-
         if (!pausesEnabled || isPaused) return;
         if (triggeredPauses.Contains(pauseId)) return;
         if (!pauseDefinitions.TryGetValue(pauseId, out InstructionalPause pause)) return;
 
-        Debug.Log($"[InstructionalPause] Starting pause '{pauseId}'");
+        Debug.Log($"[InstructionalPause] Showing: {pauseId}");
         StartCoroutine(ExecutePause(pause));
     }
 
@@ -251,28 +482,72 @@ public class InstructionalPauseManager : MonoBehaviour
         currentPauseId = pause.Id;
         triggeredPauses.Add(pause.Id);
 
-        Debug.Log($"[InstructionalPause] ExecutePause '{pause.Id}' - FreezeTime: {pause.FreezeTime}");
-
-        // Show tip via HeadsUpDisplay
-        if (HeadsUpDisplay.Instance != null)
-        {
-            string tipText = !string.IsNullOrEmpty(pause.Tip) ? pause.Tip : pause.Content;
-            HeadsUpDisplay.Instance.ShowTip($"{pause.Title}: {tipText}");
-        }
-
-        // Freeze time if specified
+        // Freeze time if specified (before showing panel)
         if (pause.FreezeTime)
         {
             Time.timeScale = 0f;
             AudioListener.pause = true;
 
-            Debug.Log($"[InstructionalPause] === TIME FROZEN === Say 'start scenario' or press A/B/X/Y/trigger to continue");
-
-            // Activate voice input so user can say "start scenario"
+            // Activate voice input
             if (VoiceInputManager.Instance != null && !VoiceInputManager.Instance.IsActivated)
             {
                 VoiceInputManager.Instance.ActivateVoice();
-                Debug.Log("[InstructionalPause] Voice input activated");
+            }
+        }
+
+        // Determine prompt based on phase and whether there's a next pause
+        string promptOverride = null;
+        bool hasNextPause = !string.IsNullOrEmpty(pause.NextPauseId) && pauseDefinitions.ContainsKey(pause.NextPauseId);
+
+        if (pause.RequiresFencePosition)
+        {
+            promptOverride = "Hold FENCE POSITION for 3 seconds";
+        }
+        else if (pause.Phase == PausePhase.Intro)
+        {
+            promptOverride = "Say \"START SCENARIO\" to continue";
+        }
+        else if (pause.Phase == PausePhase.Tutorial && hasNextPause)
+        {
+            promptOverride = "Say \"NEXT SLIDE\" to continue";
+        }
+        else if (pause.Phase == PausePhase.Start)
+        {
+            promptOverride = "Say \"START SCENARIO\" to begin";
+        }
+        else if (pause.Phase == PausePhase.Followup)
+        {
+            promptOverride = "Say \"CONTINUE\" or press any button";
+        }
+
+        // Show pause via InstructionPanel
+        if (InstructionPanel.Instance != null)
+        {
+            System.Action onNextSlide = null;
+            if (hasNextPause)
+            {
+                onNextSlide = () => OnNextSlideRequested(pause);
+            }
+
+            InstructionPanel.Instance.ShowPause(
+                pause.Title,
+                pause.Content,
+                pause.Tip,
+                promptOverride,
+                onNextSlide,
+                () => OnPauseDismissed(pause),
+                pause.RequiresFencePosition,
+                pause.RequiredFenceHoldTime
+            );
+        }
+        else
+        {
+            // Fallback to HeadsUpDisplay if InstructionPanel not available
+            Debug.LogWarning("[InstructionalPause] InstructionPanel not found, using HeadsUpDisplay fallback");
+            if (HeadsUpDisplay.Instance != null)
+            {
+                string tipText = !string.IsNullOrEmpty(pause.Tip) ? pause.Tip : pause.Content;
+                HeadsUpDisplay.Instance.ShowTip($"{pause.Title}: {tipText}");
             }
         }
 
@@ -289,12 +564,88 @@ public class InstructionalPauseManager : MonoBehaviour
         // If not freezing time, auto-resume after a short delay
         if (!pause.FreezeTime)
         {
-            yield return new WaitForSeconds(3f);
+            yield return new WaitForSeconds(5f);
+
+            // Hide the panel if still showing
+            if (InstructionPanel.Instance != null && InstructionPanel.Instance.IsShowing)
+            {
+                InstructionPanel.Instance.HidePanel();
+            }
+
             isPaused = false;
             currentPauseId = "";
             OnPauseResumed?.Invoke(pause.Id);
             EventBus.Publish(new InstructionalPauseEndedEvent());
         }
+        // If freezing time, the panel dismissal callback handles resume
+    }
+
+    /// <summary>
+    /// Called when user says "next slide" to advance to the next pause in sequence.
+    /// </summary>
+    private void OnNextSlideRequested(InstructionalPause currentPause)
+    {
+        // Stop narration if playing
+        if (audioSource != null && audioSource.isPlaying)
+        {
+            audioSource.Stop();
+        }
+
+        OnPauseResumed?.Invoke(currentPause.Id);
+        LogPauseEvent("NextSlide", currentPause.Id);
+
+        // Don't unfreeze time - next pause will continue frozen
+        // Don't publish InstructionalPauseEndedEvent - we're continuing the sequence
+
+        isPaused = false;
+        currentPauseId = "";
+
+        // Trigger the next pause in sequence
+        if (!string.IsNullOrEmpty(currentPause.NextPauseId) && pauseDefinitions.TryGetValue(currentPause.NextPauseId, out var nextPause))
+        {
+            StartCoroutine(ExecutePause(nextPause));
+        }
+        else
+        {
+            Debug.LogWarning($"[InstructionalPause] NextPauseId '{currentPause.NextPauseId}' not found");
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
+            EventBus.Publish(new InstructionalPauseEndedEvent());
+        }
+    }
+
+    /// <summary>
+    /// Called when a pause is dismissed via InstructionPanel (final dismissal).
+    /// </summary>
+    private void OnPauseDismissed(InstructionalPause pause)
+    {
+        // Stop narration if playing
+        if (audioSource != null && audioSource.isPlaying)
+        {
+            audioSource.Stop();
+        }
+
+        // Unfreeze time if it was frozen
+        if (pause.FreezeTime)
+        {
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
+        }
+
+        OnPauseResumed?.Invoke(pause.Id);
+        LogPauseEvent("PauseResumed", pause.Id);
+
+        isPaused = false;
+        currentPauseId = "";
+
+        // Advance state machine if this pause type requires it
+        if (pause.AdvancesStateMachine && ScenarioStateMachine.Instance != null)
+        {
+            Debug.Log($"[InstructionalPause] '{pause.Id}' -> advancing to next state");
+            ScenarioStateMachine.Instance.AdvanceToNextState();
+        }
+
+        EventBus.Publish(new InstructionalPauseEndedEvent());
     }
 
     public void ResumePause()
@@ -304,6 +655,12 @@ public class InstructionalPauseManager : MonoBehaviour
         if (audioSource != null)
         {
             audioSource.Stop();
+        }
+
+        // Hide the InstructionPanel if it's showing a tutorial pause
+        if (InstructionPanel.Instance != null && InstructionPanel.Instance.IsShowing)
+        {
+            InstructionPanel.Instance.HidePanel();
         }
 
         // Unfreeze time
@@ -316,7 +673,6 @@ public class InstructionalPauseManager : MonoBehaviour
         isPaused = false;
         currentPauseId = "";
 
-        Debug.Log("[InstructionalPause] Publishing InstructionalPauseEndedEvent");
         EventBus.Publish(new InstructionalPauseEndedEvent());
     }
 

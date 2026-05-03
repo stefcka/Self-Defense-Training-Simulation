@@ -159,8 +159,8 @@ public class ScenarioStateMachine : MonoBehaviour
 
     private System.Collections.IEnumerator TransitionAfterHighlightFades()
     {
-        // Highlight duration: 2s pulse (1s up + 1s down) + 0.5s fade = 2.5s total
-        const float highlightDuration = 2.5f;
+        // Highlight duration: 1.4s pulse (0.7s up + 0.7s down) + 0.3s fade + buffer
+        const float highlightDuration = 2.0f;
         yield return new WaitForSeconds(highlightDuration);
 
         Debug.Log("[ScenarioStateMachine] Highlight faded - transitioning to PedestrianInstructions");

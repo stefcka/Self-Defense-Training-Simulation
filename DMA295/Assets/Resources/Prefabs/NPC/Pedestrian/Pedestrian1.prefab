@@ -10,15 +10,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: cc256a1160278834fb972efa34ffd4a8, type: 3}
       propertyPath: m_LocalScale.x
-      value: 5.7023
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: cc256a1160278834fb972efa34ffd4a8, type: 3}
       propertyPath: m_LocalScale.y
-      value: 5.7023
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: cc256a1160278834fb972efa34ffd4a8, type: 3}
       propertyPath: m_LocalScale.z
-      value: 5.7023
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: cc256a1160278834fb972efa34ffd4a8, type: 3}
       propertyPath: m_LocalPosition.x
@@ -62,7 +62,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: cc256a1160278834fb972efa34ffd4a8, type: 3}
       propertyPath: m_Name
-      value: Pedestrian 1 1
+      value: Pedestrian1
       objectReference: {fileID: 0}
     - target: {fileID: 5866666021909216657, guid: cc256a1160278834fb972efa34ffd4a8, type: 3}
       propertyPath: m_Controller
@@ -99,5 +99,45 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: cc256a1160278834fb972efa34ffd4a8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5106739092553807147}
   m_SourcePrefab: {fileID: 100100000, guid: cc256a1160278834fb972efa34ffd4a8, type: 3}
+--- !u!1 &6524704652831563126 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: cc256a1160278834fb972efa34ffd4a8, type: 3}
+  m_PrefabInstance: {fileID: 6218628439059996711}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &5106739092553807147
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6524704652831563126}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25a595952d634a6419d7159b698d82ca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: StandGuard::PedestrianNPC
+  npcId: 
+  npcType: 0
+  animator: {fileID: 0}
+  audioSource: {fileID: 0}
+  headBone: {fileID: 0}
+  currentState: Idle
+  isActive: 0
+  proximityRadius: 5
+  dangerRadius: 1.2
+  walkSpeed: 1.4
+  approachTriggerDistance: 3
+  stopCloseDistance: 0.3
+  stopCloseDuration: 1.5
+  dodgeMinDistance: 1
+  dodgeMaxDistance: 1.5
+  exitPoint: {fileID: 0}
+  navAgent: {fileID: 0}
+  matteringAudioSource: {fileID: 0}
+  mutteringClips: []
+  pedestrianState: 0

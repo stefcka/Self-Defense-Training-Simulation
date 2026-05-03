@@ -387,59 +387,11 @@ public class HandTrackingState : MonoBehaviour
 
         UpdateHandStates();
 
-        // Periodic debug logging every 2 seconds
-        if (Time.time - lastDebugLogTime > 2f)
+        // Periodic debug logging every 10 seconds (reduced from 2s)
+        if (Time.time - lastDebugLogTime > 10f)
         {
             lastDebugLogTime = Time.time;
-
-            bool leftController = OVRInput.IsControllerConnected(OVRInput.Controller.LTouch);
-            bool rightController = OVRInput.IsControllerConnected(OVRInput.Controller.RTouch);
-
-            Debug.Log($"[HandTrackingState] === PERIODIC STATUS ===");
-            Debug.Log($"[HandTrackingState] Left - tracked: {Left.IsTracked}, wrist: {Left.WristPosition}");
-            Debug.Log($"[HandTrackingState] Right - tracked: {Right.IsTracked}, wrist: {Right.WristPosition}");
-            Debug.Log($"[HandTrackingState] Controllers - L: {leftController}, R: {rightController}");
-
-            // Show hand tracking availability
-            bool lHandConnected = OVRInput.IsControllerConnected(OVRInput.Controller.LHand);
-            bool rHandConnected = OVRInput.IsControllerConnected(OVRInput.Controller.RHand);
-            Debug.Log($"[HandTrackingState] Hand tracking - L: {lHandConnected}, R: {rHandConnected}");
-
-            // Log anchor positions
-            if (leftHandAnchor != null)
-                Debug.Log($"[HandTrackingState] Left anchor pos: {leftHandAnchor.position}");
-            else
-                Debug.Log($"[HandTrackingState] Left anchor: NULL");
-
-            if (rightHandAnchor != null)
-                Debug.Log($"[HandTrackingState] Right anchor pos: {rightHandAnchor.position}");
-            else
-                Debug.Log($"[HandTrackingState] Right anchor: NULL");
-
-            if (leftHand != null)
-            {
-                Debug.Log($"[HandTrackingState] OVRHand left.IsTracked: {leftHand.IsTracked}, pos: {leftHand.transform.position}");
-                if (leftHand.transform.parent != null)
-                    Debug.Log($"[HandTrackingState] OVRHand left parent: {leftHand.transform.parent.name} at {leftHand.transform.parent.position}");
-            }
-            if (rightHand != null)
-            {
-                Debug.Log($"[HandTrackingState] OVRHand right.IsTracked: {rightHand.IsTracked}, pos: {rightHand.transform.position}");
-                if (rightHand.transform.parent != null)
-                    Debug.Log($"[HandTrackingState] OVRHand right parent: {rightHand.transform.parent.name} at {rightHand.transform.parent.position}");
-            }
-
-            // Log hand controller positions from OVRInput
-            if (OVRInput.IsControllerConnected(OVRInput.Controller.LHand))
-            {
-                Vector3 lHandPos = OVRInput.GetLocalControllerPosition(OVRInput.Controller.LHand);
-                Debug.Log($"[HandTrackingState] OVRInput LHand connected, local pos: {lHandPos}");
-            }
-            if (OVRInput.IsControllerConnected(OVRInput.Controller.RHand))
-            {
-                Vector3 rHandPos = OVRInput.GetLocalControllerPosition(OVRInput.Controller.RHand);
-                Debug.Log($"[HandTrackingState] OVRInput RHand connected, local pos: {rHandPos}");
-            }
+            Debug.Log($"[HandTrackingState] L:{(Left.IsTracked ? "OK" : "--")} R:{(Right.IsTracked ? "OK" : "--")}");
         }
     }
 
@@ -480,12 +432,8 @@ public class HandTrackingState : MonoBehaviour
         // This is the most accurate source for hand tracking
         if (hand != null && hand.IsTracked)
         {
-            if (skeleton == null)
-            {
-                if (Time.frameCount % 120 == 0)
-                    Debug.LogWarning($"[HandTrackingState] {(isLeftHand ? "Left" : "Right")} - OVRHand tracked but skeleton is NULL");
-            }
-            else
+            // Skeleton may be null when using OVRInput hand tracking - this is fine
+            if (skeleton != null)
             {
                 var bones = skeleton.Bones;
                 if (bones == null || bones.Count == 0)
@@ -549,10 +497,6 @@ public class HandTrackingState : MonoBehaviour
                     state.WristVelocity = (state.WristPosition - previousWristPos) / Time.deltaTime;
                 }
 
-                if (Time.frameCount % 60 == 0)
-                {
-                    Debug.Log($"[HandTrackingState] {(isLeftHand ? "Left" : "Right")} using OVRInput hand tracking: {state.WristPosition}");
-                }
                 return;
             }
         }
@@ -638,19 +582,6 @@ public class HandTrackingState : MonoBehaviour
         // No valid position found
         state.IsTracked = false;
 
-        // Always log failure details to help diagnose
-        if (Time.frameCount % 60 == 0)
-        {
-            string handName = isLeftHand ? "Left" : "Right";
-            bool hasHand = hand != null;
-            bool handTracked = hand != null && hand.IsTracked;
-            bool hasSkeleton = skeleton != null;
-            int boneCount = (skeleton != null && skeleton.Bones != null) ? skeleton.Bones.Count : 0;
-            Vector3 anchorPos = handAnchor != null ? handAnchor.position : Vector3.zero;
-
-            Debug.LogWarning($"[HandTrackingState] {handName} - NO VALID POSITION! " +
-                $"OVRHand={hasHand}, IsTracked={handTracked}, Skeleton={hasSkeleton}, Bones={boneCount}, AnchorPos={anchorPos}");
-        }
     }
 
     // Keep the bone-reading code for when skeleton IS available

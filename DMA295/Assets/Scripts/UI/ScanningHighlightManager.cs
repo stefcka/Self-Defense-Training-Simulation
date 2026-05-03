@@ -42,13 +42,13 @@ public class ScanningHighlightManager : MonoBehaviour
 
     [Header("Gaze Settings")]
     [SerializeField] private float gazeDistance = 20f;
-    [SerializeField] private float gazeActivationTime = 0.02f;
+    [SerializeField] private float gazeActivationTime = 0.15f;
     [SerializeField] private float scanCooldownTime = 3f; // Initial cooldown; resets to 0 when highlight fades
     [SerializeField] private LayerMask scanLayerMask = -1;
 
     [Header("Highlight Settings")]
-    [SerializeField] private float pulseDuration = 2f;
-    [SerializeField] private float fadeDuration = 0.5f;
+    [SerializeField] private float pulseDuration = 1.4f; // 0.7s up + 0.7s down
+    [SerializeField] private float fadeDuration = 0.3f;
     [SerializeField] private Color highlightColor = new Color(0.5f, 0.8f, 1f);
     [SerializeField] private float maxEmissionIntensity = 5f; // Increased for better visibility
 
@@ -155,8 +155,6 @@ public class ScanningHighlightManager : MonoBehaviour
 
     #region Gaze Detection
 
-    private float _lastGazeLogTime = 0f;
-
     private void UpdateGazeDetection()
     {
         if (playerHead == null)
@@ -177,21 +175,6 @@ public class ScanningHighlightManager : MonoBehaviour
 
         // Draw debug ray in scene view (green = active scanning)
         Debug.DrawRay(playerHead.position, playerHead.forward * gazeDistance, Color.green);
-
-        // Periodic diagnostic logging (every 2 seconds)
-        if (Time.time - _lastGazeLogTime > 2f)
-        {
-            _lastGazeLogTime = Time.time;
-            if (Physics.Raycast(gazeRay, out RaycastHit debugHit, gazeDistance, scanLayerMask))
-            {
-                var debugData = debugHit.collider.GetComponent<ScanHighlightData>() ?? debugHit.collider.GetComponentInParent<ScanHighlightData>();
-                Debug.Log($"[ScanningHighlight] Gaze hit: {debugHit.collider.gameObject.name}, HasScanData: {debugData != null}, Distance: {debugHit.distance:F1}m");
-            }
-            else
-            {
-                Debug.Log($"[ScanningHighlight] Gaze raycast: no hit (origin: {playerHead.position}, dir: {playerHead.forward})");
-            }
-        }
 
         if (Physics.Raycast(gazeRay, out RaycastHit hit, gazeDistance, scanLayerMask))
         {
@@ -216,12 +199,10 @@ public class ScanningHighlightManager : MonoBehaviour
 
                     if (currentGazeTime >= gazeActivationTime)
                     {
-                        Debug.Log($"[ScanningHighlight] === SCAN TRIGGERED === Object: {hitObject.name}, Label: {highlightData.Label}");
                         ActivateHighlight(hitObject, highlightData);
                         currentGazeTarget = null;
                         currentGazeTime = 0f;
-                        scanCooldownTimer = scanCooldownTime; // Start cooldown
-                        Debug.Log($"[ScanningHighlight] Cooldown started: {scanCooldownTime}s - no new scans until cooldown expires");
+                        scanCooldownTimer = scanCooldownTime;
                     }
                 }
                 else
@@ -319,15 +300,7 @@ public class ScanningHighlightManager : MonoBehaviour
             ScanningPhaseController.Instance.RegisterScannedObject(data);
         }
 
-        Debug.Log($"[ScanningHighlight] === HIGHLIGHT APPLIED ===");
-        Debug.Log($"[ScanningHighlight]   Object: {obj.name}");
-        Debug.Log($"[ScanningHighlight]   Label: {data.Label}");
-        Debug.Log($"[ScanningHighlight]   Renderer: {renderer.name}");
-        Debug.Log($"[ScanningHighlight]   Material: {highlight.HighlightMaterial.name}");
-        Debug.Log($"[ScanningHighlight]   Has _EmissionColor: {highlight.HighlightMaterial.HasProperty("_EmissionColor")}");
-        Debug.Log($"[ScanningHighlight]   Has _EmissiveColor: {highlight.HighlightMaterial.HasProperty("_EmissiveColor")}");
-        Debug.Log($"[ScanningHighlight]   HeadsUpDisplay.Instance: {(HeadsUpDisplay.Instance != null ? "OK" : "NULL")}");
-        Debug.Log($"[ScanningHighlight]   Cooldown: {scanCooldownTime}s started");
+        Debug.Log($"[ScanningHighlight] Scanned: {data.Label} ({totalScannedCount}/{RequiredScansToAdvance})");
     }
 
     private void UpdateHighlights()
@@ -368,10 +341,7 @@ public class ScanningHighlightManager : MonoBehaviour
                     {
                         highlight.Phase = HighlightPhase.Complete;
                         objectsToRemove.Add(kvp.Key);
-
-                        // Allow next scan as soon as highlight fades
                         scanCooldownTimer = 0f;
-                        Debug.Log("[ScanningHighlight] Highlight faded - ready for next scan");
                     }
                     break;
             }
@@ -436,12 +406,6 @@ public class ScanningHighlightManager : MonoBehaviour
     {
         isActive = false;
         ClearAllHighlights();
-
-        if (HeadsUpDisplay.Instance != null)
-        {
-            HeadsUpDisplay.Instance.HideScanHighlight();
-        }
-
         Debug.Log("[ScanningHighlight] Deactivated.");
     }
 

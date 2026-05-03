@@ -270,14 +270,18 @@ public class CriminalNPC : NPCBase
         // Check distance to player
         float distance = GetDistanceToPlayer();
 
-        // Show fence boxes when reaching showBoxesDistance (3m)
-        if (!fenceBoxesShown && distance <= showBoxesDistance)
+        // Show fence boxes when reaching max render distance (when rings become visible)
+        float showBoxesDist = DistanceRingRenderer.Instance != null
+            ? DistanceRingRenderer.Instance.MaxRenderDistance
+            : showBoxesDistance;
+
+        if (!fenceBoxesShown && distance <= showBoxesDist)
         {
             if (FencePositionGuide.Instance != null)
             {
                 FencePositionGuide.Instance.SetGuideVisible(true);
                 fenceBoxesShown = true;
-                Debug.Log("[CriminalNPC] Showing fence position boxes");
+                Debug.Log($"[CriminalNPC] Showing fence position boxes at distance {distance:F1}m (threshold: {showBoxesDist:F1}m)");
             }
         }
 
@@ -408,25 +412,30 @@ public class CriminalNPC : NPCBase
         navAgent.speed = exitSpeed;
         navAgent.isStopped = false;
 
+        bool reachedExit = false;
+
         if (exitPoint != null)
         {
             navAgent.SetDestination(exitPoint.position);
-
-            if (!navAgent.pathPending && navAgent.remainingDistance < 1f)
-            {
-                SignalComplete();
-            }
+            reachedExit = !navAgent.pathPending && navAgent.remainingDistance < 1f;
         }
         else
         {
             // No exit point, just walk away from player
             Vector3 awayFromPlayer = transform.position + (transform.position - playerHead.position).normalized * 10f;
             navAgent.SetDestination(awayFromPlayer);
+            reachedExit = stateTimer > 8f;
+        }
 
-            if (stateTimer > 8f)
-            {
-                SignalComplete();
-            }
+        // Wait for audio to finish before completing
+        if (reachedExit && !IsSpeaking)
+        {
+            SignalComplete();
+        }
+        else if (reachedExit && IsSpeaking)
+        {
+            // Stop moving while finishing audio
+            navAgent.isStopped = true;
         }
     }
 
@@ -502,8 +511,14 @@ public class CriminalNPC : NPCBase
 
     private void OnVoicePhraseRecognized(VoicePhraseRecognizedEvent e)
     {
-        if (criminalState != CriminalState.WaitingForResponse &&
+        // Accept boundary phrases during Approaching (after fence boxes shown), WaitingForResponse, or Escalating
+        if (criminalState != CriminalState.Approaching &&
+            criminalState != CriminalState.WaitingForResponse &&
             criminalState != CriminalState.Escalating)
+            return;
+
+        // During Approaching, only accept if fence boxes are shown
+        if (criminalState == CriminalState.Approaching && !fenceBoxesShown)
             return;
 
         string phrase = e.Phrase.ToLower();

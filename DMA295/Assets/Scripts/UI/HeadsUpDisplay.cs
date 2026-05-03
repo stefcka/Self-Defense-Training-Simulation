@@ -524,9 +524,6 @@ public class HeadsUpDisplay : MonoBehaviour
         }
     }
 
-    public void HideVoiceDictation() { }
-    public void HideScanHighlight() { }
-
     #endregion
 
     #region Message Area

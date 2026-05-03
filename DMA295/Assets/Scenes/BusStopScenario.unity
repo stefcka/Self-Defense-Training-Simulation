@@ -1329,6 +1329,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 1220109061593607075, guid: e1d32747d09c9db4ebaeb409cbf1a9d1, type: 3}
       insertIndex: -1
       addedObject: {fileID: 844828179}
+    - targetCorrespondingSourceObject: {fileID: 1220109061593607075, guid: e1d32747d09c9db4ebaeb409cbf1a9d1, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 844828182}
   m_SourcePrefab: {fileID: 100100000, guid: e1d32747d09c9db4ebaeb409cbf1a9d1, type: 3}
 --- !u!4 &396748675 stripped
 Transform:
@@ -1528,6 +1531,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 3592177867728365202, guid: fc9e91eb22879f84eac056473c581b5b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1351558877}
+    - targetCorrespondingSourceObject: {fileID: 3592177867728365202, guid: fc9e91eb22879f84eac056473c581b5b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1351558880}
   m_SourcePrefab: {fileID: 100100000, guid: fc9e91eb22879f84eac056473c581b5b, type: 3}
 --- !u!4 &446875212 stripped
 Transform:
@@ -2716,6 +2722,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Vehicle
   TacticalRelevance: Parked vehicle - potential cover or obstruction
+--- !u!208 &844828182
+NavMeshObstacle:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 844828175}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Shape: 1
+  m_Extents: {x: 1.1190001, y: 0.88100004, z: 2.7630002}
+  m_MoveThreshold: 0.1
+  m_Carve: 1
+  m_CarveOnlyStationary: 1
+  m_Center: {x: 0, y: 0.88100004, z: 0}
+  m_TimeToStationary: 0.5
 --- !u!1 &868909964
 GameObject:
   m_ObjectHideFlags: 0
@@ -5562,6 +5584,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Vehicle
   TacticalRelevance: Parked vehicle - potential cover or obstruction
+--- !u!208 &1351558880
+NavMeshObstacle:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1351558873}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Shape: 1
+  m_Extents: {x: 1.1190001, y: 0.88100004, z: 2.7630002}
+  m_MoveThreshold: 0.1
+  m_Carve: 1
+  m_CarveOnlyStationary: 1
+  m_Center: {x: 0, y: 0.88100004, z: 0}
+  m_TimeToStationary: 0.5
 --- !u!1 &1363669310
 GameObject:
   m_ObjectHideFlags: 0
@@ -6453,6 +6491,8 @@ MonoBehaviour:
   rightHand: {fileID: 0}
   leftSkeleton: {fileID: 0}
   rightSkeleton: {fileID: 0}
+  leftHandAnchor: {fileID: 0}
+  rightHandAnchor: {fileID: 0}
   debugMode: 0
 --- !u!4 &1502143032
 Transform:
@@ -8439,10 +8479,20 @@ MonoBehaviour:
   wakeWords:
   - hey guard
   - standguard
+  keywordRestartInterval: 3
+  instructionKeywords:
+  - start
+  - scenario
+  - continue
+  - begin
+  - go
+  - ready
+  - skip
   isListening: 0
   isActivated: 0
   lastRecognizedPhrase: 
   detectedPhase: 0
+  currentMode: 0
 --- !u!4 &1732917559
 Transform:
   m_ObjectHideFlags: 0
@@ -8488,8 +8538,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e8bac03a5d0c4404e9d5b7875410522e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPCManager
-  pedestrianPrefab: {fileID: 1162622987352092291, guid: ed91b41a32e51d6459bd96ae77bcaadb, type: 3}
-  oldLadyPrefab: {fileID: 7637028722352725856, guid: e44d1ad0e00c55e449fa19e3fcc8717a, type: 3}
+  pedestrianPrefab: {fileID: 6524704652831563126, guid: 57fe9e2caa1fdac4fa22ca8983ebfdbf, type: 3}
+  oldLadyPrefab: {fileID: 152648886707246166, guid: 5eed5439fdf4c7d4693ede6c77779af6, type: 3}
   homelessPrefab: {fileID: 3582086421481895047, guid: fc54861128e8d4449ab4be411dbb19d9, type: 3}
   criminalPrefab: {fileID: 5626696383803078937, guid: 724f51f564a00e64481dfbfd16ed7edd, type: 3}
   busDriverPrefab: {fileID: 1935674929979167140, guid: 42f078e65967e1d4e9bfdc7854690c66, type: 3}
@@ -9017,22 +9067,6 @@ MonoBehaviour:
   promptText: {fileID: 0}
   distanceFromCamera: 2
   verticalOffset: 0
-  arrivalContent:
-    Title: Instructions
-    Body: 
-    Subtitle: 
-  pedestrianContent:
-    Title: Instructions
-    Body: 
-    Subtitle: 
-  phase1Content:
-    Title: Instructions
-    Body: 
-    Subtitle: 
-  phase2Content:
-    Title: Instructions
-    Body: 
-    Subtitle: 
 --- !u!1 &1837385492
 GameObject:
   m_ObjectHideFlags: 0
