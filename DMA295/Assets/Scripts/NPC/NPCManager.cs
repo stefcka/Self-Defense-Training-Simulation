@@ -147,6 +147,12 @@ public class NPCManager : MonoBehaviour
                 SpawnNPC(NPCType.Criminal);
                 break;
 
+            case ScenarioState.Phase3_PhysicalDefense:
+                // Spawn criminal for Phase 3 - returns aggressively
+                Debug.Log("[NPCManager] Phase 3: Spawning Criminal for physical defense...");
+                SpawnNPC(NPCType.Criminal);
+                break;
+
             case ScenarioState.BusArrival:
                 SpawnNPC(NPCType.BusDriver);
                 break;

@@ -641,8 +641,8 @@ public class InstructionPanel : MonoBehaviour
         if (VoiceInputManager.Instance != null)
         {
             string[] keywords = hasNextSlide
-                ? new[] { "start", "scenario", "skip", "next", "slide" }
-                : new[] { "start", "scenario", "skip", "continue" };
+                ? new[] { "start", "scenario", "skip", "next", "slide", "phase", "three" }
+                : new[] { "start", "scenario", "skip", "continue", "phase", "three" };
             VoiceInputManager.Instance.EnterKeywordMode(keywords);
         }
 

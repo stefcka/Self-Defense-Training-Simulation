@@ -27,7 +27,7 @@ public class VoiceInputManager : MonoBehaviour
 
     [Header("Keyword Mode Settings")]
     [SerializeField] private float keywordRestartInterval = 3f;
-    [SerializeField] private string[] instructionKeywords = { "start", "scenario", "continue", "begin", "go", "ready", "skip" };
+    [SerializeField] private string[] instructionKeywords = { "start", "scenario", "continue", "begin", "go", "ready", "skip", "phase", "three" };
 
     [Header("State")]
     [SerializeField] private bool isListening = false;

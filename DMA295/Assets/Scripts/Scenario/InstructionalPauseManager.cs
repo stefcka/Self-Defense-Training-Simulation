@@ -142,7 +142,10 @@ public class InstructionalPauseManager : MonoBehaviour
             Id = "arrival_intro",
             Title = "Welcome to StandGuard VR",
             Content = "You've just arrived at a bus stop to wait for your ride.\n\n" +
-                      "In this training, you'll practice situational awareness and de-escalation techniques.",
+                      "In this training, you'll practice situational awareness and de-escalation techniques.\n\n" +
+                      "SKIP OPTIONS:\n" +
+                      "Say 'skip scenario' to skip to Phase 2 (Verbal Defense)\n" +
+                      "Say 'skip phase three' to skip to Phase 3 (Physical Defense)",
             Tip = "Say 'next slide' to continue.",
             TriggerState = ScenarioState.Arrival,
             Phase = PausePhase.Tutorial,
@@ -385,7 +388,82 @@ public class InstructionalPauseManager : MonoBehaviour
         });
 
         // =====================================================================
-        // 6. POST-INCIDENT STATE
+        // 6. PHASE 3 INSTRUCTIONS STATE - Physical Defense
+        //    phase3_intro → phase3_targets → phase3_start → advances to Phase3_PhysicalDefense
+        // =====================================================================
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "phase3_intro",
+            Title = "Last Resort: Physical Defense",
+            Content = "Sometimes verbal boundaries aren't enough.\n\n" +
+                      "Physical defense is your LAST RESORT when:\n" +
+                      "- Verbal commands have failed\n" +
+                      "- Escape routes are blocked\n" +
+                      "- You are in immediate danger\n\n" +
+                      "The goal is NOT to fight - it's to CREATE SPACE TO ESCAPE.",
+            Tip = "Your goal is escape, not victory.",
+            TriggerState = ScenarioState.Phase3Instructions,
+            Phase = PausePhase.Tutorial,
+            NextPauseId = "phase3_targets",
+            AdvancesStateMachine = true,
+            FreezeTime = true,
+            CanSkip = true
+        });
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "phase3_targets",
+            Title = "Vulnerable Target Areas",
+            Content = "If you must strike, target areas that disable without requiring strength:\n\n" +
+                      "EYES - Disrupts vision, causes reflexive protection\n" +
+                      "NOSE - Causes pain, tearing, disorientation\n" +
+                      "THROAT - Disrupts breathing, very effective\n" +
+                      "GROIN - Causes pain, doubles them over\n" +
+                      "KNEE - Affects mobility, enables escape",
+            Tip = "A palm strike to the nose is effective and low-risk to your hand.",
+            TriggerState = ScenarioState.None,
+            Phase = PausePhase.Tutorial,
+            NextPauseId = "phase3_push",
+            FreezeTime = true,
+            CanSkip = true
+        });
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "phase3_push",
+            Title = "Create Distance",
+            Content = "The simplest physical technique: PUSH AND MOVE.\n\n" +
+                      "From fence position, extend both hands forcefully into their chest.\n\n" +
+                      "This creates 2-3 feet of distance - enough to disengage.\n\n" +
+                      "A solid push disrupts their balance and buys you time.",
+            Tip = "Push with both hands from your fence position.",
+            TriggerState = ScenarioState.None,
+            Phase = PausePhase.Tutorial,
+            NextPauseId = "phase3_start",
+            FreezeTime = true,
+            CanSkip = true
+        });
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "phase3_start",
+            Title = "Practice: Push and Escape",
+            Content = "The criminal has returned and is coming at you aggressively.\n\n" +
+                      "1. Maintain fence position\n" +
+                      "2. When they get too close, PUSH with both hands\n\n" +
+                      "Your push will create distance and the attacker will flee.\n\n" +
+                      "Ready?",
+            Tip = "Push forward with both hands when they get too close!",
+            TriggerState = ScenarioState.None,
+            Phase = PausePhase.Start,
+            AdvancesStateMachine = true,
+            FreezeTime = true,
+            CanSkip = true
+        });
+
+        // =====================================================================
+        // 7. POST-INCIDENT STATE
         //    postincident_tutorial → postincident_followup
         // =====================================================================
 
