@@ -124,8 +124,12 @@ public class ScenarioStateMachine : MonoBehaviour
     {
         Debug.Log("[ScenarioStateMachine] Skipping to Phase 2 Instructions...");
 
-        // Hide any current instruction panels first
-        if (InstructionPanel.Instance != null)
+        // Properly dismiss any active instructional pause (clears isPaused flag)
+        if (InstructionalPauseManager.Instance != null && InstructionalPauseManager.Instance.IsPaused)
+        {
+            InstructionalPauseManager.Instance.ResumePause();
+        }
+        else if (InstructionPanel.Instance != null)
         {
             InstructionPanel.Instance.HidePanel();
         }
@@ -149,8 +153,12 @@ public class ScenarioStateMachine : MonoBehaviour
     {
         Debug.Log("[ScenarioStateMachine] Skipping to Phase 3 Instructions...");
 
-        // Hide any current instruction panels first
-        if (InstructionPanel.Instance != null)
+        // Properly dismiss any active instructional pause (clears isPaused flag)
+        if (InstructionalPauseManager.Instance != null && InstructionalPauseManager.Instance.IsPaused)
+        {
+            InstructionalPauseManager.Instance.ResumePause();
+        }
+        else if (InstructionPanel.Instance != null)
         {
             InstructionPanel.Instance.HidePanel();
         }
@@ -279,6 +287,21 @@ public class ScenarioStateMachine : MonoBehaviour
     public void RestartScenario()
     {
         Debug.Log("[ScenarioStateMachine] Restarting scenario...");
+
+        // Properly dismiss any active instructional pause (clears isPaused flag)
+        if (InstructionalPauseManager.Instance != null)
+        {
+            if (InstructionalPauseManager.Instance.IsPaused)
+            {
+                InstructionalPauseManager.Instance.ResumePause();
+            }
+            // Reset triggered pauses so they can show again
+            InstructionalPauseManager.Instance.ResetTriggeredPauses();
+        }
+        else if (InstructionPanel.Instance != null)
+        {
+            InstructionPanel.Instance.HidePanel();
+        }
 
         // Despawn all active NPCs
         if (NPCManager.Instance != null)

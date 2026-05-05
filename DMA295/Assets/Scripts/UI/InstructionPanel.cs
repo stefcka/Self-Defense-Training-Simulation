@@ -461,6 +461,13 @@ public class InstructionPanel : MonoBehaviour
             return;
         }
 
+        // Ignore "start" if the phrase is actually "restart" (let ScenarioStateMachine handle it)
+        if (keyword == "start" && phrase.Contains("restart"))
+        {
+            Debug.Log("[InstructionPanel] Ignoring 'start' in 'restart' - letting ScenarioStateMachine handle restart");
+            return;
+        }
+
         // Any other keyword match dismisses the panel (start, scenario, continue)
         Debug.Log($"[InstructionPanel] Dismissed via keyword '{e.Keyword}' in phrase '{e.FullPhrase}'");
         DismissPanel();
@@ -641,8 +648,8 @@ public class InstructionPanel : MonoBehaviour
         if (VoiceInputManager.Instance != null)
         {
             string[] keywords = hasNextSlide
-                ? new[] { "start", "scenario", "skip", "next", "slide", "phase", "three" }
-                : new[] { "start", "scenario", "skip", "continue", "phase", "three" };
+                ? new[] { "start", "scenario", "skip", "next", "slide", "phase", "three", "restart" }
+                : new[] { "start", "scenario", "skip", "continue", "phase", "three", "restart" };
             VoiceInputManager.Instance.EnterKeywordMode(keywords);
         }
 
