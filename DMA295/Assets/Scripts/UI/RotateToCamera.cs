@@ -12,6 +12,9 @@ public class FaceCamera : MonoBehaviour
     [Tooltip("If true, the object will face the camera exactly. If false, it will only rotate on the Y axis.")]
     public bool fullRotation = true;
 
+    [Tooltip("If true, the object flip to face the camera.")]
+    public bool flipCanvas = false;
+
     void Start()
     {
         // If no camera is assigned, use the main camera
@@ -44,5 +47,12 @@ public class FaceCamera : MonoBehaviour
             targetPosition.y = transform.position.y;
             transform.LookAt(targetPosition);
         }
+
+        if (flipCanvas)
+        {
+            // Fix flipped canvas by rotating 180° around Y
+            transform.Rotate(0, 180f, 0);
+        }
+        
     }
 }
