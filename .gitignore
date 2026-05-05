@@ -84,3 +84,4 @@ crashlytics-build.properties
 # Misc
 nul
 *.bat
+!**/build_and_deploy.bat
