@@ -104,6 +104,11 @@ public class ScenarioStateMachine : MonoBehaviour
             Debug.Log("[ScenarioStateMachine] Restart command detected - resetting to Arrival");
             RestartScenario();
         }
+        else if (phrase.Contains("skip phase three") || phrase.Contains("skip phase 3"))
+        {
+            Debug.Log("[ScenarioStateMachine] Skip Phase 3 command detected - jumping to Phase3Instructions");
+            SkipToPhase3();
+        }
         else if (phrase.Contains("skip scenario") || phrase.Contains("skip"))
         {
             Debug.Log("[ScenarioStateMachine] Skip command detected - jumping to Phase2_CriminalEntry");
@@ -119,8 +124,12 @@ public class ScenarioStateMachine : MonoBehaviour
     {
         Debug.Log("[ScenarioStateMachine] Skipping to Phase 2 Instructions...");
 
-        // Hide any current instruction panels first
-        if (InstructionPanel.Instance != null)
+        // Properly dismiss any active instructional pause (clears isPaused flag)
+        if (InstructionalPauseManager.Instance != null && InstructionalPauseManager.Instance.IsPaused)
+        {
+            InstructionalPauseManager.Instance.ResumePause();
+        }
+        else if (InstructionPanel.Instance != null)
         {
             InstructionPanel.Instance.HidePanel();
         }
@@ -134,6 +143,35 @@ public class ScenarioStateMachine : MonoBehaviour
         TransitionTo(ScenarioState.Phase2Instructions);
 
         Debug.Log("[ScenarioStateMachine] Skipped to Phase 2 Instructions.");
+    }
+
+    /// <summary>
+    /// Skips directly to Phase 3 Instructions.
+    /// Used for testing physical defense mechanics.
+    /// </summary>
+    public void SkipToPhase3()
+    {
+        Debug.Log("[ScenarioStateMachine] Skipping to Phase 3 Instructions...");
+
+        // Properly dismiss any active instructional pause (clears isPaused flag)
+        if (InstructionalPauseManager.Instance != null && InstructionalPauseManager.Instance.IsPaused)
+        {
+            InstructionalPauseManager.Instance.ResumePause();
+        }
+        else if (InstructionPanel.Instance != null)
+        {
+            InstructionPanel.Instance.HidePanel();
+        }
+
+        // Reset countdown
+        scenarioStartTime = Time.time;
+        currentCountdown = countdownDuration;
+        countdownRunning = true;
+
+        // Transition to Phase 3 Instructions
+        TransitionTo(ScenarioState.Phase3Instructions);
+
+        Debug.Log("[ScenarioStateMachine] Skipped to Phase 3 Instructions.");
     }
 
     private void OnInstructionalPauseEnded(InstructionalPauseEndedEvent e)
@@ -189,7 +227,10 @@ public class ScenarioStateMachine : MonoBehaviour
         nextStates[ScenarioState.Phase2_CriminalEntry] = ScenarioState.Phase2_Interview;
         nextStates[ScenarioState.Phase2_Interview] = ScenarioState.Phase2_Approach;
         nextStates[ScenarioState.Phase2_Approach] = ScenarioState.Phase2_Resolution;
-        nextStates[ScenarioState.Phase2_Resolution] = ScenarioState.PostIncident;
+        nextStates[ScenarioState.Phase2_Resolution] = ScenarioState.Phase3Instructions;
+        nextStates[ScenarioState.Phase3Instructions] = ScenarioState.Phase3_PhysicalDefense;
+        nextStates[ScenarioState.Phase3_PhysicalDefense] = ScenarioState.Phase3_Escape;
+        nextStates[ScenarioState.Phase3_Escape] = ScenarioState.PostIncident;
         nextStates[ScenarioState.PostIncident] = ScenarioState.BusArrival;
         nextStates[ScenarioState.BusArrival] = ScenarioState.Debrief;
     }
@@ -246,6 +287,21 @@ public class ScenarioStateMachine : MonoBehaviour
     public void RestartScenario()
     {
         Debug.Log("[ScenarioStateMachine] Restarting scenario...");
+
+        // Properly dismiss any active instructional pause (clears isPaused flag)
+        if (InstructionalPauseManager.Instance != null)
+        {
+            if (InstructionalPauseManager.Instance.IsPaused)
+            {
+                InstructionalPauseManager.Instance.ResumePause();
+            }
+            // Reset triggered pauses so they can show again
+            InstructionalPauseManager.Instance.ResetTriggeredPauses();
+        }
+        else if (InstructionPanel.Instance != null)
+        {
+            InstructionPanel.Instance.HidePanel();
+        }
 
         // Despawn all active NPCs
         if (NPCManager.Instance != null)
@@ -372,6 +428,9 @@ public class ScenarioStateMachine : MonoBehaviour
             ScenarioState.OldLadyArrival => true,           // Wait for old lady to sit
             ScenarioState.Phase1Instructions => true,       // Wait for InstructionPanel dismissal
             ScenarioState.Phase2Instructions => true,       // Wait for InstructionPanel dismissal (fence position)
+            ScenarioState.Phase3Instructions => true,       // Wait for InstructionPanel dismissal
+            ScenarioState.Phase3_PhysicalDefense => true,   // Wait for player to push criminal
+            ScenarioState.Phase3_Escape => true,            // Wait for player to reach exit
             _ => false
         };
     }

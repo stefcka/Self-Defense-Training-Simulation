@@ -3,13 +3,20 @@ using UnityEngine.AI;
 using System.Collections;
 
 /// <summary>
-/// Criminal NPC - Phase 2 predatory violence antagonist.
+/// Criminal NPC - Phase 2 and Phase 3 antagonist.
 ///
-/// Behavior Flow:
+/// Phase 2 Behavior Flow (Predatory Violence):
 /// 1. Approach player while playing Boundary Test Probes
 /// 2. When reaching green ring range, show fence position boxes
 /// 3. If player assumes fence AND says boundary phrase → backs off, plays Face-Saving Exit, leaves
 /// 4. If player doesn't comply → escalates with Threat Lines, then Face-Saving Exit and leaves
+///
+/// Phase 3 Behavior Flow (Physical Defense):
+/// 1. Returns aggressively, running at player
+/// 2. Gets in player's face, threatening
+/// 3. Player must push (detected via PushGestureDetector)
+/// 4. Staggers backward from push
+/// 5. Flees to exit point
 /// </summary>
 public class CriminalNPC : NPCBase
 {
@@ -21,7 +28,12 @@ public class CriminalNPC : NPCBase
         Escalating,         // Player didn't respond, playing threat lines
         BackingOff,         // Player set boundary, backing off to 3m
         Exiting,            // Playing face-saving exit and leaving
-        Complete
+        Complete,
+        // Phase 3 states
+        Phase3_Approaching, // Aggressive return, running at player
+        Phase3_Threatening, // In player's face, threatening
+        Phase3_Staggering,  // Pushed by player, staggering backward
+        Phase3_Fleeing      // Running to exit after being pushed
     }
 
     [Header("Criminal Settings")]
@@ -43,6 +55,11 @@ public class CriminalNPC : NPCBase
     [SerializeField] private float waitForResponseTimeout = 3f; // How long to wait for player response
     [SerializeField] private float timeBetweenLines = 2f; // Pause between voice lines
 
+    [Header("Phase 3 Settings")]
+    [SerializeField] private float phase3ApproachSpeed = 2.5f;  // Running at player
+    [SerializeField] private float staggerDuration = 1.5f;      // How long to stagger after being pushed
+    [SerializeField] private float fleeSpeed = 2f;              // Speed when fleeing to exit
+
     // Audio clips loaded at runtime
     private AudioClip[] boundaryProbes;
     private AudioClip[] escalationThreats;
@@ -58,6 +75,11 @@ public class CriminalNPC : NPCBase
     private bool playerSaidPhrase = false;
     private bool fenceBoxesShown = false;
     private Vector3 backOffPosition;
+
+    // Phase 3 tracking
+    private bool isPhase3Active = false;
+    private bool wasPushed = false;
+    private Vector3 staggerDirection;
 
     // Boundary phrases the player can say
     private readonly string[] boundaryPhrases = {
@@ -143,6 +165,10 @@ public class CriminalNPC : NPCBase
 
         // Subscribe to voice events
         EventBus.Subscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognized);
+
+        // Subscribe to Phase 3 events
+        EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
+        EventBus.Subscribe<PushDetectedEvent>(OnPushDetected);
     }
 
     private void LoadAudio()
@@ -164,6 +190,8 @@ public class CriminalNPC : NPCBase
     private void OnDestroy()
     {
         EventBus.Unsubscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognized);
+        EventBus.Unsubscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
+        EventBus.Unsubscribe<PushDetectedEvent>(OnPushDetected);
     }
 
     public override void Activate()
@@ -176,8 +204,25 @@ public class CriminalNPC : NPCBase
             DistanceRingRenderer.Instance.Activate();
         }
 
-        SetState(CriminalState.Approaching);
-        Debug.Log("[CriminalNPC] Activated - beginning approach");
+        // Check current scenario state to determine if this is Phase 2 or Phase 3
+        ScenarioState currentState = ScenarioStateMachine.Instance != null
+            ? ScenarioStateMachine.Instance.CurrentState
+            : ScenarioState.None;
+
+        if (currentState == ScenarioState.Phase3_PhysicalDefense)
+        {
+            // Phase 3 - aggressive return
+            isPhase3Active = true;
+            wasPushed = false;
+            SetState(CriminalState.Phase3_Approaching);
+            Debug.Log("[CriminalNPC] Activated for Phase 3 - aggressive approach");
+        }
+        else
+        {
+            // Phase 2 - standard boundary test approach
+            SetState(CriminalState.Approaching);
+            Debug.Log("[CriminalNPC] Activated for Phase 2 - beginning approach");
+        }
     }
 
     protected override void UpdateBehavior()
@@ -200,6 +245,18 @@ public class CriminalNPC : NPCBase
                 break;
             case CriminalState.Exiting:
                 UpdateExiting();
+                break;
+            case CriminalState.Phase3_Approaching:
+                UpdatePhase3Approaching();
+                break;
+            case CriminalState.Phase3_Threatening:
+                UpdatePhase3Threatening();
+                break;
+            case CriminalState.Phase3_Staggering:
+                UpdatePhase3Staggering();
+                break;
+            case CriminalState.Phase3_Fleeing:
+                UpdatePhase3Fleeing();
                 break;
         }
 
@@ -436,6 +493,164 @@ public class CriminalNPC : NPCBase
         {
             // Stop moving while finishing audio
             navAgent.isStopped = true;
+        }
+    }
+
+    #endregion
+
+    #region Phase 3 State Updates
+
+    private void UpdatePhase3Approaching()
+    {
+        if (navAgent == null || playerHead == null) return;
+
+        navAgent.speed = phase3ApproachSpeed;
+        navAgent.isStopped = false;
+
+        // Run toward player aggressively
+        Vector3 targetPos = playerHead.position;
+        targetPos.y = transform.position.y;
+        navAgent.SetDestination(targetPos);
+
+        LookAtPlayer();
+
+        // Check distance to player
+        float distance = GetDistanceToPlayer();
+
+        // When we get close, stop and threaten
+        if (distance <= confrontationDistance)
+        {
+            navAgent.isStopped = true;
+            SetState(CriminalState.Phase3_Threatening);
+            Debug.Log("[CriminalNPC] Phase3: Reached player - threatening");
+        }
+    }
+
+    private void UpdatePhase3Threatening()
+    {
+        if (navAgent != null)
+            navAgent.isStopped = true;
+
+        LookAtPlayer();
+
+        // Wait for player to push us
+        // The PushDetectedEvent handler will transition us to Staggering
+    }
+
+    private void UpdatePhase3Staggering()
+    {
+        if (navAgent == null) return;
+
+        // Stagger backward from push
+        navAgent.isStopped = false;
+        navAgent.speed = backOffSpeed;
+
+        // Move in stagger direction
+        Vector3 staggerTarget = transform.position + staggerDirection * 2f;
+        staggerTarget.y = transform.position.y;
+        navAgent.SetDestination(staggerTarget);
+
+        // After stagger duration, flee to exit
+        if (stateTimer > staggerDuration)
+        {
+            SetState(CriminalState.Phase3_Fleeing);
+            Debug.Log("[CriminalNPC] Phase3: Done staggering - fleeing to exit");
+        }
+    }
+
+    private void UpdatePhase3Fleeing()
+    {
+        if (navAgent == null) return;
+
+        navAgent.speed = fleeSpeed;
+        navAgent.isStopped = false;
+
+        bool reachedExit = false;
+
+        if (exitPoint != null)
+        {
+            navAgent.SetDestination(exitPoint.position);
+            reachedExit = !navAgent.pathPending && navAgent.remainingDistance < 1f;
+        }
+        else
+        {
+            // No exit point, just run away from player
+            Vector3 awayFromPlayer = transform.position + (transform.position - playerHead.position).normalized * 15f;
+            navAgent.SetDestination(awayFromPlayer);
+            reachedExit = stateTimer > 6f;
+        }
+
+        if (reachedExit)
+        {
+            SignalPhase3Complete();
+        }
+    }
+
+    #endregion
+
+    #region Phase 3 Event Handlers
+
+    private void OnScenarioStateChanged(ScenarioStateChangedEvent e)
+    {
+        // When Phase 3 Physical Defense starts, activate and approach aggressively
+        if (e.NewState == ScenarioState.Phase3_PhysicalDefense)
+        {
+            Debug.Log("[CriminalNPC] Phase3: Scenario state changed to Phase3_PhysicalDefense - activating");
+            isPhase3Active = true;
+            wasPushed = false;
+
+            // Activate if not already active
+            if (!IsActive)
+            {
+                base.Activate();
+            }
+
+            // Start approaching aggressively
+            SetState(CriminalState.Phase3_Approaching);
+        }
+    }
+
+    private void OnPushDetected(PushDetectedEvent e)
+    {
+        // Only respond to push if we're in Phase 3 threatening state
+        if (criminalState != CriminalState.Phase3_Threatening) return;
+
+        Debug.Log($"[CriminalNPC] Phase3: Pushed! Force={e.Force:F2}, BothHands={e.BothHands}");
+
+        wasPushed = true;
+
+        // Calculate stagger direction (away from player, in push direction)
+        staggerDirection = e.Direction;
+        staggerDirection.y = 0;
+        staggerDirection.Normalize();
+
+        // Transition to staggering
+        SetState(CriminalState.Phase3_Staggering);
+
+        // Signal that physical defense objective is complete
+        if (ScenarioStateMachine.Instance != null)
+        {
+            ScenarioStateMachine.Instance.SignalStateComplete();
+        }
+    }
+
+    private void SignalPhase3Complete()
+    {
+        SetState(CriminalState.Complete);
+        isPhase3Active = false;
+
+        Debug.Log("[CriminalNPC] Phase3: Criminal fled - phase complete");
+
+        // Signal scenario state machine to advance from Phase3_Escape to PostIncident
+        if (ScenarioStateMachine.Instance != null)
+        {
+            ScenarioStateMachine.Instance.SignalStateComplete();
+        }
+
+        // Despawn
+        if (NPCManager.Instance != null)
+        {
+            NPCManager.Instance.DespawnNPC(this);
         }
     }
 

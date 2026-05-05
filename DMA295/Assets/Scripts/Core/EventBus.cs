@@ -286,6 +286,9 @@ public enum ScenarioState
     Phase2_Interview,
     Phase2_Approach,
     Phase2_Resolution,
+    Phase3Instructions,         // Physical defense tutorial
+    Phase3_PhysicalDefense,     // Criminal returns aggressively, player must push and escape
+    Phase3_Escape,              // Player must reach exit
     PostIncident,
     BusArrival,
     Debrief
@@ -304,6 +307,19 @@ public struct StrikeDetectedEvent
     public string TargetZone;
     public float Velocity;
     public OVRPlugin.Hand Hand;
+    public float Timestamp;
+}
+
+public struct PushDetectedEvent
+{
+    public Vector3 Direction;       // Direction of push
+    public float Force;             // Velocity/force of push
+    public bool BothHands;          // True if both hands pushed together
+    public float Timestamp;
+}
+
+public struct PlayerReachedExitEvent
+{
     public float Timestamp;
 }
 
