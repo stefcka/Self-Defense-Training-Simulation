@@ -122,7 +122,7 @@ public class HeadsUpDisplay : MonoBehaviour
 
     private void Start()
     {
-        FindCamera();
+        //FindCamera();
         SetupAudio();
         SubscribeToEvents();
 
@@ -148,13 +148,13 @@ public class HeadsUpDisplay : MonoBehaviour
 
     private void Update()
     {
-        if (cameraTransform == null)
-        {
-            FindCamera();
-            if (cameraTransform == null) return;
-        }
+        //if (cameraTransform == null)
+        //{
+        //    FindCamera();
+        //    if (cameraTransform == null) return;
+        //}
 
-        PositionCanvas();
+        //PositionCanvas();
         UpdateCooperIndicator();
         UpdateInfoPanel();
         UpdateMessageTimer();
