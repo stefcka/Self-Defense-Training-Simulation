@@ -8,7 +8,7 @@ using UnityEngine.AI;
 public class PlayerNavMeshObstacle : MonoBehaviour
 {
     [Header("Settings")]
-    [SerializeField] private float obstacleRadius = 0.4f;
+    [SerializeField] private float obstacleRadius = 0.5f; // Size of hole carved in NavMesh where player stands
     [SerializeField] private float obstacleHeight = 1.8f;
 
     private NavMeshObstacle obstacle;
@@ -22,16 +22,18 @@ public class PlayerNavMeshObstacle : MonoBehaviour
         obstacle.radius = obstacleRadius;
         obstacle.height = obstacleHeight;
 
-        // Use carving for proper pathfinding avoidance
-        // These settings balance responsiveness with performance
+        // Enable carving so the NavMesh has a hole where the player stands.
+        // This forces NPCs to pathfind AROUND the player instead of through them.
+        // Note: RVO only works between NavMeshAgents, NOT between agents and obstacles.
+        // With carving=false the obstacle does nothing and agents try to walk through the player.
         obstacle.carving = true;
-        obstacle.carvingMoveThreshold = 0.25f;  // Only re-carve when moved 25cm (reduces CPU load)
-        obstacle.carvingTimeToStationary = 0.5f; // Wait 0.5s before carving (reduces frequent updates)
-        obstacle.carveOnlyStationary = false;    // Still block while moving
+        obstacle.carveOnlyStationary = false; // Carve even when player is moving
+        obstacle.carvingMoveThreshold = 0.1f; // Update carving when player moves 10cm
+        obstacle.carvingTimeToStationary = 0.1f; // Quick carve updates
 
         FindHeadTransform();
 
-        Debug.Log($"[PlayerNavMeshObstacle] Created NavMeshObstacle with radius {obstacleRadius}m");
+        Debug.Log($"[PlayerNavMeshObstacle] Created NavMeshObstacle with radius {obstacleRadius}m, carving={obstacle.carving}");
     }
 
     private void FindHeadTransform()

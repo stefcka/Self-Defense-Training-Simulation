@@ -55,8 +55,8 @@ public class HomelessNPC : NPCBase
 
     protected override void Awake()
     {
+        npcType = NPCType.Homeless; // Set type BEFORE base.Awake() so ID is generated correctly
         base.Awake();
-        npcType = NPCType.Homeless;
 
         if (navAgent == null)
             navAgent = GetComponent<NavMeshAgent>();
@@ -70,7 +70,15 @@ public class HomelessNPC : NPCBase
             navAgent.acceleration = 8f;
             navAgent.stoppingDistance = 0.5f;
             navAgent.autoBraking = true;
+            // Disable local obstacle avoidance - trust the carved NavMesh path.
+            // PlayerNavMeshObstacle carves a hole in NavMesh, so pathfinding already routes around.
+            navAgent.obstacleAvoidanceType = ObstacleAvoidanceType.NoObstacleAvoidance;
             Debug.Log("[HomelessNPC] Added NavMeshAgent component at runtime");
+        }
+        else
+        {
+            // Ensure existing NavMeshAgent has correct settings
+            navAgent.obstacleAvoidanceType = ObstacleAvoidanceType.NoObstacleAvoidance;
         }
     }
 

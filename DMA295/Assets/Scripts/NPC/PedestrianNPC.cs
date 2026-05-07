@@ -5,7 +5,9 @@ using UnityEngine.AI;
 /// Pedestrian NPC that walks past the player, testing dodge/sidestep.
 ///
 /// Per TDD Section 4.3.1:
-/// States: Idle -> Walking -> Approaching -> StopClose/Continue -> Sidestep -> Continue -> Exit
+/// States: Idle -> Walking -> Approaching -> StopClose -> Continue -> Exit
+/// Note: PlayerNavMeshObstacle carves a hole in NavMesh where player stands,
+/// forcing the pathfinder to route around the player automatically.
 /// </summary>
 public class PedestrianNPC : NPCBase
 {
@@ -15,14 +17,13 @@ public class PedestrianNPC : NPCBase
         Walking,
         Approaching,
         StopClose,
-        Sidestep,
         Continue,
         Exit
     }
 
     [Header("Pedestrian Settings")]
     [SerializeField] private float walkSpeed = 1.4f;
-    [SerializeField] private float approachTriggerDistance = 3f;
+    [SerializeField] private float approachTriggerDistance = 2f;
     [SerializeField] private float stopCloseDistance = 0.3f;
     [SerializeField] private float stopCloseDuration = 1.5f; // Face player for 1.5 seconds
     [SerializeField] private float dodgeMinDistance = 1f;    // Minimum distance to maintain when dodging
@@ -48,6 +49,13 @@ public class PedestrianNPC : NPCBase
     private float lastGreenZoneWarningTime = 0f;
     private float yellowZoneStopDuration = 2f; // Stop for 2 seconds when player enters yellow zone
     private bool stoppedForYellowZone = false;
+
+    // Stuck detection
+    private Vector3 lastPosition;
+    private float stuckTimer = 0f;
+    private bool hasWarpedThisStuck = false;
+    private const float STUCK_VELOCITY_THRESHOLD = 0.1f;
+    private const float STUCK_TIME_THRESHOLD = 1.5f;
 
     private void LoadMutteringClips()
     {
@@ -156,8 +164,8 @@ public class PedestrianNPC : NPCBase
 
     protected override void Awake()
     {
+        npcType = NPCType.Pedestrian; // Set type BEFORE base.Awake() so ID is generated correctly
         base.Awake();
-        npcType = NPCType.Pedestrian;
 
         if (navAgent == null)
             navAgent = GetComponent<NavMeshAgent>();
@@ -169,15 +177,17 @@ public class PedestrianNPC : NPCBase
             Debug.Log("[PedestrianNPC] Added NavMeshAgent component at runtime");
         }
 
-        // Configure NavMeshAgent to avoid walking through player
+        // Configure NavMeshAgent
         navAgent.speed = walkSpeed;
         navAgent.angularSpeed = 120f;
         navAgent.acceleration = 8f;
         navAgent.stoppingDistance = 0.3f; // Stop before reaching target
         navAgent.autoBraking = true;
-        navAgent.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
-        navAgent.avoidancePriority = 50; // Medium priority
-        navAgent.radius = 0.3f; // Agent radius for avoidance
+        // Disable local obstacle avoidance - trust the carved NavMesh path completely.
+        // With carving enabled on PlayerNavMeshObstacle, the path already goes around the player.
+        // Local avoidance would interfere and cause the agent to stop when near the carved hole.
+        navAgent.obstacleAvoidanceType = ObstacleAvoidanceType.NoObstacleAvoidance;
+        navAgent.radius = 0.3f; // Agent radius for path width calculation
 
         // Add FirstGazeAudioTrigger for boundary test 2 audio
         if (GetComponent<FirstGazeAudioTrigger>() == null)
@@ -246,8 +256,16 @@ public class PedestrianNPC : NPCBase
         }
     }
 
+    private void OnDisable()
+    {
+        Debug.Log($"[PedestrianNPC] === OnDisable === state={pedestrianState}, pos={transform.position}, stateTimer={stateTimer:F1}s");
+        Debug.Log($"[PedestrianNPC] OnDisable stack trace:\n{System.Environment.StackTrace}");
+    }
+
     private void OnDestroy()
     {
+        Debug.Log($"[PedestrianNPC] === OnDestroy === state={pedestrianState}, pos={transform.position}");
+
         if (DodgeDetector.Instance != null)
         {
             DodgeDetector.Instance.OnDodgeDetected -= OnPlayerDodged;
@@ -264,22 +282,11 @@ public class PedestrianNPC : NPCBase
     {
         stateTimer += Time.deltaTime;
 
-        // Hard stop: NEVER get closer than red zone distance to player
-        float emergencyStopDistance = DistanceRingRenderer.Instance != null
-            ? DistanceRingRenderer.Instance.RedZoneMax
-            : 1.2f; // Fallback to 4 feet
-        float distToPlayer = GetDistanceToPlayer();
-        if (distToPlayer <= emergencyStopDistance && pedestrianState != PedestrianState.StopClose &&
-            pedestrianState != PedestrianState.Exit && pedestrianState != PedestrianState.Idle)
+        // Heartbeat log every 2 seconds to confirm update is running
+        if (Time.frameCount % 120 == 0)
         {
-            Debug.Log($"[PedestrianNPC] Emergency stop at {emergencyStopDistance}m! Distance to player: {distToPlayer:F2}m");
-            if (navAgent != null && navAgent.isOnNavMesh)
-            {
-                navAgent.isStopped = true;
-                navAgent.velocity = Vector3.zero;
-            }
-            SetState(PedestrianState.StopClose);
-            return;
+            float dist = GetDistanceToPlayer();
+            Debug.Log($"[PedestrianNPC] HEARTBEAT: state={pedestrianState}, pos={transform.position}, dist={dist:F2}m, stateTimer={stateTimer:F1}s");
         }
 
         switch (pedestrianState)
@@ -292,9 +299,6 @@ public class PedestrianNPC : NPCBase
                 break;
             case PedestrianState.StopClose:
                 UpdateStopClose();
-                break;
-            case PedestrianState.Sidestep:
-                UpdateSidestep();
                 break;
             case PedestrianState.Continue:
                 UpdateContinue();
@@ -313,8 +317,12 @@ public class PedestrianNPC : NPCBase
 
     private void SetState(PedestrianState newState)
     {
+        Debug.Log($"[PedestrianNPC] State: {pedestrianState} -> {newState}");
+
         pedestrianState = newState;
         stateTimer = 0f;
+        stuckTimer = 0f;
+        hasWarpedThisStuck = false;
         ChangeState(newState.ToString());
 
         // Start muttering when walking
@@ -350,7 +358,31 @@ public class PedestrianNPC : NPCBase
                 // Debug: Log distance every few seconds
                 if (Time.frameCount % 300 == 0)
                 {
-                    Debug.Log($"[PedestrianNPC] Walking to exit - remaining: {navAgent.remainingDistance:F1}m, pathPending: {navAgent.pathPending}, hasPath: {navAgent.hasPath}");
+                    Debug.Log($"[PedestrianNPC] Walking to exit - remaining: {navAgent.remainingDistance:F1}m, pathPending: {navAgent.pathPending}, hasPath: {navAgent.hasPath}, velocity: {navAgent.velocity.magnitude:F2}");
+                }
+
+                // Stuck detection: if velocity is low and player is nearby, go to sidestep
+                float distToPlayer = GetDistanceToPlayer();
+                float velocity = navAgent.velocity.magnitude;
+
+                if (velocity < STUCK_VELOCITY_THRESHOLD)
+                {
+                    stuckTimer += Time.deltaTime;
+
+                    // If stuck for too long and player is within 5m, assume player is blocking
+                    if (stuckTimer >= STUCK_TIME_THRESHOLD && distToPlayer <= 5f)
+                    {
+                        Debug.Log($"[PedestrianNPC] Stuck while walking (velocity={velocity:F2}, stuckTime={stuckTimer:F1}s, playerDist={distToPlayer:F1}m) - going to StopClose");
+                        stuckTimer = 0f;
+                        playerDodged = false;
+                        SetState(PedestrianState.StopClose);
+                        return;
+                    }
+                }
+                else
+                {
+                    // Moving - reset stuck timer
+                    stuckTimer = 0f;
                 }
             }
             else
@@ -371,6 +403,9 @@ public class PedestrianNPC : NPCBase
         float dist = GetDistanceToPlayer();
         if (dist <= approachTriggerDistance)
         {
+            // Reset playerDodged when entering Approaching - only count dodges from now
+            playerDodged = false;
+            stuckTimer = 0f;
             SetState(PedestrianState.Approaching);
         }
     }
@@ -382,6 +417,7 @@ public class PedestrianNPC : NPCBase
         // If player dodged/sidestepped out of the way, continue to exit
         if (playerDodged)
         {
+            Debug.Log($"[PedestrianNPC] Player dodged while approaching, continuing to exit. dist={dist:F2}m");
             SetState(PedestrianState.Continue);
             return;
         }
@@ -397,9 +433,12 @@ public class PedestrianNPC : NPCBase
             return;
         }
 
-        // If player moved out of the way (distance increased), continue
-        if (dist > approachTriggerDistance)
+        // If player moved significantly out of the way (use hysteresis to avoid flapping)
+        // Player must be 1.5m beyond the trigger distance to count as "moved away"
+        float exitThreshold = approachTriggerDistance + 1.5f; // 4.5m instead of 3m
+        if (dist > exitThreshold)
         {
+            Debug.Log($"[PedestrianNPC] Player moved away ({dist:F1}m > {exitThreshold}m), continuing");
             SetState(PedestrianState.Continue);
             return;
         }
@@ -423,7 +462,44 @@ public class PedestrianNPC : NPCBase
                 return;
             }
 
+            // Stuck detection: if velocity is very low, player is blocking - go to StopClose
+            float velocity = navAgent.velocity.magnitude;
+            if (velocity < STUCK_VELOCITY_THRESHOLD)
+            {
+                stuckTimer += Time.deltaTime;
+
+                // Log every 0.5s while stuck
+                if (Time.frameCount % 30 == 0)
+                {
+                    Debug.Log($"[PedestrianNPC] STUCK: velocity={velocity:F2} < {STUCK_VELOCITY_THRESHOLD}, stuckTimer={stuckTimer:F1}s/{STUCK_TIME_THRESHOLD}s");
+                }
+
+                if (stuckTimer >= STUCK_TIME_THRESHOLD)
+                {
+                    Debug.Log($"[PedestrianNPC] STUCK THRESHOLD REACHED (velocity={velocity:F2}, stuckTime={stuckTimer:F1}s) - going to StopClose");
+                    navAgent.isStopped = true;
+                    SetState(PedestrianState.StopClose);
+                    return;
+                }
+            }
+            else
+            {
+                if (stuckTimer > 0.1f)
+                {
+                    Debug.Log($"[PedestrianNPC] Stuck timer RESET: velocity={velocity:F2} >= {STUCK_VELOCITY_THRESHOLD}");
+                }
+                stuckTimer = 0f;
+            }
+
             navAgent.SetDestination(exitPoint.position);
+
+            // Log path status periodically
+            if (Time.frameCount % 60 == 0)
+            {
+                Debug.Log($"[PedestrianNPC] Approaching: dist={dist:F1}m, dotProduct={dotProduct:F2}, " +
+                          $"velocity={navAgent.velocity.magnitude:F2}, hasPath={navAgent.hasPath}, " +
+                          $"pathStatus={navAgent.pathStatus}, isStopped={navAgent.isStopped}, stuckTimer={stuckTimer:F1}s");
+            }
         }
     }
 
@@ -453,98 +529,20 @@ public class PedestrianNPC : NPCBase
             }
         }
 
-        // After duration (2 seconds for yellow zone, 1.5 seconds otherwise), sidestep around player
+        // After duration, try to continue walking (RVO will steer around player)
         float requiredDuration = stoppedForYellowZone ? yellowZoneStopDuration : stopCloseDuration;
+
+        // Log timer progress every 0.5s
+        if (Time.frameCount % 30 == 0)
+        {
+            float distToPlayer = GetDistanceToPlayer();
+            Debug.Log($"[PedestrianNPC] StopClose: timer={stateTimer:F1}s/{requiredDuration}s, distToPlayer={distToPlayer:F2}m, pos={transform.position}");
+        }
+
         if (stateTimer >= requiredDuration)
         {
-            Debug.Log($"[PedestrianNPC] Finished facing player after {requiredDuration}s, starting dodge");
-            SetState(PedestrianState.Sidestep);
-        }
-    }
-
-    private void UpdateSidestep()
-    {
-        if (navAgent == null || !navAgent.isOnNavMesh || playerHead == null)
-            return;
-
-        navAgent.isStopped = false;
-        navAgent.updateRotation = false; // We control rotation to face player
-
-        float distToPlayer = Vector3.Distance(transform.position, playerHead.position);
-
-        // Always face the player while sidestepping
-        Vector3 lookDir = playerHead.position - transform.position;
-        lookDir.y = 0;
-        if (lookDir.sqrMagnitude > 0.01f)
-        {
-            Quaternion targetRotation = Quaternion.LookRotation(lookDir);
-            transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, Time.deltaTime * 5f);
-        }
-
-        // Calculate sidestep direction - go perpendicular to player, biased toward exit
-        Vector3 toPlayer = (playerHead.position - transform.position).normalized;
-        toPlayer.y = 0;
-
-        Vector3 toExit = exitPoint != null ?
-            (exitPoint.position - transform.position).normalized :
-            transform.forward;
-        toExit.y = 0;
-
-        // Calculate perpendicular direction (left or right of player)
-        // Choose the side that's closer to the exit direction
-        Vector3 leftDir = Vector3.Cross(Vector3.up, toPlayer).normalized;
-        Vector3 rightDir = -leftDir;
-
-        // Pick the side that better aligns with exit direction
-        Vector3 sideDir = Vector3.Dot(leftDir, toExit) > Vector3.Dot(rightDir, toExit) ? leftDir : rightDir;
-
-        // Target position: maintain safe distance while moving around player toward exit
-        float targetDistance = (dodgeMinDistance + dodgeMaxDistance) / 2f; // 1.25m
-
-        Vector3 dodgeTarget;
-        if (distToPlayer < dodgeMinDistance)
-        {
-            // Too close - move away from player while sidestepping
-            Vector3 awayDir = (transform.position - playerHead.position).normalized;
-            awayDir.y = 0;
-            dodgeTarget = transform.position + (awayDir + sideDir).normalized * 1.5f;
-        }
-        else
-        {
-            // At safe distance - sidestep around player toward exit
-            dodgeTarget = transform.position + (sideDir + toExit * 0.3f).normalized * 1.5f;
-        }
-
-        // Validate target is on NavMesh
-        if (NavMesh.SamplePosition(dodgeTarget, out NavMeshHit hit, 2f, NavMesh.AllAreas))
-        {
-            navAgent.SetDestination(hit.position);
-        }
-
-        // Check if we've successfully gotten around the player
-        // We're done when: at safe distance AND exit is no longer blocked by player
-        if (distToPlayer >= dodgeMinDistance)
-        {
-            // Check if we have a clear path to exit (player not between us and exit)
-            Vector3 toExitNow = exitPoint != null ? (exitPoint.position - transform.position).normalized : transform.forward;
-            Vector3 toPlayerNow = (playerHead.position - transform.position).normalized;
-            toExitNow.y = 0;
-            toPlayerNow.y = 0;
-
-            float alignment = Vector3.Dot(toExitNow, toPlayerNow);
-
-            // If player is no longer in our path to exit (alignment < 0.3) or we've been at safe distance for a bit
-            if (alignment < 0.3f || stateTimer >= 1.5f)
-            {
-                Debug.Log($"[PedestrianNPC] Sidestep complete, distance: {distToPlayer:F2}m, alignment: {alignment:F2}, proceeding to exit");
-                navAgent.updateRotation = true; // Restore normal rotation
-                SetState(PedestrianState.Continue);
-            }
-        }
-        else
-        {
-            // Reset timer if still too close
-            stateTimer = 0f;
+            Debug.Log($"[PedestrianNPC] StopClose COMPLETE after {requiredDuration}s -> resuming walk");
+            SetState(PedestrianState.Continue);
         }
     }
 
@@ -555,18 +553,75 @@ public class PedestrianNPC : NPCBase
         {
             navAgent.isStopped = false;
             navAgent.updateRotation = true;
+            navAgent.updatePosition = true; // Ensure NavMeshAgent controls position
 
-            // Check if we're about to walk through player
+            // Check if we're directly on top of the player
             float dist = GetDistanceToPlayer();
             if (dist <= stopCloseDistance)
             {
-                // Player is blocking - go back to sidestep
-                Debug.Log("[PedestrianNPC] Player blocking path during Continue - returning to Sidestep");
-                SetState(PedestrianState.Sidestep);
+                // Too close - stop and wait for player to move or path to update
+                Debug.Log("[PedestrianNPC] Player blocking path during Continue - stopping");
+                SetState(PedestrianState.StopClose);
                 return;
             }
 
             navAgent.SetDestination(exitPoint.position);
+
+            // Log path status every 0.5s to diagnose stuck issues
+            if (Time.frameCount % 30 == 0)
+            {
+                Debug.Log($"[PedestrianNPC] Continue: dist={dist:F1}m, velocity={navAgent.velocity.magnitude:F2}, " +
+                          $"desiredVelocity={navAgent.desiredVelocity.magnitude:F2}, " +
+                          $"hasPath={navAgent.hasPath}, pathStatus={navAgent.pathStatus}, " +
+                          $"remaining={navAgent.remainingDistance:F1}m, isStopped={navAgent.isStopped}, " +
+                          $"isOnNavMesh={navAgent.isOnNavMesh}, speed={navAgent.speed:F1}");
+            }
+
+            // If path became invalid (player moved into the way), recalculate
+            if (navAgent.pathStatus == NavMeshPathStatus.PathInvalid ||
+                navAgent.pathStatus == NavMeshPathStatus.PathPartial)
+            {
+                Debug.Log($"[PedestrianNPC] Path invalidated (status={navAgent.pathStatus}), recalculating...");
+                navAgent.SetDestination(exitPoint.position);
+            }
+
+            // Stuck detection in Continue state
+            float velocity = navAgent.velocity.magnitude;
+            float desiredVel = navAgent.desiredVelocity.magnitude;
+
+            if (velocity < STUCK_VELOCITY_THRESHOLD)
+            {
+                stuckTimer += Time.deltaTime;
+
+                // After 1.5 seconds stuck, try warping to reset agent state (once)
+                if (stuckTimer >= STUCK_TIME_THRESHOLD && !hasWarpedThisStuck)
+                {
+                    hasWarpedThisStuck = true;
+                    Debug.Log($"[PedestrianNPC] Stuck for {stuckTimer:F1}s, warping to reset agent. desiredVel={desiredVel:F2}");
+
+                    // Warp to current position to reset internal NavMeshAgent state
+                    Vector3 currentPos = transform.position;
+                    if (NavMesh.SamplePosition(currentPos, out NavMeshHit hit, 1f, NavMesh.AllAreas))
+                    {
+                        navAgent.Warp(hit.position);
+                        Debug.Log($"[PedestrianNPC] Warped to {hit.position}");
+                    }
+
+                    navAgent.SetDestination(exitPoint.position);
+                }
+
+                // After 3 seconds still stuck, go back to StopClose to wait
+                if (stuckTimer >= STUCK_TIME_THRESHOLD * 2)
+                {
+                    Debug.LogWarning($"[PedestrianNPC] Still stuck after warp (velocity={velocity:F2}, desiredVel={desiredVel:F2}, stuckTime={stuckTimer:F1}s) - returning to StopClose");
+                    SetState(PedestrianState.StopClose);
+                }
+            }
+            else
+            {
+                stuckTimer = 0f;
+                hasWarpedThisStuck = false;
+            }
 
             // Check if path is computed and we've arrived
             if (!navAgent.pathPending && navAgent.remainingDistance < 0.5f)
@@ -610,20 +665,82 @@ public class PedestrianNPC : NPCBase
         }
     }
 
-    private void OnPlayerDodged(Vector3 direction, float distance)
+    /// <summary>
+    /// Checks if there is NavMesh space to navigate around the player.
+    /// </summary>
+    private void DiagnoseNavMeshSpace()
     {
-        if (pedestrianState == PedestrianState.Approaching ||
-            pedestrianState == PedestrianState.Walking)
+        if (playerHead == null || navAgent == null) return;
+
+        Vector3 playerPos = playerHead.position;
+        playerPos.y = transform.position.y;
+
+        // Check if there's NavMesh space to the left and right of player
+        Vector3 toExit = (exitPoint.position - transform.position).normalized;
+        Vector3 right = Vector3.Cross(Vector3.up, toExit).normalized;
+
+        NavMeshHit hitLeft, hitRight, hitForward;
+        float checkDistance = 2f;
+
+        bool hasSpaceLeft = NavMesh.SamplePosition(playerPos - right * checkDistance, out hitLeft, 1f, NavMesh.AllAreas);
+        bool hasSpaceRight = NavMesh.SamplePosition(playerPos + right * checkDistance, out hitRight, 1f, NavMesh.AllAreas);
+        bool hasSpaceForward = NavMesh.SamplePosition(exitPoint.position, out hitForward, 1f, NavMesh.AllAreas);
+
+        // Also check path validity
+        NavMeshPath path = new NavMeshPath();
+        bool canReachExit = navAgent.CalculatePath(exitPoint.position, path);
+
+        Debug.Log($"[PedestrianNPC] NavMesh Diagnosis:" +
+                  $"\n  Space left of player ({checkDistance}m): {hasSpaceLeft}" +
+                  $"\n  Space right of player ({checkDistance}m): {hasSpaceRight}" +
+                  $"\n  Exit point reachable: {hasSpaceForward}" +
+                  $"\n  Path to exit valid: {canReachExit}, status: {path.status}" +
+                  $"\n  Path corners: {path.corners.Length}");
+
+        // If path goes through player location, RVO needs space to steer around
+        if (path.corners.Length > 1)
+        {
+            for (int i = 0; i < path.corners.Length; i++)
+            {
+                Debug.Log($"[PedestrianNPC]   Path corner {i}: {path.corners[i]}");
+            }
+        }
+    }
+
+    private void OnPlayerDodged(Vector3 direction, float dodgeDistance)
+    {
+        float distToPlayer = GetDistanceToPlayer();
+        Debug.Log($"[PedestrianNPC] OnPlayerDodged: state={pedestrianState}, dodgeMove={dodgeDistance:F2}m, distToPlayer={distToPlayer:F2}m, direction={direction}");
+
+        // Only count dodges when:
+        // 1. We're in a relevant state (Approaching or StopClose)
+        // 2. Player is close enough that they were actually blocking us
+        // 3. The dodge is large enough to be intentional (not VR jitter)
+        const float MIN_DODGE_DISTANCE = 0.5f;  // Minimum dodge movement to count
+        const float MAX_PLAYER_DISTANCE = 4f;   // Player must be within this to count as "blocking"
+
+        bool isRelevantState = pedestrianState == PedestrianState.Approaching ||
+                               pedestrianState == PedestrianState.StopClose;
+        bool playerWasClose = distToPlayer < MAX_PLAYER_DISTANCE;
+        bool dodgeWasSignificant = dodgeDistance >= MIN_DODGE_DISTANCE;
+
+        Debug.Log($"[PedestrianNPC] Dodge check: relevantState={isRelevantState}, playerClose={playerWasClose} ({distToPlayer:F1}m < {MAX_PLAYER_DISTANCE}m), significant={dodgeWasSignificant} ({dodgeDistance:F2}m >= {MIN_DODGE_DISTANCE}m)");
+
+        if (isRelevantState && playerWasClose && dodgeWasSignificant)
         {
             playerDodged = true;
+            Debug.Log($"[PedestrianNPC] VALID dodge detected! Setting playerDodged=true");
 
-            // Log successful dodge
             EventBus.Publish(new NPCInteractionEvent
             {
                 NPCId = npcId,
                 InteractionType = "PlayerDodged",
                 Timestamp = Time.time
             });
+        }
+        else
+        {
+            Debug.Log($"[PedestrianNPC] Dodge IGNORED (didn't meet criteria)");
         }
     }
 }

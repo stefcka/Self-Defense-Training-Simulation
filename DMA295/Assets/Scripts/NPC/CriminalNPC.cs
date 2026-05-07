@@ -93,8 +93,8 @@ public class CriminalNPC : NPCBase
 
     protected override void Awake()
     {
+        npcType = NPCType.Criminal; // Set type BEFORE base.Awake() so ID is generated correctly
         base.Awake();
-        npcType = NPCType.Criminal;
 
         if (navAgent == null)
             navAgent = GetComponent<NavMeshAgent>();
@@ -112,7 +112,10 @@ public class CriminalNPC : NPCBase
         navAgent.acceleration = 8f;
         navAgent.stoppingDistance = 0.5f;
         navAgent.autoBraking = true;
-        navAgent.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
+        // Disable local obstacle avoidance - trust the carved NavMesh path.
+        // PlayerNavMeshObstacle carves a hole in NavMesh, so pathfinding already routes around.
+        // With HighQualityObstacleAvoidance, agents get stuck when near the carved hole.
+        navAgent.obstacleAvoidanceType = ObstacleAvoidanceType.NoObstacleAvoidance;
         navAgent.avoidancePriority = 50;
         navAgent.radius = 0.3f;
 
@@ -327,9 +330,9 @@ public class CriminalNPC : NPCBase
         // Check distance to player
         float distance = GetDistanceToPlayer();
 
-        // Show fence boxes when reaching max render distance (when rings become visible)
+        // Show fence boxes when player enters green ring (inside green zone = 3m)
         float showBoxesDist = DistanceRingRenderer.Instance != null
-            ? DistanceRingRenderer.Instance.MaxRenderDistance
+            ? DistanceRingRenderer.Instance.GreenZoneMax
             : showBoxesDistance;
 
         if (!fenceBoxesShown && distance <= showBoxesDist)
