@@ -4480,6 +4480,10 @@ PrefabInstance:
       propertyPath: targetCamera
       value: 
       objectReference: {fileID: 1869434520}
+    - target: {fileID: 2630324087177884204, guid: 84960284103366d45bf3626a28d4bb4f, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: -0.235
+      objectReference: {fileID: 0}
     - target: {fileID: 3717295096665233808, guid: 84960284103366d45bf3626a28d4bb4f, type: 3}
       propertyPath: m_AnchorMax.x
       value: 0
