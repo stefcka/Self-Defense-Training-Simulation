@@ -468,6 +468,13 @@ public class InstructionPanel : MonoBehaviour
             return;
         }
 
+        // Ignore "scenario" or "skip" if the phrase contains "skip" (let ScenarioStateMachine handle skip commands)
+        if (phrase.Contains("skip"))
+        {
+            Debug.Log($"[InstructionPanel] Ignoring '{keyword}' in skip phrase - letting ScenarioStateMachine handle skip");
+            return;
+        }
+
         // Any other keyword match dismisses the panel (start, scenario, continue)
         Debug.Log($"[InstructionPanel] Dismissed via keyword '{e.Keyword}' in phrase '{e.FullPhrase}'");
         DismissPanel();
@@ -581,6 +588,10 @@ public class InstructionPanel : MonoBehaviour
         System.Action onNextSlideCallback, System.Action onDismissCallback,
         bool requiresFence = false, float fenceHoldTime = 3f)
     {
+        // Ensure UI exists before trying to show it (fixes race condition on skip)
+        CreateUIIfNeeded();
+        FindCamera();
+
         onPauseDismiss = onDismissCallback;
         onNextSlide = onNextSlideCallback;
         hasNextSlide = onNextSlideCallback != null;
@@ -601,7 +612,6 @@ public class InstructionPanel : MonoBehaviour
             FencePositionGuide.Instance.SetGuideVisible(false);
         }
 
-        FindCamera();
         currentInstructionState = ScenarioState.None;
 
         if (titleText != null)
@@ -663,7 +673,7 @@ public class InstructionPanel : MonoBehaviour
         }
         inputPollingCoroutine = StartCoroutine(InputPollingCoroutine());
 
-        Debug.Log($"[InstructionPanel] ShowPause: {title}, hasNextSlide: {hasNextSlide}, requiresFence: {requiresFencePosition}");
+        Debug.Log($"[InstructionPanel] ShowPause: {title}, hasNextSlide: {hasNextSlide}, requiresFence: {requiresFencePosition}, panelRoot: {panelRoot != null}, panelCanvas: {panelCanvas != null}, camera: {cameraTransform != null}");
     }
 
     private void SetupFencePositionGuide()

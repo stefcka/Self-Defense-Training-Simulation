@@ -356,36 +356,36 @@ public class InstructionalPauseManager : MonoBehaviour
         //    approach_tutorial → approach_start
         // =====================================================================
 
-        AddPauseDefinition(new InstructionalPause
-        {
-            Id = "approach_tutorial",
-            Title = "Boundary Testing",
-            Content = "They're testing your boundaries - moving closer, making demands.\n\n" +
-                      "- Hands up (fence position)\n" +
-                      "- Voice firm and clear\n" +
-                      "- Body language confident",
-            Tip = "Incongruence (weak voice + strong stance) signals vulnerability.",
-            TriggerState = ScenarioState.Phase2_Approach,
-            Phase = PausePhase.Tutorial,
-            NextPauseId = "approach_start",
-            FreezeTime = true,
-            CanSkip = true
-        });
+        //AddPauseDefinition(new InstructionalPause
+        //{
+        //    Id = "approach_tutorial",
+        //    Title = "Boundary Testing",
+        //    Content = "They're testing your boundaries - moving closer, making demands.\n\n" +
+        //              "- Hands up (fence position)\n" +
+        //              "- Voice firm and clear\n" +
+        //              "- Body language confident",
+        //    Tip = "Incongruence (weak voice + strong stance) signals vulnerability.",
+        //    TriggerState = ScenarioState.Phase2_Approach,
+        //    Phase = PausePhase.Tutorial,
+        //    NextPauseId = "approach_start",
+        //    FreezeTime = true,
+        //    CanSkip = true
+        //});
 
-        AddPauseDefinition(new InstructionalPause
-        {
-            Id = "approach_start",
-            Title = "Setting Boundaries",
-            Content = "Use clear, direct commands:\n\n" +
-                      "\"STAY BACK\"\n" +
-                      "\"STOP RIGHT THERE\"\n" +
-                      "\"GIVE ME SPACE\"\n\n",
-            Tip = "Say your boundary phrase NOW while maintaining fence position.",
-            TriggerState = ScenarioState.None, // Triggered via chain
-            Phase = PausePhase.Start,
-            FreezeTime = true,
-            CanSkip = true
-        });
+        //AddPauseDefinition(new InstructionalPause
+        //{
+        //    Id = "approach_start",
+        //    Title = "Setting Boundaries",
+        //    Content = "Use clear, direct commands:\n\n" +
+        //              "\"STAY BACK\"\n" +
+        //              "\"STOP RIGHT THERE\"\n" +
+        //              "\"GIVE ME SPACE\"\n\n",
+        //    Tip = "Say your boundary phrase NOW while maintaining fence position.",
+        //    TriggerState = ScenarioState.None, // Triggered via chain
+        //    Phase = PausePhase.Start,
+        //    FreezeTime = true,
+        //    CanSkip = true
+        //});
 
         // =====================================================================
         // 6. PHASE 3 INSTRUCTIONS STATE - Physical Defense

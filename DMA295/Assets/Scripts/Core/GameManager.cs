@@ -339,11 +339,20 @@ public class GameManager : MonoBehaviour
         OnSceneLoadStarted?.Invoke(sceneName);
         EventBus.Publish(new SceneLoadStartedEvent { SceneName = sceneName });
 
+        // Stop voice input before scene transition to prevent Meta SDK Mic destruction errors
+        if (VoiceInputManager.Instance != null)
+        {
+            VoiceInputManager.Instance.DeactivateVoice();
+        }
+
         // Resume time in case we were paused
         if (isPaused)
         {
             ResumeGame();
         }
+
+        // Small delay to allow voice SDK to clean up
+        yield return new WaitForSecondsRealtime(0.1f);
 
         AsyncOperation asyncLoad = SceneManager.LoadSceneAsync(sceneName);
         asyncLoad.allowSceneActivation = false;

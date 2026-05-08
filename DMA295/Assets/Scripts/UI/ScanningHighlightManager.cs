@@ -163,12 +163,10 @@ public class ScanningHighlightManager : MonoBehaviour
             if (playerHead == null) return;
         }
 
-        // Update cooldown timer - prevents rapid scanning
+        // Update cooldown timer (no longer blocks new scans, just tracks time)
         if (scanCooldownTimer > 0f)
         {
             scanCooldownTimer -= Time.deltaTime;
-            // Don't process new scans during cooldown - let highlight complete
-            return;
         }
 
         Ray gazeRay = new Ray(playerHead.position, playerHead.forward);
@@ -225,6 +223,12 @@ public class ScanningHighlightManager : MonoBehaviour
 
     private void ActivateHighlight(GameObject obj, ScanHighlightData data)
     {
+        // Clear any existing highlights so only one object is highlighted at a time
+        if (highlightedObjects.Count > 0)
+        {
+            ClearAllHighlights();
+        }
+
         var renderer = obj.GetComponent<Renderer>();
         if (renderer == null)
         {

@@ -15,7 +15,7 @@ public class DodgeDetector : MonoBehaviour
 
     [Header("Detection Settings")]
     [Tooltip("Minimum lateral distance for a sidestep")]
-    [SerializeField] private float minSidestepDistance = 0.3f; // 30cm
+    [SerializeField] private float minSidestepDistance = 0.6f; // 60cm - increased from 30cm to avoid VR tracking jitter false positives
 
     [Tooltip("Time window for sidestep detection")]
     [SerializeField] private float detectionWindow = 1f;
@@ -54,6 +54,16 @@ public class DodgeDetector : MonoBehaviour
             return;
         }
         Instance = this;
+
+        // Force minimum threshold to avoid VR jitter false positives
+        // This overrides any serialized value that might be lower
+        const float MINIMUM_DODGE_THRESHOLD = 0.6f;
+        if (minSidestepDistance < MINIMUM_DODGE_THRESHOLD)
+        {
+            Debug.LogWarning($"[DodgeDetector] minSidestepDistance was {minSidestepDistance:F2}m, forcing to {MINIMUM_DODGE_THRESHOLD}m to avoid VR jitter");
+            minSidestepDistance = MINIMUM_DODGE_THRESHOLD;
+        }
+        Debug.Log($"[DodgeDetector] Initialized with minSidestepDistance={minSidestepDistance:F2}m");
     }
 
     private void Update()
@@ -115,6 +125,8 @@ public class DodgeDetector : MonoBehaviour
             isDodging = true;
             lastDodgeDirection = lateralMovement > 0 ? right : -right;
             lastDodgeDistance = lateralDistance;
+
+            Debug.Log($"[DodgeDetector] DODGE DETECTED: lateralDist={lateralDistance:F2}m >= threshold={minSidestepDistance:F2}m, dir={lastDodgeDirection}");
 
             OnDodgeDetected?.Invoke(lastDodgeDirection, lastDodgeDistance);
 

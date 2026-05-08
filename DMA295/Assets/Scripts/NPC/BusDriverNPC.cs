@@ -37,8 +37,8 @@ public class BusDriverNPC : NPCBase
 
     protected override void Awake()
     {
+        npcType = NPCType.BusDriver; // Set type BEFORE base.Awake() so ID is generated correctly
         base.Awake();
-        npcType = NPCType.BusDriver;
     }
 
     protected override void Start()

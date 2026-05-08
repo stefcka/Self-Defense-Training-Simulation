@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using System.Collections;
 
 public class MainMenuFunctions : MonoBehaviour
 {
@@ -60,19 +61,17 @@ public class MainMenuFunctions : MonoBehaviour
 
     public void Restart()
     {
-        
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        LoadSceneWithVoiceCleanup(SceneManager.GetActiveScene().name);
     }
 
     public void goToMainMenu()
     {
-        SceneManager.LoadScene("BusStopScenario");
-
+        LoadSceneWithVoiceCleanup("BusStopScenario");
     }
 
     public void goToBusStop()
     {
-        SceneManager.LoadScene("BusStopScenario");
+        LoadSceneWithVoiceCleanup("BusStopScenario");
     }
 
     public void QuitGame()
@@ -82,7 +81,31 @@ public class MainMenuFunctions : MonoBehaviour
 
     public void goToTutorial()
     {
-        SceneManager.LoadScene("TutorialHub");
+        LoadSceneWithVoiceCleanup("TutorialHub");
+    }
+
+    /// <summary>
+    /// Loads a scene after properly shutting down voice input to prevent Meta SDK errors.
+    /// </summary>
+    private void LoadSceneWithVoiceCleanup(string sceneName)
+    {
+        // Stop voice input before scene transition
+        if (VoiceInputManager.Instance != null)
+        {
+            VoiceInputManager.Instance.DeactivateVoice();
+        }
+
+        // Resume time if paused
+        Time.timeScale = 1;
+
+        StartCoroutine(LoadSceneAfterDelay(sceneName));
+    }
+
+    private IEnumerator LoadSceneAfterDelay(string sceneName)
+    {
+        // Small delay to allow voice SDK to clean up
+        yield return new WaitForSecondsRealtime(0.1f);
+        SceneManager.LoadScene(sceneName);
     }
 }
 
