@@ -275,14 +275,20 @@ public enum ScenarioState
     None,
     Arrival,
     Scanning,
+    PedestrianInstructions,
     Pedestrian,
     OldLadyArrival,
+    Phase1Instructions,
     Phase1_SocialViolence,
     Phase1_Resolution,
+    Phase2Instructions,
     Phase2_CriminalEntry,
     Phase2_Interview,
     Phase2_Approach,
     Phase2_Resolution,
+    Phase3Instructions,         // Physical defense tutorial
+    Phase3_PhysicalDefense,     // Criminal returns aggressively, player must push and escape
+    Phase3_Escape,              // Player must reach exit
     PostIncident,
     BusArrival,
     Debrief
@@ -304,6 +310,19 @@ public struct StrikeDetectedEvent
     public float Timestamp;
 }
 
+public struct PushDetectedEvent
+{
+    public Vector3 Direction;       // Direction of push
+    public float Force;             // Velocity/force of push
+    public bool BothHands;          // True if both hands pushed together
+    public float Timestamp;
+}
+
+public struct PlayerReachedExitEvent
+{
+    public float Timestamp;
+}
+
 public struct PlayerPositionSnapshotEvent
 {
     public Vector3 HeadPosition;
@@ -320,9 +339,6 @@ public struct ScoringEventRecordedEvent
 }
 
 // --- UI Events ---
-public struct PauseMenuOpenedEvent { }
-public struct PauseMenuClosedEvent { }
-
 public struct InstructionalPauseStartedEvent
 {
     public string Message;

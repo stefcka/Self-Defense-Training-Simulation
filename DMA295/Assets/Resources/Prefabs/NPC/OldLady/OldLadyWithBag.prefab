@@ -170,7 +170,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 2006c47d5ecf5264d8feb82f0e56404a, type: 2}
     - target: {fileID: 919132149155446097, guid: aea510909129fbc4bb17ec1746ed6aac, type: 3}
       propertyPath: m_Name
-      value: OldLadyWalking 1
+      value: OldLadyWithBag
       objectReference: {fileID: 0}
     - target: {fileID: 3216412200919076655, guid: aea510909129fbc4bb17ec1746ed6aac, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
@@ -199,6 +199,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: aea510909129fbc4bb17ec1746ed6aac, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7082400709109446039}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: aea510909129fbc4bb17ec1746ed6aac, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: -3876639180114560136}
   m_SourcePrefab: {fileID: 100100000, guid: aea510909129fbc4bb17ec1746ed6aac, type: 3}
 --- !u!1 &152648886707246166 stripped
 GameObject:
@@ -227,3 +230,35 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &-3876639180114560136
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 152648886707246166}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c79f1120ae3238347b9ea5b7ca911cfd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: StandGuard::OldLadyNPC
+  npcId: 
+  npcType: 0
+  animator: {fileID: 0}
+  audioSource: {fileID: 0}
+  headBone: {fileID: 0}
+  currentState: Idle
+  isActive: 0
+  proximityRadius: 5
+  dangerRadius: 1.2
+  walkSpeed: 0.8
+  benchPosition: {fileID: 0}
+  navAgent: {fileID: 0}
+  oldLadyState: 0
+  arrivalLines: []
+  distressedSounds: []
+  gratefulLines: []
+  postIncidentLines: []
+  pursePrefab: {fileID: 0}
+  purseOffset: {x: 0.5, y: 0.5, z: 0}
+  benchSeatHeight: 0.45

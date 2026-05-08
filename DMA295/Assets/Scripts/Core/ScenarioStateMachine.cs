@@ -77,6 +77,8 @@ public class ScenarioStateMachine : MonoBehaviour
     {
         // Subscribe to pause end events to advance state immediately after instructional pauses
         EventBus.Subscribe<InstructionalPauseEndedEvent>(OnInstructionalPauseEnded);
+        EventBus.Subscribe<ScanningHighlightEvent>(OnObjectScanned);
+        EventBus.Subscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognized);
 
         if (autoStartOnSceneLoad && currentState == ScenarioState.None)
         {
@@ -87,19 +89,120 @@ public class ScenarioStateMachine : MonoBehaviour
     private void OnDestroy()
     {
         EventBus.Unsubscribe<InstructionalPauseEndedEvent>(OnInstructionalPauseEnded);
+        EventBus.Unsubscribe<ScanningHighlightEvent>(OnObjectScanned);
+        EventBus.Unsubscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognized);
+    }
+
+    private void OnVoicePhraseRecognized(VoicePhraseRecognizedEvent e)
+    {
+        string phrase = e.Phrase.ToLower();
+
+        Debug.Log($"[ScenarioStateMachine] Voice phrase received: \"{e.Phrase}\"");
+
+        if (phrase.Contains("restart"))
+        {
+            Debug.Log("[ScenarioStateMachine] Restart command detected - resetting to Arrival");
+            RestartScenario();
+        }
+        else if (phrase.Contains("skip phase three") || phrase.Contains("skip phase 3"))
+        {
+            Debug.Log("[ScenarioStateMachine] Skip Phase 3 command detected - jumping to Phase3Instructions");
+            SkipToPhase3();
+        }
+        else if (phrase.Contains("skip scenario") || phrase.Contains("skip"))
+        {
+            Debug.Log("[ScenarioStateMachine] Skip command detected - jumping to Phase2_CriminalEntry");
+            SkipToPhase2();
+        }
+    }
+
+    /// <summary>
+    /// Skips to Phase 2 Instructions.
+    /// Used for testing or when player says "skip scenario".
+    /// </summary>
+    public void SkipToPhase2()
+    {
+        Debug.Log("[ScenarioStateMachine] Skipping to Phase 2 Instructions...");
+
+        // Properly dismiss any active instructional pause (clears isPaused flag)
+        if (InstructionalPauseManager.Instance != null && InstructionalPauseManager.Instance.IsPaused)
+        {
+            InstructionalPauseManager.Instance.ResumePause();
+        }
+        else if (InstructionPanel.Instance != null)
+        {
+            InstructionPanel.Instance.HidePanel();
+        }
+
+        // Reset countdown
+        scenarioStartTime = Time.time;
+        currentCountdown = countdownDuration;
+        countdownRunning = true;
+
+        // Transition to Phase 2 Instructions (not directly to CriminalEntry)
+        TransitionTo(ScenarioState.Phase2Instructions);
+
+        Debug.Log("[ScenarioStateMachine] Skipped to Phase 2 Instructions.");
+    }
+
+    /// <summary>
+    /// Skips directly to Phase 3 Instructions.
+    /// Used for testing physical defense mechanics.
+    /// </summary>
+    public void SkipToPhase3()
+    {
+        Debug.Log("[ScenarioStateMachine] Skipping to Phase 3 Instructions...");
+
+        // Properly dismiss any active instructional pause (clears isPaused flag)
+        if (InstructionalPauseManager.Instance != null && InstructionalPauseManager.Instance.IsPaused)
+        {
+            InstructionalPauseManager.Instance.ResumePause();
+        }
+        else if (InstructionPanel.Instance != null)
+        {
+            InstructionPanel.Instance.HidePanel();
+        }
+
+        // Reset countdown
+        scenarioStartTime = Time.time;
+        currentCountdown = countdownDuration;
+        countdownRunning = true;
+
+        // Transition to Phase 3 Instructions
+        TransitionTo(ScenarioState.Phase3Instructions);
+
+        Debug.Log("[ScenarioStateMachine] Skipped to Phase 3 Instructions.");
     }
 
     private void OnInstructionalPauseEnded(InstructionalPauseEndedEvent e)
     {
-        // When the Arrival pause ends, advance to Scanning immediately
-        // This creates a seamless flow: Welcome dialog -> Continue -> Situational Awareness dialog
-        // Note: Scanning state continues after its pause ends to allow user to scan objects
-        if (currentState == ScenarioState.Arrival)
+        Debug.Log($"[ScenarioStateMachine] Received InstructionalPauseEndedEvent. CurrentState: {currentState}");
+        // InstructionPanel handles Arrival, PedestrianInstructions, and Phase1Instructions
+        // Other pauses (like scanning_intro) auto-resume after their tip is shown
+    }
+
+    private void OnObjectScanned(ScanningHighlightEvent e)
+    {
+        Debug.Log($"[ScenarioStateMachine] Object scanned: {e.ObjectName}, CurrentState: {currentState}");
+
+        // When car0 is scanned during Scanning state, advance to PedestrianInstructions
+        // Wait for highlight to fade (2.5s) before transitioning
+        if (currentState == ScenarioState.Scanning &&
+            e.ObjectName.ToLower().Contains("car0"))
         {
-            Debug.Log("[ScenarioStateMachine] Arrival pause ended - advancing to Scanning immediately");
-            TransitionTo(ScenarioState.Scanning);
+            Debug.Log("[ScenarioStateMachine] car0 scanned - waiting for highlight to fade before transitioning");
+            StartCoroutine(TransitionAfterHighlightFades());
         }
-        // Other states continue with normal min duration timing after pause ends
+    }
+
+    private System.Collections.IEnumerator TransitionAfterHighlightFades()
+    {
+        // Highlight duration: 1.4s pulse (0.7s up + 0.7s down) + 0.3s fade + buffer
+        const float highlightDuration = 2.0f;
+        yield return new WaitForSeconds(highlightDuration);
+
+        Debug.Log("[ScenarioStateMachine] Highlight faded - transitioning to PedestrianInstructions");
+        TransitionTo(ScenarioState.PedestrianInstructions);
     }
 
     private System.Collections.IEnumerator AutoStartCoroutine()
@@ -113,15 +216,21 @@ public class ScenarioStateMachine : MonoBehaviour
     {
         // Define state flow
         nextStates[ScenarioState.Arrival] = ScenarioState.Scanning;
-        nextStates[ScenarioState.Scanning] = ScenarioState.Pedestrian;
+        nextStates[ScenarioState.Scanning] = ScenarioState.PedestrianInstructions;
+        nextStates[ScenarioState.PedestrianInstructions] = ScenarioState.Pedestrian;
         nextStates[ScenarioState.Pedestrian] = ScenarioState.OldLadyArrival;
-        nextStates[ScenarioState.OldLadyArrival] = ScenarioState.Phase1_SocialViolence;
+        nextStates[ScenarioState.OldLadyArrival] = ScenarioState.Phase1Instructions;
+        nextStates[ScenarioState.Phase1Instructions] = ScenarioState.Phase1_SocialViolence;
         nextStates[ScenarioState.Phase1_SocialViolence] = ScenarioState.Phase1_Resolution;
-        nextStates[ScenarioState.Phase1_Resolution] = ScenarioState.Phase2_CriminalEntry;
+        nextStates[ScenarioState.Phase1_Resolution] = ScenarioState.Phase2Instructions;
+        nextStates[ScenarioState.Phase2Instructions] = ScenarioState.Phase2_CriminalEntry;
         nextStates[ScenarioState.Phase2_CriminalEntry] = ScenarioState.Phase2_Interview;
         nextStates[ScenarioState.Phase2_Interview] = ScenarioState.Phase2_Approach;
         nextStates[ScenarioState.Phase2_Approach] = ScenarioState.Phase2_Resolution;
-        nextStates[ScenarioState.Phase2_Resolution] = ScenarioState.PostIncident;
+        nextStates[ScenarioState.Phase2_Resolution] = ScenarioState.Phase3Instructions;
+        nextStates[ScenarioState.Phase3Instructions] = ScenarioState.Phase3_PhysicalDefense;
+        nextStates[ScenarioState.Phase3_PhysicalDefense] = ScenarioState.Phase3_Escape;
+        nextStates[ScenarioState.Phase3_Escape] = ScenarioState.PostIncident;
         nextStates[ScenarioState.PostIncident] = ScenarioState.BusArrival;
         nextStates[ScenarioState.BusArrival] = ScenarioState.Debrief;
     }
@@ -169,6 +278,54 @@ public class ScenarioStateMachine : MonoBehaviour
         TransitionTo(ScenarioState.Arrival);
 
         Debug.Log("[ScenarioStateMachine] Scenario started.");
+    }
+
+    /// <summary>
+    /// Restarts the scenario from the Arrival state.
+    /// Resets countdown and despawns all NPCs.
+    /// </summary>
+    public void RestartScenario()
+    {
+        Debug.Log("[ScenarioStateMachine] Restarting scenario...");
+
+        // Properly dismiss any active instructional pause (clears isPaused flag)
+        if (InstructionalPauseManager.Instance != null)
+        {
+            if (InstructionalPauseManager.Instance.IsPaused)
+            {
+                InstructionalPauseManager.Instance.ResumePause();
+            }
+            // Reset triggered pauses so they can show again
+            InstructionalPauseManager.Instance.ResetTriggeredPauses();
+        }
+        else if (InstructionPanel.Instance != null)
+        {
+            InstructionPanel.Instance.HidePanel();
+        }
+
+        // Despawn all active NPCs
+        if (NPCManager.Instance != null)
+        {
+            NPCManager.Instance.DespawnAll();
+        }
+
+        // Hide fence position guide
+        if (FencePositionGuide.Instance != null)
+        {
+            FencePositionGuide.Instance.SetGuideVisible(false);
+        }
+
+        // Reset countdown
+        scenarioStartTime = Time.time;
+        currentCountdown = countdownDuration;
+        countdownRunning = true;
+        stateObjectiveComplete = false;
+
+        // Force transition to Arrival (bypass the same-state check)
+        currentState = ScenarioState.None;
+        TransitionTo(ScenarioState.Arrival);
+
+        Debug.Log("[ScenarioStateMachine] Scenario restarted.");
     }
 
     /// <summary>
@@ -264,9 +421,16 @@ public class ScenarioStateMachine : MonoBehaviour
     {
         return state switch
         {
-            ScenarioState.Scanning => true,        // Wait for 4 objects to be scanned
-            ScenarioState.Pedestrian => true,      // Wait for pedestrian to exit
-            ScenarioState.OldLadyArrival => true,  // Wait for old lady to sit
+            ScenarioState.Arrival => true,                  // Wait for InstructionPanel dismissal
+            ScenarioState.Scanning => true,                 // Wait for 4 objects to be scanned
+            ScenarioState.PedestrianInstructions => true,   // Wait for InstructionPanel dismissal
+            ScenarioState.Pedestrian => true,               // Wait for pedestrian to exit
+            ScenarioState.OldLadyArrival => true,           // Wait for old lady to sit
+            ScenarioState.Phase1Instructions => true,       // Wait for InstructionPanel dismissal
+            ScenarioState.Phase2Instructions => true,       // Wait for InstructionPanel dismissal (fence position)
+            ScenarioState.Phase3Instructions => true,       // Wait for InstructionPanel dismissal
+            ScenarioState.Phase3_PhysicalDefense => true,   // Wait for player to push criminal
+            ScenarioState.Phase3_Escape => true,            // Wait for player to reach exit
             _ => false
         };
     }
@@ -393,6 +557,12 @@ public class ScenarioStateMachine : MonoBehaviour
     private void DebugSkipToPhase2()
     {
         TransitionTo(ScenarioState.Phase2_CriminalEntry);
+    }
+
+    [ContextMenu("Restart Scenario")]
+    private void DebugRestartScenario()
+    {
+        RestartScenario();
     }
 
     #endregion

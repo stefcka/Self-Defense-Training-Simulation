@@ -4,7 +4,7 @@ using System.Collections.Generic;
 /// <summary>
 /// Manages scanning highlights during the Scanning phase.
 /// Applies emissive glow to objects when player gazes at them.
-/// Scan info is displayed via StatusBar.ShowScanHighlight().
+/// Scan info is displayed via HeadsUpDisplay.ShowScanHighlight().
 /// </summary>
 public class ScanningHighlightManager : MonoBehaviour
 {
@@ -42,13 +42,13 @@ public class ScanningHighlightManager : MonoBehaviour
 
     [Header("Gaze Settings")]
     [SerializeField] private float gazeDistance = 20f;
-    [SerializeField] private float gazeActivationTime = 0.5f;
-    [SerializeField] private float scanCooldownTime = 3f; // Pause after each scan before allowing next (matches highlight duration)
+    [SerializeField] private float gazeActivationTime = 0.15f;
+    [SerializeField] private float scanCooldownTime = 3f; // Initial cooldown; resets to 0 when highlight fades
     [SerializeField] private LayerMask scanLayerMask = -1;
 
     [Header("Highlight Settings")]
-    [SerializeField] private float pulseDuration = 2f;
-    [SerializeField] private float fadeDuration = 0.5f;
+    [SerializeField] private float pulseDuration = 1.4f; // 0.7s up + 0.7s down
+    [SerializeField] private float fadeDuration = 0.3f;
     [SerializeField] private Color highlightColor = new Color(0.5f, 0.8f, 1f);
     [SerializeField] private float maxEmissionIntensity = 5f; // Increased for better visibility
 
@@ -155,8 +155,6 @@ public class ScanningHighlightManager : MonoBehaviour
 
     #region Gaze Detection
 
-    private float _lastGazeLogTime = 0f;
-
     private void UpdateGazeDetection()
     {
         if (playerHead == null)
@@ -165,15 +163,16 @@ public class ScanningHighlightManager : MonoBehaviour
             if (playerHead == null) return;
         }
 
-        // Update cooldown timer - prevents rapid scanning
+        // Update cooldown timer (no longer blocks new scans, just tracks time)
         if (scanCooldownTimer > 0f)
         {
             scanCooldownTimer -= Time.deltaTime;
-            // Don't process new scans during cooldown - let highlight complete
-            return;
         }
 
         Ray gazeRay = new Ray(playerHead.position, playerHead.forward);
+
+        // Draw debug ray in scene view (green = active scanning)
+        Debug.DrawRay(playerHead.position, playerHead.forward * gazeDistance, Color.green);
 
         if (Physics.Raycast(gazeRay, out RaycastHit hit, gazeDistance, scanLayerMask))
         {
@@ -198,12 +197,10 @@ public class ScanningHighlightManager : MonoBehaviour
 
                     if (currentGazeTime >= gazeActivationTime)
                     {
-                        Debug.Log($"[ScanningHighlight] === SCAN TRIGGERED === Object: {hitObject.name}, Label: {highlightData.Label}");
                         ActivateHighlight(hitObject, highlightData);
                         currentGazeTarget = null;
                         currentGazeTime = 0f;
-                        scanCooldownTimer = scanCooldownTime; // Start cooldown
-                        Debug.Log($"[ScanningHighlight] Cooldown started: {scanCooldownTime}s - no new scans until cooldown expires");
+                        scanCooldownTimer = scanCooldownTime;
                     }
                 }
                 else
@@ -226,6 +223,12 @@ public class ScanningHighlightManager : MonoBehaviour
 
     private void ActivateHighlight(GameObject obj, ScanHighlightData data)
     {
+        // Clear any existing highlights so only one object is highlighted at a time
+        if (highlightedObjects.Count > 0)
+        {
+            ClearAllHighlights();
+        }
+
         var renderer = obj.GetComponent<Renderer>();
         if (renderer == null)
         {
@@ -289,10 +292,10 @@ public class ScanningHighlightManager : MonoBehaviour
             TacticalRelevance = data.TacticalRelevance
         });
 
-        // Update StatusBar with scan highlight info
-        if (StatusBar.Instance != null)
+        // Update HeadsUpDisplay with scan highlight info
+        if (HeadsUpDisplay.Instance != null)
         {
-            StatusBar.Instance.ShowScanHighlight(data.Label, data.TacticalRelevance);
+            HeadsUpDisplay.Instance.ShowScanHighlight(data.Label, data.TacticalRelevance);
         }
 
         // Register scan with ScanningPhaseController for progress tracking
@@ -301,15 +304,7 @@ public class ScanningHighlightManager : MonoBehaviour
             ScanningPhaseController.Instance.RegisterScannedObject(data);
         }
 
-        Debug.Log($"[ScanningHighlight] === HIGHLIGHT APPLIED ===");
-        Debug.Log($"[ScanningHighlight]   Object: {obj.name}");
-        Debug.Log($"[ScanningHighlight]   Label: {data.Label}");
-        Debug.Log($"[ScanningHighlight]   Renderer: {renderer.name}");
-        Debug.Log($"[ScanningHighlight]   Material: {highlight.HighlightMaterial.name}");
-        Debug.Log($"[ScanningHighlight]   Has _EmissionColor: {highlight.HighlightMaterial.HasProperty("_EmissionColor")}");
-        Debug.Log($"[ScanningHighlight]   Has _EmissiveColor: {highlight.HighlightMaterial.HasProperty("_EmissiveColor")}");
-        Debug.Log($"[ScanningHighlight]   StatusBar.Instance: {(StatusBar.Instance != null ? "OK" : "NULL")}");
-        Debug.Log($"[ScanningHighlight]   Cooldown: {scanCooldownTime}s started");
+        Debug.Log($"[ScanningHighlight] Scanned: {data.Label} ({totalScannedCount}/{RequiredScansToAdvance})");
     }
 
     private void UpdateHighlights()
@@ -350,6 +345,7 @@ public class ScanningHighlightManager : MonoBehaviour
                     {
                         highlight.Phase = HighlightPhase.Complete;
                         objectsToRemove.Add(kvp.Key);
+                        scanCooldownTimer = 0f;
                     }
                     break;
             }
@@ -407,19 +403,13 @@ public class ScanningHighlightManager : MonoBehaviour
         // Find player head if not set
         FindPlayerHead();
 
-        Debug.Log($"[ScanningHighlight] Activated. PlayerHead: {(playerHead != null ? playerHead.name : "NULL")}, StatusBar: {(StatusBar.Instance != null ? "OK" : "NULL")}");
+        Debug.Log($"[ScanningHighlight] Activated. PlayerHead: {(playerHead != null ? playerHead.name : "NULL")}, HUD: {(HeadsUpDisplay.Instance != null ? "OK" : "NULL")}");
     }
 
     public void Deactivate()
     {
         isActive = false;
         ClearAllHighlights();
-
-        if (StatusBar.Instance != null)
-        {
-            StatusBar.Instance.HideScanHighlight();
-        }
-
         Debug.Log("[ScanningHighlight] Deactivated.");
     }
 

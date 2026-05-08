@@ -184,23 +184,11 @@ public class SessionLogger : MonoBehaviour
 
     private string GetOculusUserId()
     {
-        try
-        {
-            #if UNITY_ANDROID && !UNITY_EDITOR
-            // OVRPlugin.GetLoggedInUserID() returns the Oculus user ID
-            ulong userId = OVRPlugin.GetLoggedInUserID();
-            if (userId != 0)
-            {
-                return userId.ToString();
-            }
-            #endif
-        }
-        catch (Exception ex)
-        {
-            Debug.LogWarning($"[SessionLogger] Could not get Oculus User ID: {ex.Message}");
-        }
+        // Note: OVRPlugin.GetLoggedInUserID() was removed from Meta XR SDK.
+        // Using device-based ID instead. To get actual Oculus user ID,
+        // use Oculus Platform SDK: Users.GetLoggedInUser() (async).
 
-        // Fallback: generate a persistent device-based ID
+        // Generate a persistent device-based ID
         string deviceId = PlayerPrefs.GetString("SessionLogger_DeviceId", "");
         if (string.IsNullOrEmpty(deviceId))
         {

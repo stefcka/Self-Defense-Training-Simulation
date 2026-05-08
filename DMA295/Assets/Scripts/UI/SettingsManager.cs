@@ -4,7 +4,7 @@ using System;
 
 /// <summary>
 /// Centralizes all game settings with PlayerPrefs persistence.
-/// Used by both MainMenu and PauseMenu settings screens.
+/// Used by MainMenu and other settings screens.
 ///
 /// Per issue #67:
 /// "Settings include: master volume, dialogue volume, ambient volume,

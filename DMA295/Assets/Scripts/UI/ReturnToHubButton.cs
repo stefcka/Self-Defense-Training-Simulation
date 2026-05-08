@@ -39,6 +39,12 @@ public class ReturnToHubButton : MonoBehaviour
     {
         Debug.Log("[ReturnToHubButton] Returning to TutorialHub");
 
+        // Stop voice input before scene transition to prevent Meta SDK errors
+        if (VoiceInputManager.Instance != null)
+        {
+            VoiceInputManager.Instance.DeactivateVoice();
+        }
+
         if (TutorialManager.Instance != null)
         {
             TutorialManager.Instance.ReturnToHub();
@@ -49,7 +55,13 @@ public class ReturnToHubButton : MonoBehaviour
         }
         else
         {
-            UnityEngine.SceneManagement.SceneManager.LoadScene(hubSceneName);
+            StartCoroutine(LoadSceneAfterDelay(hubSceneName));
         }
+    }
+
+    private System.Collections.IEnumerator LoadSceneAfterDelay(string sceneName)
+    {
+        yield return new WaitForSecondsRealtime(0.1f);
+        UnityEngine.SceneManagement.SceneManager.LoadScene(sceneName);
     }
 }

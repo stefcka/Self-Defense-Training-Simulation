@@ -784,14 +784,6 @@ public class StatusBar : MonoBehaviour
     }
 
     /// <summary>
-    /// Legacy method - provided for API compatibility.
-    /// </summary>
-    public void HideVoiceDictation()
-    {
-        // No-op - lines auto-fade now
-    }
-
-    /// <summary>
     /// Updates the unified info panel display timer with fade out.
     /// </summary>
     private void UpdateInfoPanel()
@@ -977,14 +969,6 @@ public class StatusBar : MonoBehaviour
         AddInfoLine(displayText, scanColor);
 
         Debug.Log($"[StatusBar] === SCAN HIGHLIGHT === {displayText}");
-    }
-
-    /// <summary>
-    /// Legacy method - provided for API compatibility.
-    /// </summary>
-    public void HideScanHighlight()
-    {
-        // No-op - lines auto-fade now
     }
 
     #endregion

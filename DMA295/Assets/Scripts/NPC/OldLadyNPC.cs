@@ -46,6 +46,10 @@ public class OldLadyNPC : NPCBase
     private bool hasPlayedArrivalLine = false;
     private bool hasPlayedDistressLine = false;
 
+    // Arrival audio looping during Enter state
+    private int currentArrivalLineIndex = 0;
+    private bool isPlayingArrivalLoop = false;
+
     private bool navMeshWarningLogged = false;
 
     // Purse
@@ -62,8 +66,8 @@ public class OldLadyNPC : NPCBase
 
     protected override void Awake()
     {
+        npcType = NPCType.OldLady; // Set type BEFORE base.Awake() so ID is generated correctly
         base.Awake();
-        npcType = NPCType.OldLady;
 
         if (navAgent == null)
             navAgent = GetComponent<NavMeshAgent>();
@@ -76,7 +80,15 @@ public class OldLadyNPC : NPCBase
             navAgent.acceleration = 8f;
             navAgent.stoppingDistance = 0.3f;
             navAgent.autoBraking = true;
+            // Disable local obstacle avoidance - trust the carved NavMesh path.
+            // PlayerNavMeshObstacle carves a hole in NavMesh, so pathfinding already routes around.
+            navAgent.obstacleAvoidanceType = ObstacleAvoidanceType.NoObstacleAvoidance;
             Debug.Log("[OldLadyNPC] Added NavMeshAgent component at runtime");
+        }
+        else
+        {
+            // Ensure existing NavMeshAgent has correct settings
+            navAgent.obstacleAvoidanceType = ObstacleAvoidanceType.NoObstacleAvoidance;
         }
 
         // Add AudioSource if missing (needed for voice lines)
@@ -189,6 +201,9 @@ public class OldLadyNPC : NPCBase
     {
         base.Activate();
         SetState(OldLadyState.Enter);
+
+        // Start arrival audio loop immediately
+        StartArrivalAudioLoop();
     }
 
     protected override void UpdateBehavior()
@@ -243,6 +258,26 @@ public class OldLadyNPC : NPCBase
         stateTimer = 0f;
         ChangeState(newState.ToString());
 
+        // For seated states, stop NavAgent immediately before animation triggers
+        if (newState == OldLadyState.Idle ||
+            newState == OldLadyState.SitDown ||
+            newState == OldLadyState.Distressed_P1 ||
+            newState == OldLadyState.Recovering ||
+            newState == OldLadyState.Distressed_P2)
+        {
+            if (navAgent != null && navAgent.isOnNavMesh)
+            {
+                navAgent.isStopped = true;
+                navAgent.velocity = Vector3.zero;
+                navAgent.ResetPath();
+            }
+            // Disable root motion to prevent animator from moving character
+            if (animator != null)
+            {
+                animator.applyRootMotion = false;
+            }
+        }
+
         // Trigger animations
         if (animator != null)
         {
@@ -252,6 +287,12 @@ public class OldLadyNPC : NPCBase
 
     private void UpdateEnter()
     {
+        // Continue arrival audio loop - play next clip when current finishes
+        if (isPlayingArrivalLoop && audioSource != null && !audioSource.isPlaying)
+        {
+            PlayNextArrivalLine();
+        }
+
         // Walk to bench
         if (benchPosition != null && navAgent != null && navAgent.isOnNavMesh)
         {
@@ -262,6 +303,7 @@ public class OldLadyNPC : NPCBase
             if (!navAgent.pathPending && navAgent.remainingDistance < 0.5f)
             {
                 Debug.Log("[OldLadyNPC] Reached bench, transitioning to SitDown");
+                StopArrivalAudioLoop();
                 SetState(OldLadyState.SitDown);
             }
         }
@@ -273,6 +315,7 @@ public class OldLadyNPC : NPCBase
             if (stateTimer > 3f)
             {
                 Debug.Log("[OldLadyNPC] No NavMesh - skipping walk, transitioning to SitDown");
+                StopArrivalAudioLoop();
                 SetState(OldLadyState.SitDown);
             }
         }
@@ -282,6 +325,7 @@ public class OldLadyNPC : NPCBase
             if (stateTimer > 1f)
             {
                 Debug.Log("[OldLadyNPC] No bench position - transitioning to Idle");
+                StopArrivalAudioLoop();
                 SetState(OldLadyState.Idle);
             }
         }
@@ -293,12 +337,12 @@ public class OldLadyNPC : NPCBase
         if (navAgent != null && navAgent.isOnNavMesh)
             navAgent.isStopped = true;
 
-        // Spawn purse next to her on the bench
-        if (stateTimer > 0.5f && purseInstance == null)
-        {
-            Debug.Log("[OldLadyNPC] SitDown timer elapsed, spawning purse...");
-            SpawnPurse();
-        }
+        // Purse spawning disabled
+        // if (stateTimer > 0.5f && purseInstance == null)
+        // {
+        //     Debug.Log("[OldLadyNPC] SitDown timer elapsed, spawning purse...");
+        //     SpawnPurse();
+        // }
 
         // Transition to idle after animation
         if (stateTimer > 2f)
@@ -310,11 +354,27 @@ public class OldLadyNPC : NPCBase
 
     private void UpdateIdle()
     {
-        // Play arrival line once when becoming idle (after sitting)
+        // Stay seated - ensure NavAgent is stopped
+        if (navAgent != null && navAgent.isOnNavMesh)
+        {
+            navAgent.isStopped = true;
+            navAgent.velocity = Vector3.zero;
+            if (navAgent.hasPath)
+                navAgent.ResetPath();
+        }
+
+        // Disable root motion and set animator to sitting idle
+        if (animator != null)
+        {
+            animator.applyRootMotion = false;
+            SetAnimatorFloat("Speed", 0f);
+        }
+
+        // Arrival audio already played during Enter state (walk to bench)
+        // Just signal scenario to advance once seated
         if (!hasPlayedArrivalLine && stateTimer > 0.5f)
         {
             hasPlayedArrivalLine = true;
-            PlayRandomClip(arrivalLines);
 
             // Signal scenario that old lady has arrived and is seated
             if (ScenarioStateMachine.Instance != null)
@@ -337,8 +397,77 @@ public class OldLadyNPC : NPCBase
         Speak(clip);
     }
 
+    #region Arrival Audio Loop
+
+    private void StartArrivalAudioLoop()
+    {
+        if (arrivalLines == null || arrivalLines.Length == 0)
+        {
+            Debug.LogWarning("[OldLadyNPC] No arrival lines to play");
+            return;
+        }
+
+        isPlayingArrivalLoop = true;
+        currentArrivalLineIndex = 0;
+        PlayNextArrivalLine();
+        Debug.Log("[OldLadyNPC] Started arrival audio loop");
+    }
+
+    private void StopArrivalAudioLoop()
+    {
+        isPlayingArrivalLoop = false;
+        if (audioSource != null && audioSource.isPlaying)
+        {
+            audioSource.Stop();
+        }
+        Debug.Log("[OldLadyNPC] Stopped arrival audio loop");
+    }
+
+    private void PlayNextArrivalLine()
+    {
+        if (arrivalLines == null || arrivalLines.Length == 0) return;
+
+        // Find next valid clip (loop through array)
+        int startIndex = currentArrivalLineIndex;
+        AudioClip clipToPlay = null;
+
+        do
+        {
+            if (arrivalLines[currentArrivalLineIndex] != null)
+            {
+                clipToPlay = arrivalLines[currentArrivalLineIndex];
+            }
+            currentArrivalLineIndex = (currentArrivalLineIndex + 1) % arrivalLines.Length;
+        }
+        while (clipToPlay == null && currentArrivalLineIndex != startIndex);
+
+        if (clipToPlay != null)
+        {
+            Speak(clipToPlay);
+            Debug.Log($"[OldLadyNPC] Playing arrival line {currentArrivalLineIndex}: {clipToPlay.name}");
+        }
+    }
+
+    #endregion
+
     private void UpdateDistressed_P1()
     {
+        // Stay seated on bench - do not move
+        if (navAgent != null && navAgent.isOnNavMesh)
+        {
+            navAgent.isStopped = true;
+            navAgent.velocity = Vector3.zero;
+            if (navAgent.hasPath)
+                navAgent.ResetPath();
+        }
+
+        // Disable root motion and set animator to sitting (no walking)
+        if (animator != null)
+        {
+            animator.applyRootMotion = false;
+            SetAnimatorFloat("Speed", 0f);
+        }
+
         // Reacting to homeless harassment
         SetAnimatorBool("IsDistressed", true);
 
@@ -352,12 +481,44 @@ public class OldLadyNPC : NPCBase
 
     private void UpdateRecovering()
     {
+        // Stay seated on bench - do not move
+        if (navAgent != null && navAgent.isOnNavMesh)
+        {
+            navAgent.isStopped = true;
+            navAgent.velocity = Vector3.zero;
+            if (navAgent.hasPath)
+                navAgent.ResetPath();
+        }
+
+        // Disable root motion and set animator to sitting (no walking)
+        if (animator != null)
+        {
+            animator.applyRootMotion = false;
+            SetAnimatorFloat("Speed", 0f);
+        }
+
         SetAnimatorBool("IsDistressed", false);
         // Calmer but shaken
     }
 
     private void UpdateDistressed_P2()
     {
+        // Stay seated on bench - do not move
+        if (navAgent != null && navAgent.isOnNavMesh)
+        {
+            navAgent.isStopped = true;
+            navAgent.velocity = Vector3.zero;
+            if (navAgent.hasPath)
+                navAgent.ResetPath();
+        }
+
+        // Disable root motion and set animator to sitting (no walking)
+        if (animator != null)
+        {
+            animator.applyRootMotion = false;
+            SetAnimatorFloat("Speed", 0f);
+        }
+
         // Growing discomfort as Criminal approaches
         SetAnimatorBool("IsDistressed", true);
     }

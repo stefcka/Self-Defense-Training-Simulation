@@ -330,16 +330,6 @@ public class VRSceneSetup : EditorWindow
             Debug.Log("Created VerbalPlaylistPanelManager");
         }
 
-        // Add Pause Menu
-        var pauseMenu = Object.FindAnyObjectByType<PauseMenu>();
-        if (pauseMenu == null)
-        {
-            GameObject pauseObj = new GameObject("PauseMenu");
-            pauseObj.transform.SetParent(uiSystems.transform);
-            pauseMenu = pauseObj.AddComponent<PauseMenu>();
-            Debug.Log("Created PauseMenu");
-        }
-
         // Setup Countdown Timer on bus stop sign
         var countdownTimer = Object.FindAnyObjectByType<CountdownTimerUI>();
         if (countdownTimer == null)
@@ -361,6 +351,36 @@ public class VRSceneSetup : EditorWindow
             }
         }
 
+        // Add InstructionPanel
+        var instructionPanel = Object.FindAnyObjectByType<InstructionPanel>();
+        if (instructionPanel == null)
+        {
+            GameObject panelObj = new GameObject("InstructionPanel");
+            panelObj.transform.SetParent(uiSystems.transform);
+            instructionPanel = panelObj.AddComponent<InstructionPanel>();
+            Debug.Log("Created InstructionPanel");
+        }
+
+        // Add ScanningHighlightManager
+        var scanningHighlight = Object.FindAnyObjectByType<ScanningHighlightManager>();
+        if (scanningHighlight == null)
+        {
+            GameObject scanObj = new GameObject("ScanningHighlightManager");
+            scanObj.transform.SetParent(uiSystems.transform);
+            scanningHighlight = scanObj.AddComponent<ScanningHighlightManager>();
+            Debug.Log("Created ScanningHighlightManager");
+        }
+
+        // Add HeadsUpDisplay
+        var hud = Object.FindAnyObjectByType<HeadsUpDisplay>();
+        if (hud == null)
+        {
+            GameObject hudObj = new GameObject("HeadsUpDisplay");
+            hudObj.transform.SetParent(uiSystems.transform);
+            hud = hudObj.AddComponent<HeadsUpDisplay>();
+            Debug.Log("Created HeadsUpDisplay");
+        }
+
         // Add Distance Ring Renderers to NPCs
         SetupDistanceRingsOnNPCs();
 
@@ -370,9 +390,11 @@ public class VRSceneSetup : EditorWindow
             "UI systems added to scene:\n\n" +
             "- CooperIndicator (screen border effect)\n" +
             "- VerbalPlaylistPanelManager (phrase panels)\n" +
-            "- PauseMenu (palm-gaze activation)\n" +
             "- CountdownTimerUI (5-minute countdown)\n" +
-            "- DistanceRingRenderer (singleton for all NPCs)",
+            "- DistanceRingRenderer (singleton for all NPCs)\n" +
+            "- InstructionPanel (state instructions)\n" +
+            "- ScanningHighlightManager (gaze scanning)\n" +
+            "- HeadsUpDisplay (HUD messages)",
             "OK");
     }
 
