@@ -85,3 +85,7 @@ crashlytics-build.properties
 nul
 *.bat
 !**/build_and_deploy.bat
+
+# XR Settings (auto-regenerated, causes import errors)
+**/Assets/XR/AndroidXR/AndroidXRSettingsInitializer
+**/Assets/XR/Settings/OpenXRPackageSettings.asset
