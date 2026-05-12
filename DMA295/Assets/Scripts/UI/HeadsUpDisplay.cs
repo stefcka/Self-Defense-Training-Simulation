@@ -384,6 +384,8 @@ public class HeadsUpDisplay : MonoBehaviour
         }
     }
 
+    
+
     #endregion
 
     #region Info Panel

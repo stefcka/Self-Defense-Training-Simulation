@@ -41,11 +41,14 @@ public class AlertOverlay : MonoBehaviour
     [SerializeField] private Canvas canvas;
     [SerializeField] private RawImage cooperCircle;
     [SerializeField] private RawImage cooperGlow;
-    [SerializeField] private TextMeshProUGUI micStatusText;
+    [SerializeField] private Image micStatusIcon;
+
     [SerializeField] private TextMeshProUGUI messageText;
     [SerializeField] private GameObject infoPanel;
     [SerializeField] private Image infoPanelBackground;
     [SerializeField] private TextMeshProUGUI[] infoLineTexts = new TextMeshProUGUI[5];
+    [SerializeField] private Sprite micOnSprite;
+    [SerializeField] private Sprite micOffSprite;
 
     [Header("Colors")]
     [SerializeField] private Color whiteColor = new Color(1f, 1f, 1f, 1f);
@@ -266,18 +269,13 @@ public class AlertOverlay : MonoBehaviour
     {
         if (canvas == null || cameraTransform == null) return;
 
-        // Target position in front of camera (world space)
-        Vector3 targetPosition = cameraTransform.position
-                                 + cameraTransform.forward * distanceFromCamera
-                                 + cameraTransform.up * verticalOffset;
-
-        // Smoothly move canvas to target position
-        float lerpFactor = Time.deltaTime * transitionSpeed; // higher = faster
-        canvas.transform.position = Vector3.Lerp(canvas.transform.position, targetPosition, lerpFactor);
-
-        // Smoothly rotate to face camera
-        Quaternion targetRotation = Quaternion.LookRotation(canvas.transform.position - cameraTransform.position);
-        canvas.transform.rotation = Quaternion.Slerp(canvas.transform.rotation, targetRotation, lerpFactor);
+        // Parent to camera if not already
+        if (canvas.transform.parent != cameraTransform)
+        {
+            canvas.transform.SetParent(cameraTransform, false);
+            canvas.transform.localPosition = new Vector3(0f, verticalOffset, distanceFromCamera);
+            canvas.transform.localRotation = Quaternion.identity;
+        }
     }
     #endregion
 
@@ -383,18 +381,19 @@ public class AlertOverlay : MonoBehaviour
 
     private void UpdateMicStatus()
     {
-        if (micStatusText == null) return;
+        if (micStatusIcon == null) return;
 
         if (isMicOn)
         {
-            micStatusText.text = "MIC ON";
-            micStatusText.color = new Color(1f, 0.1f, 0.1f);
+            micStatusIcon.sprite = micOnSprite;
+            micStatusIcon.color = Color.white;
         }
         else
         {
-            micStatusText.text = "MIC OFF";
-            micStatusText.color = new Color(0.1f, 1f, 0.1f);
+            micStatusIcon.sprite = micOffSprite;
+            micStatusIcon.color = Color.white;
         }
+        Debug.Log("Updating mic icon: " + isMicOn);
     }
 
     #endregion

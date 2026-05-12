@@ -7,6 +7,9 @@ public class RotateToCamera : MonoBehaviour
     [Header("Rotation Smoothing")]
     [SerializeField] private float rotationSmoothSpeed = 10f;
 
+    [SerializeField]
+    private bool yawOnly = false;
+
     void Start()
     {
         cam = Camera.main;
@@ -16,13 +19,29 @@ public class RotateToCamera : MonoBehaviour
     {
         if (!cam) return;
 
-        // Direction from camera to HUD
-        Vector3 directionFromCamera = transform.position - cam.transform.position;
+        // Direction from camera to object
+        Vector3 directionFromCamera =
+            transform.position - cam.transform.position;
 
-        // Create rotation so the front (+Z) faces the camera
-        Quaternion targetRotation = Quaternion.LookRotation(directionFromCamera, Vector3.up);
+        // Ignore vertical difference if yaw only
+        if (yawOnly)
+        {
+            directionFromCamera.y = 0f;
+        }
 
-        // Smoothly rotate
-        transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, Time.deltaTime * rotationSmoothSpeed);
+        // Prevent zero direction errors
+        if (directionFromCamera.sqrMagnitude < 0.001f)
+            return;
+
+        // Rotate so front (+Z) faces camera
+        Quaternion targetRotation =
+            Quaternion.LookRotation(directionFromCamera.normalized, Vector3.up);
+
+        // Smooth rotation
+        transform.rotation = Quaternion.Slerp(
+            transform.rotation,
+            targetRotation,
+            Time.deltaTime * rotationSmoothSpeed
+        );
     }
 }
