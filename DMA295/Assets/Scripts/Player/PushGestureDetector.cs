@@ -10,10 +10,10 @@ public class PushGestureDetector : MonoBehaviour
     public static PushGestureDetector Instance { get; private set; }
 
     [Header("Detection Settings")]
-    [SerializeField] private float pushVelocityThreshold = 1.5f;  // Minimum velocity to count as push
-    [SerializeField] private float pushDirectionThreshold = 0.7f; // Dot product threshold (how "forward" the push must be)
-    [SerializeField] private float bothHandsTimeWindow = 0.15f;   // Both hands must push within this time
-    [SerializeField] private float pushCooldown = 1f;             // Prevent rapid repeat detection
+    [SerializeField] private float pushVelocityThreshold = 1.0f;  // Minimum velocity to count as push/strike (lowered for palm strikes)
+    [SerializeField] private float pushDirectionThreshold = 0.5f; // Dot product threshold (how "forward" the push must be, lowered for strikes)
+    [SerializeField] private float bothHandsTimeWindow = 0.3f;    // Both hands must push within this time (increased for palm strikes)
+    [SerializeField] private float pushCooldown = 0.5f;           // Prevent rapid repeat detection
 
     [Header("Debug")]
     [SerializeField] private bool enableDebugLogging = true;
@@ -44,6 +44,8 @@ public class PushGestureDetector : MonoBehaviour
         CheckForPush();
     }
 
+    private float lastDebugLogTime = 0f;
+
     private void CheckForPush()
     {
         // Check cooldown
@@ -60,6 +62,20 @@ public class PushGestureDetector : MonoBehaviour
         // Get velocities from HandTrackingState
         Vector3 leftVelocity = handState.Left.IsTracked ? handState.Left.WristVelocity : Vector3.zero;
         Vector3 rightVelocity = handState.Right.IsTracked ? handState.Right.WristVelocity : Vector3.zero;
+
+        // Log hand velocities periodically for debugging
+        if (enableDebugLogging && Time.time - lastDebugLogTime > 0.5f)
+        {
+            float leftMag = leftVelocity.magnitude;
+            float rightMag = rightVelocity.magnitude;
+            if (leftMag > 0.3f || rightMag > 0.3f)
+            {
+                float leftDot = leftMag > 0.1f ? Vector3.Dot(leftVelocity.normalized, forward) : 0f;
+                float rightDot = rightMag > 0.1f ? Vector3.Dot(rightVelocity.normalized, forward) : 0f;
+                Debug.Log($"[TRACE1][PushDetector] L vel={leftMag:F2} dot={leftDot:F2}, R vel={rightMag:F2} dot={rightDot:F2}, threshold={pushVelocityThreshold}");
+                lastDebugLogTime = Time.time;
+            }
+        }
 
         bool leftPushing = IsPushingForward(leftVelocity, forward);
         bool rightPushing = IsPushingForward(rightVelocity, forward);

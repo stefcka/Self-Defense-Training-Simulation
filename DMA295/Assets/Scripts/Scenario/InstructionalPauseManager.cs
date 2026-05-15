@@ -312,6 +312,7 @@ public class InstructionalPauseManager : MonoBehaviour
             TriggerState = ScenarioState.Phase2Instructions,
             Phase = PausePhase.Tutorial,
             NextPauseId = "phase2_tutorial",
+            AdvancesStateMachine = true, // If user skips with "start scenario", advance state
             RequiresFencePosition = false,
             FreezeTime = true,
             CanSkip = true
@@ -389,7 +390,7 @@ public class InstructionalPauseManager : MonoBehaviour
 
         // =====================================================================
         // 6. PHASE 3 INSTRUCTIONS STATE - Physical Defense
-        //    phase3_intro → phase3_targets → phase3_start → advances to Phase3_PhysicalDefense
+        //    phase3_intro → phase3_start → advances to Phase3_PhysicalDefense
         // =====================================================================
 
         AddPauseDefinition(new InstructionalPause
@@ -405,7 +406,7 @@ public class InstructionalPauseManager : MonoBehaviour
             Tip = "Your goal is escape, not victory.",
             TriggerState = ScenarioState.Phase3Instructions,
             Phase = PausePhase.Tutorial,
-            NextPauseId = "phase3_targets",
+            NextPauseId = "phase3_start",
             AdvancesStateMachine = true,
             FreezeTime = true,
             CanSkip = true
@@ -413,48 +414,14 @@ public class InstructionalPauseManager : MonoBehaviour
 
         AddPauseDefinition(new InstructionalPause
         {
-            Id = "phase3_targets",
-            Title = "Vulnerable Target Areas",
-            Content = "If you must strike, target areas that disable without requiring strength:\n\n" +
-                      "EYES - Disrupts vision, causes reflexive protection\n" +
-                      "NOSE - Causes pain, tearing, disorientation\n" +
-                      "THROAT - Disrupts breathing, very effective\n" +
-                      "GROIN - Causes pain, doubles them over\n" +
-                      "KNEE - Affects mobility, enables escape",
-            Tip = "A palm strike to the nose is effective and low-risk to your hand.",
-            TriggerState = ScenarioState.None,
-            Phase = PausePhase.Tutorial,
-            NextPauseId = "phase3_push",
-            FreezeTime = true,
-            CanSkip = true
-        });
-
-        AddPauseDefinition(new InstructionalPause
-        {
-            Id = "phase3_push",
-            Title = "Create Distance",
-            Content = "The simplest physical technique: PUSH AND MOVE.\n\n" +
-                      "From fence position, extend both hands forcefully into their chest.\n\n" +
-                      "This creates 2-3 feet of distance - enough to disengage.\n\n" +
-                      "A solid push disrupts their balance and buys you time.",
-            Tip = "Push with both hands from your fence position.",
-            TriggerState = ScenarioState.None,
-            Phase = PausePhase.Tutorial,
-            NextPauseId = "phase3_start",
-            FreezeTime = true,
-            CanSkip = true
-        });
-
-        AddPauseDefinition(new InstructionalPause
-        {
             Id = "phase3_start",
-            Title = "Practice: Push and Escape",
+            Title = "Practice: Palm Strike and Escape",
             Content = "The criminal has returned and is coming at you aggressively.\n\n" +
                       "1. Maintain fence position\n" +
-                      "2. When they get too close, PUSH with both hands\n\n" +
-                      "Your push will create distance and the attacker will flee.\n\n" +
+                      "2. When they get too close, PALM STRIKE to their face\n\n" +
+                      "Your strike will create distance and the attacker will flee.\n\n" +
                       "Ready?",
-            Tip = "Push forward with both hands when they get too close!",
+            Tip = "Palm strike to their face when they get too close!",
             TriggerState = ScenarioState.None,
             Phase = PausePhase.Start,
             AdvancesStateMachine = true,
@@ -512,12 +479,19 @@ public class InstructionalPauseManager : MonoBehaviour
 
     private void OnScenarioStateChanged(ScenarioStateChangedEvent e)
     {
-        if (!pausesEnabled) return;
+        Debug.Log($"[TRACE1][InstructionalPause] OnScenarioStateChanged: {e.PreviousState} -> {e.NewState}, pausesEnabled={pausesEnabled}, isPaused={isPaused}");
+
+        if (!pausesEnabled)
+        {
+            Debug.Log("[TRACE1][InstructionalPause] Pauses disabled, skipping");
+            return;
+        }
 
         foreach (var pause in pauseDefinitions.Values)
         {
             if (pause.TriggerState == e.NewState && !triggeredPauses.Contains(pause.Id))
             {
+                Debug.Log($"[TRACE1][InstructionalPause] Found matching pause: {pause.Id} for state {e.NewState}");
                 TriggerPause(pause.Id);
                 break;
             }
@@ -546,11 +520,30 @@ public class InstructionalPauseManager : MonoBehaviour
 
     public void TriggerPause(string pauseId)
     {
-        if (!pausesEnabled || isPaused) return;
-        if (triggeredPauses.Contains(pauseId)) return;
-        if (!pauseDefinitions.TryGetValue(pauseId, out InstructionalPause pause)) return;
+        Debug.Log($"[TRACE1][InstructionalPause] TriggerPause: {pauseId}, pausesEnabled={pausesEnabled}, isPaused={isPaused}");
 
-        Debug.Log($"[InstructionalPause] Showing: {pauseId}");
+        if (!pausesEnabled)
+        {
+            Debug.Log($"[TRACE1][InstructionalPause] TriggerPause BLOCKED: pauses disabled");
+            return;
+        }
+        if (isPaused)
+        {
+            Debug.Log($"[TRACE1][InstructionalPause] TriggerPause BLOCKED: already paused (currentPauseId={currentPauseId})");
+            return;
+        }
+        if (triggeredPauses.Contains(pauseId))
+        {
+            Debug.Log($"[TRACE1][InstructionalPause] TriggerPause BLOCKED: already triggered");
+            return;
+        }
+        if (!pauseDefinitions.TryGetValue(pauseId, out InstructionalPause pause))
+        {
+            Debug.Log($"[TRACE1][InstructionalPause] TriggerPause BLOCKED: definition not found");
+            return;
+        }
+
+        Debug.Log($"[TRACE1][InstructionalPause] TriggerPause SHOWING: {pauseId}");
         StartCoroutine(ExecutePause(pause));
     }
 
@@ -697,6 +690,8 @@ public class InstructionalPauseManager : MonoBehaviour
     /// </summary>
     private void OnPauseDismissed(InstructionalPause pause)
     {
+        Debug.Log($"[TRACE1][InstructionalPause] OnPauseDismissed: '{pause.Id}', AdvancesStateMachine={pause.AdvancesStateMachine}");
+
         // Stop narration if playing
         if (audioSource != null && audioSource.isPlaying)
         {
@@ -706,6 +701,7 @@ public class InstructionalPauseManager : MonoBehaviour
         // Unfreeze time if it was frozen
         if (pause.FreezeTime)
         {
+            Debug.Log($"[TRACE1][InstructionalPause] Unfreezing time (was frozen by '{pause.Id}')");
             Time.timeScale = 1f;
             AudioListener.pause = false;
         }
@@ -719,7 +715,7 @@ public class InstructionalPauseManager : MonoBehaviour
         // Advance state machine if this pause type requires it
         if (pause.AdvancesStateMachine && ScenarioStateMachine.Instance != null)
         {
-            Debug.Log($"[InstructionalPause] '{pause.Id}' -> advancing to next state");
+            Debug.Log($"[TRACE1][InstructionalPause] '{pause.Id}' -> AdvanceToNextState()");
             ScenarioStateMachine.Instance.AdvanceToNextState();
         }
 
@@ -728,7 +724,13 @@ public class InstructionalPauseManager : MonoBehaviour
 
     public void ResumePause()
     {
-        if (!isPaused) return;
+        Debug.Log($"[TRACE1][InstructionalPause] ResumePause called, isPaused={isPaused}, currentPauseId={currentPauseId}");
+
+        if (!isPaused)
+        {
+            Debug.Log("[TRACE1][InstructionalPause] ResumePause: not paused, returning early");
+            return;
+        }
 
         if (audioSource != null)
         {
@@ -738,6 +740,7 @@ public class InstructionalPauseManager : MonoBehaviour
         // Hide the InstructionPanel if it's showing a tutorial pause
         if (InstructionPanel.Instance != null && InstructionPanel.Instance.IsShowing)
         {
+            Debug.Log("[TRACE1][InstructionalPause] ResumePause: hiding InstructionPanel");
             InstructionPanel.Instance.HidePanel();
         }
 
@@ -748,9 +751,11 @@ public class InstructionalPauseManager : MonoBehaviour
         OnPauseResumed?.Invoke(currentPauseId);
         LogPauseEvent("PauseResumed", currentPauseId);
 
+        Debug.Log("[TRACE1][InstructionalPause] ResumePause: setting isPaused=false");
         isPaused = false;
         currentPauseId = "";
 
+        Debug.Log("[TRACE1][InstructionalPause] ResumePause: publishing InstructionalPauseEndedEvent");
         EventBus.Publish(new InstructionalPauseEndedEvent());
     }
 
@@ -790,6 +795,28 @@ public class InstructionalPauseManager : MonoBehaviour
     public void ResetTriggeredPauses()
     {
         triggeredPauses.Clear();
+    }
+
+    /// <summary>
+    /// Clears triggered pauses for a specific state so they can re-trigger.
+    /// Used when skipping to a phase to ensure instruction screens show.
+    /// </summary>
+    public void ClearPausesForState(ScenarioState state)
+    {
+        var pausesToClear = new List<string>();
+        foreach (var pause in pauseDefinitions.Values)
+        {
+            if (pause.TriggerState == state)
+            {
+                pausesToClear.Add(pause.Id);
+            }
+        }
+
+        foreach (var id in pausesToClear)
+        {
+            triggeredPauses.Remove(id);
+            Debug.Log($"[TRACE1][InstructionalPause] Cleared triggered pause: {id}");
+        }
     }
 
     public void TriggerCustomPause(string id, string title, string content, string tip = "")

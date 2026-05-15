@@ -561,7 +561,17 @@ public class InstructionPanel : MonoBehaviour
         var callback = onPauseDismiss;
         onPauseDismiss = null;
         onNextSlide = null;
-        callback?.Invoke();
+
+        if (callback != null)
+        {
+            Debug.Log("[TRACE1][InstructionPanel] Invoking onPauseDismiss callback");
+            callback.Invoke();
+            Debug.Log("[TRACE1][InstructionPanel] onPauseDismiss callback completed");
+        }
+        else
+        {
+            Debug.LogWarning("[TRACE1][InstructionPanel] onPauseDismiss callback is NULL - state machine will not advance!");
+        }
     }
 
     public bool IsShowing => isShowing;

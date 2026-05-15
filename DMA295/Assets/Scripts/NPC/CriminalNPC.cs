@@ -53,7 +53,7 @@ public class CriminalNPC : NPCBase
 
     [Header("Timing")]
     [SerializeField] private float waitForResponseTimeout = 3f; // How long to wait for player response
-    [SerializeField] private float timeBetweenLines = 2f; // Pause between voice lines
+    [SerializeField] private float timeBetweenLines = 1f; // Pause between voice lines (1 second)
 
     [Header("Phase 3 Settings")]
     [SerializeField] private float phase3ApproachSpeed = 2.5f;  // Running at player
@@ -62,13 +62,16 @@ public class CriminalNPC : NPCBase
 
     // Audio clips loaded at runtime
     private AudioClip[] boundaryProbes;
-    private AudioClip[] escalationThreats;
-    private AudioClip[] faceSavingExits;
+    private AudioClip[] discountingNo;      // C_Male_Discounting No
+    private AudioClip[] escalationThreats;  // C_Male_EscalationThreat Lines
+    private AudioClip[] faceSavingExits;    // C_Male_Face-Saving Exit
 
     // State tracking
     private int currentProbeIndex = 0;
+    private int interviewLineIndex = 0;  // Tracks which line in the interview sequence (0=Discounting, 1=Threat)
     private int currentThreatIndex = 0;
     private int currentExitIndex = 0;
+    private bool exitLinePlayed = false; // Track if we've played the single exit line
     private float stateTimer = 0f;
     private float lastLineTime = 0f;
     private bool playerSetBoundary = false;
@@ -172,6 +175,14 @@ public class CriminalNPC : NPCBase
         // Subscribe to Phase 3 events
         EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
         EventBus.Subscribe<PushDetectedEvent>(OnPushDetected);
+
+        // Ensure PushGestureDetector exists for Phase 3
+        if (PushGestureDetector.Instance == null)
+        {
+            var detectorObj = new GameObject("PushGestureDetector");
+            detectorObj.AddComponent<PushGestureDetector>();
+            Debug.Log("[CriminalNPC] Created PushGestureDetector at runtime");
+        }
     }
 
     private void LoadAudio()
@@ -183,11 +194,13 @@ public class CriminalNPC : NPCBase
         }
 
         boundaryProbes = NPCAudioLoader.Instance.GetCriminalBoundaryTest();
+        discountingNo = NPCAudioLoader.Instance.GetCriminalDiscountingNo();
         escalationThreats = NPCAudioLoader.Instance.GetCriminalThreat();
         faceSavingExits = NPCAudioLoader.Instance.GetCriminalFaceSaving();
 
         Debug.Log($"[CriminalNPC] Loaded audio - Probes: {boundaryProbes?.Length ?? 0}, " +
-                  $"Threats: {escalationThreats?.Length ?? 0}, Exits: {faceSavingExits?.Length ?? 0}");
+                  $"Discounting: {discountingNo?.Length ?? 0}, Threats: {escalationThreats?.Length ?? 0}, " +
+                  $"Exits: {faceSavingExits?.Length ?? 0}");
     }
 
     private void OnDestroy()
@@ -219,12 +232,105 @@ public class CriminalNPC : NPCBase
             wasPushed = false;
             SetState(CriminalState.Phase3_Approaching);
             Debug.Log("[CriminalNPC] Activated for Phase 3 - aggressive approach");
+
+            // Show fence position guide immediately for Phase 3 (no distance check)
+            // Player needs maximum preparation time since criminal is running at them
+            ShowFenceGuideImmediately();
         }
         else
         {
             // Phase 2 - standard boundary test approach
             SetState(CriminalState.Approaching);
             Debug.Log("[CriminalNPC] Activated for Phase 2 - beginning approach");
+
+            // Show fence position guide immediately for Phase 2
+            // User should always see guide when criminal is present in green ring range
+            ShowFenceGuideIfInRange();
+        }
+    }
+
+    /// <summary>
+    /// Shows fence position guide if player is within green ring range of criminal.
+    /// Called on activation and continuously during approach.
+    /// </summary>
+    private void ShowFenceGuideIfInRange()
+    {
+        if (fenceBoxesShown) return; // Already showing
+
+        // Ensure we have player head reference
+        if (playerHead == null)
+        {
+            if (HandTrackingState.Instance?.HeadTransform != null)
+                playerHead = HandTrackingState.Instance.HeadTransform;
+            else if (Camera.main != null)
+                playerHead = Camera.main.transform;
+            else
+            {
+                var cameraRig = FindAnyObjectByType<OVRCameraRig>();
+                if (cameraRig != null)
+                    playerHead = cameraRig.centerEyeAnchor;
+            }
+
+            if (playerHead == null)
+            {
+                Debug.Log("[TRACE1][CriminalNPC] ShowFenceGuideIfInRange: playerHead still null, will retry");
+                return;
+            }
+        }
+
+        float distance = GetDistanceToPlayer();
+        float greenZoneMax = DistanceRingRenderer.Instance != null
+            ? DistanceRingRenderer.Instance.GreenZoneMax
+            : showBoxesDistance;
+
+        if (distance <= greenZoneMax)
+        {
+            // Ensure FencePositionGuide exists
+            if (FencePositionGuide.Instance == null)
+            {
+                var guideObj = new GameObject("FencePositionGuide");
+                guideObj.AddComponent<FencePositionGuide>();
+                Debug.Log("[TRACE1][CriminalNPC] Created FencePositionGuide at runtime");
+            }
+
+            if (FencePositionGuide.Instance != null)
+            {
+                FencePositionGuide.Instance.SetGuideVisible(true);
+                fenceBoxesShown = true;
+                Debug.Log($"[TRACE1][CriminalNPC] ShowFenceGuideIfInRange: Showing fence boxes at distance {distance:F1}m (greenZoneMax={greenZoneMax:F1}m)");
+            }
+            else
+            {
+                Debug.LogWarning("[TRACE1][CriminalNPC] ShowFenceGuideIfInRange: FencePositionGuide.Instance still NULL after creation attempt!");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Shows fence position guide immediately without distance check.
+    /// Used for Phase 3 where player needs maximum preparation time.
+    /// </summary>
+    private void ShowFenceGuideImmediately()
+    {
+        if (fenceBoxesShown) return;
+
+        // Ensure FencePositionGuide exists
+        if (FencePositionGuide.Instance == null)
+        {
+            var guideObj = new GameObject("FencePositionGuide");
+            guideObj.AddComponent<FencePositionGuide>();
+            Debug.Log("[TRACE1][CriminalNPC] Created FencePositionGuide at runtime");
+        }
+
+        if (FencePositionGuide.Instance != null)
+        {
+            FencePositionGuide.Instance.SetGuideVisible(true);
+            fenceBoxesShown = true;
+            Debug.Log("[TRACE1][CriminalNPC] ShowFenceGuideImmediately: Showing fence boxes for Phase 3");
+        }
+        else
+        {
+            Debug.LogWarning("[TRACE1][CriminalNPC] ShowFenceGuideImmediately: FencePositionGuide.Instance is NULL!");
         }
     }
 
@@ -264,9 +370,26 @@ public class CriminalNPC : NPCBase
         }
 
         // Update animator
-        if (animator != null && navAgent != null)
+        if (animator != null)
         {
-            SetAnimatorFloat("Speed", navAgent.velocity.magnitude);
+            float speed = 0f;
+
+            // Set animation speed based on state
+            if (criminalState == CriminalState.Phase3_Approaching)
+            {
+                speed = phase3ApproachSpeed; // Running animation
+            }
+            else if (criminalState == CriminalState.Phase3_Staggering ||
+                     criminalState == CriminalState.Phase3_Fleeing)
+            {
+                speed = navAgent != null ? navAgent.velocity.magnitude : backOffSpeed;
+            }
+            else if (navAgent != null)
+            {
+                speed = navAgent.velocity.magnitude;
+            }
+
+            SetAnimatorFloat("Speed", speed);
         }
     }
 
@@ -330,20 +453,9 @@ public class CriminalNPC : NPCBase
         // Check distance to player
         float distance = GetDistanceToPlayer();
 
-        // Show fence boxes when player enters green ring (inside green zone = 3m)
-        float showBoxesDist = DistanceRingRenderer.Instance != null
-            ? DistanceRingRenderer.Instance.GreenZoneMax
-            : showBoxesDistance;
-
-        if (!fenceBoxesShown && distance <= showBoxesDist)
-        {
-            if (FencePositionGuide.Instance != null)
-            {
-                FencePositionGuide.Instance.SetGuideVisible(true);
-                fenceBoxesShown = true;
-                Debug.Log($"[CriminalNPC] Showing fence position boxes at distance {distance:F1}m (threshold: {showBoxesDist:F1}m)");
-            }
-        }
+        // Continuously check if we should show fence boxes (player in green ring range)
+        // This ensures guide shows immediately if criminal spawns within range
+        ShowFenceGuideIfInRange();
 
         // Check if player sets boundary while approaching
         if (fenceBoxesShown)
@@ -421,17 +533,45 @@ public class CriminalNPC : NPCBase
             return;
         }
 
-        // Play escalation threats
+        // Play interview sequence: Discounting No_1, then EscalationThreat_2
         if (!IsSpeaking && Time.time - lastLineTime > timeBetweenLines)
         {
-            if (currentThreatIndex < (escalationThreats?.Length ?? 0))
+            if (interviewLineIndex == 0)
             {
-                PlayNextThreat();
+                // First line: C_Male_Discounting No_1 (index 0)
+                if (discountingNo != null && discountingNo.Length > 0)
+                {
+                    Speak(discountingNo[0]);
+                    Debug.Log("[CriminalNPC] Playing Discounting No_1");
+                    lastLineTime = Time.time;
+                    interviewLineIndex++;
+                }
+                else
+                {
+                    Debug.LogWarning("[CriminalNPC] No discounting clips available");
+                    interviewLineIndex++;
+                }
+            }
+            else if (interviewLineIndex == 1)
+            {
+                // Second line: C_Male_EscalationThreat Lines_2 (index 1)
+                if (escalationThreats != null && escalationThreats.Length > 1)
+                {
+                    Speak(escalationThreats[1]);
+                    Debug.Log("[CriminalNPC] Playing EscalationThreat Lines_2");
+                    lastLineTime = Time.time;
+                    interviewLineIndex++;
+                }
+                else
+                {
+                    Debug.LogWarning("[CriminalNPC] Not enough threat clips available");
+                    interviewLineIndex++;
+                }
             }
             else
             {
-                // Finished all threats, player didn't comply - exit anyway
-                Debug.Log("[CriminalNPC] Finished escalation - exiting");
+                // Finished interview sequence, player didn't comply - exit
+                Debug.Log("[CriminalNPC] Finished interview sequence - exiting");
                 SetState(CriminalState.Exiting);
             }
         }
@@ -448,6 +588,9 @@ public class CriminalNPC : NPCBase
         // Face player while backing off
         LookAtPlayer();
 
+        // Keep fence boxes visible while player is in green ring
+        ShowFenceGuideIfInRange();
+
         // Check if reached back off position
         if (!navAgent.pathPending && navAgent.remainingDistance < 0.5f)
         {
@@ -460,11 +603,27 @@ public class CriminalNPC : NPCBase
     {
         if (navAgent == null) return;
 
-        // Play face-saving exit lines while leaving
-        if (!IsSpeaking && Time.time - lastLineTime > timeBetweenLines)
+        // Keep fence boxes visible while player is in green ring
+        ShowFenceGuideIfInRange();
+
+        // Play face-saving exit line(s) while leaving
+        // If player set boundary (backed off), only play Face-Saving Exit_1 once
+        if (!IsSpeaking && Time.time - lastLineTime > timeBetweenLines && !exitLinePlayed)
         {
-            if (currentExitIndex < Mathf.Min(3, faceSavingExits?.Length ?? 0))
+            if (playerSetBoundary)
             {
+                // Player successfully set boundary - play only Face-Saving Exit_1 once
+                if (faceSavingExits != null && faceSavingExits.Length > 0)
+                {
+                    Speak(faceSavingExits[0]);
+                    Debug.Log("[CriminalNPC] Playing Face-Saving Exit_1 (player set boundary)");
+                    lastLineTime = Time.time;
+                }
+                exitLinePlayed = true;
+            }
+            else if (currentExitIndex < Mathf.Min(3, faceSavingExits?.Length ?? 0))
+            {
+                // Player didn't set boundary - play multiple exit lines
                 PlayNextExitLine();
             }
         }
@@ -517,6 +676,12 @@ public class CriminalNPC : NPCBase
 
         LookAtPlayer();
 
+        // Play aggressive audio while approaching (same as Phase 2 threats)
+        if (!IsSpeaking && Time.time - lastLineTime > timeBetweenLines)
+        {
+            PlayPhase3ThreatAudio();
+        }
+
         // Check distance to player
         float distance = GetDistanceToPlayer();
 
@@ -532,19 +697,82 @@ public class CriminalNPC : NPCBase
     private void UpdatePhase3Threatening()
     {
         if (navAgent != null)
+        {
             navAgent.isStopped = true;
+            navAgent.velocity = Vector3.zero; // Stop all movement
+            navAgent.updatePosition = false;  // Prevent NavMesh from moving us
+        }
 
-        LookAtPlayer();
+        // Smooth, slow rotation toward player (reduces jitter)
+        if (playerHead != null)
+        {
+            Vector3 lookDir = playerHead.position - transform.position;
+            lookDir.y = 0;
+            if (lookDir.sqrMagnitude > 0.01f)
+            {
+                Quaternion targetRot = Quaternion.LookRotation(lookDir);
+                transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, Time.deltaTime * 2f);
+            }
+        }
 
-        // Wait for player to push us
+        // Continue playing threatening audio while in player's face
+        if (!IsSpeaking && Time.time - lastLineTime > timeBetweenLines)
+        {
+            PlayPhase3ThreatAudio();
+        }
+
+        // Log waiting status periodically
+        if (Time.frameCount % 120 == 0)
+        {
+            Debug.Log($"[TRACE1][CriminalNPC] Phase3_Threatening: Waiting for palm strike... PushDetector exists: {PushGestureDetector.Instance != null}");
+        }
+
+        // Stay here until player palm strikes us
         // The PushDetectedEvent handler will transition us to Staggering
+    }
+
+    private int phase3ThreatIndex = 0;
+    private bool phase3OpeningPlayed = false;
+
+    private void PlayPhase3ThreatAudio()
+    {
+        if (escalationThreats == null || escalationThreats.Length < 2)
+        {
+            Debug.LogWarning("[CriminalNPC] Phase3: Not enough escalation threats loaded");
+            return;
+        }
+
+        // First line: always play EscalationThreat Lines_2 (index 1)
+        if (!phase3OpeningPlayed)
+        {
+            Speak(escalationThreats[1]);
+            Debug.Log("[CriminalNPC] Phase3: Playing opening line - EscalationThreat Lines_2");
+            phase3OpeningPlayed = true;
+            lastLineTime = Time.time;
+            return;
+        }
+
+        // After opening, cycle through other threat lines (skip index 1 since already played)
+        int[] otherIndices = { 0, 2, 3 }; // Indices to cycle through after opening
+        if (phase3ThreatIndex < otherIndices.Length)
+        {
+            int index = otherIndices[phase3ThreatIndex % otherIndices.Length];
+            if (index < escalationThreats.Length)
+            {
+                Speak(escalationThreats[index]);
+                Debug.Log($"[CriminalNPC] Phase3: Playing threat {index + 1}/{escalationThreats.Length}");
+            }
+        }
+        phase3ThreatIndex++;
+        lastLineTime = Time.time;
     }
 
     private void UpdatePhase3Staggering()
     {
         if (navAgent == null) return;
 
-        // Stagger backward from push
+        // Re-enable NavMesh movement (was disabled in Threatening state)
+        navAgent.updatePosition = true;
         navAgent.isStopped = false;
         navAgent.speed = backOffSpeed;
 
@@ -613,18 +841,46 @@ public class CriminalNPC : NPCBase
         }
     }
 
+    [Header("Hit Detection")]
+    [SerializeField] private float hitDetectionRadius = 0.8f; // How close hand must be to register a hit
+    [SerializeField] private AudioClip hitReactionSound; // Optional: assign a grunt/hit sound in Inspector
+
     private void OnPushDetected(PushDetectedEvent e)
     {
-        // Only respond to push if we're in Phase 3 threatening state
-        if (criminalState != CriminalState.Phase3_Threatening) return;
+        Debug.Log($"[TRACE1][CriminalNPC] OnPushDetected received! State={criminalState}, Force={e.Force:F2}, BothHands={e.BothHands}");
 
-        Debug.Log($"[CriminalNPC] Phase3: Pushed! Force={e.Force:F2}, BothHands={e.BothHands}");
+        // Respond to push/strike during Phase 3 (either approaching or threatening)
+        if (criminalState != CriminalState.Phase3_Approaching && criminalState != CriminalState.Phase3_Threatening)
+        {
+            Debug.Log($"[TRACE1][CriminalNPC] Ignoring push - not in Phase 3 (current: {criminalState})");
+            return;
+        }
+
+        // Check if the strike actually hit the criminal
+        if (!CheckStrikeHit(out Vector3 hitHandPos))
+        {
+            Debug.Log($"[TRACE1][CriminalNPC] Palm strike missed - hands not close enough to criminal");
+            return;
+        }
+
+        Debug.Log($"[CriminalNPC] Phase3: Palm strike HIT! Force={e.Force:F2}, BothHands={e.BothHands}");
 
         wasPushed = true;
 
-        // Calculate stagger direction (away from player, in push direction)
-        staggerDirection = e.Direction;
+        // Play hit reaction sound
+        PlayHitReactionSound();
+
+        // Play shove reaction animation
+        SetAnimatorTrigger("ShoveReaction");
+
+        // Calculate stagger direction (away from the hitting hand)
+        staggerDirection = (transform.position - hitHandPos).normalized;
         staggerDirection.y = 0;
+        if (staggerDirection.sqrMagnitude < 0.01f)
+        {
+            // Fallback to push direction if hand is at same position
+            staggerDirection = e.Direction;
+        }
         staggerDirection.Normalize();
 
         // Transition to staggering
@@ -635,6 +891,55 @@ public class CriminalNPC : NPCBase
         {
             ScenarioStateMachine.Instance.SignalStateComplete();
         }
+    }
+
+    /// <summary>
+    /// Checks if either hand is close enough to the criminal to register a hit.
+    /// Returns true if hit detected, with the position of the hitting hand.
+    /// </summary>
+    private bool CheckStrikeHit(out Vector3 hitHandPos)
+    {
+        hitHandPos = Vector3.zero;
+
+        if (HandTrackingState.Instance == null)
+        {
+            Debug.LogWarning("[CriminalNPC] CheckStrikeHit: HandTrackingState is null");
+            return false;
+        }
+
+        // Get criminal's chest/head area position (where a palm strike would land)
+        Vector3 targetPos = transform.position + Vector3.up * 1.5f; // Approximate chest/face height
+
+        var leftHand = HandTrackingState.Instance.Left;
+        var rightHand = HandTrackingState.Instance.Right;
+
+        float leftDist = float.MaxValue;
+        float rightDist = float.MaxValue;
+
+        if (leftHand.IsTracked)
+        {
+            leftDist = Vector3.Distance(leftHand.WristPosition, targetPos);
+        }
+        if (rightHand.IsTracked)
+        {
+            rightDist = Vector3.Distance(rightHand.WristPosition, targetPos);
+        }
+
+        Debug.Log($"[TRACE1][CriminalNPC] CheckStrikeHit: L dist={leftDist:F2}m, R dist={rightDist:F2}m, threshold={hitDetectionRadius}m");
+
+        // Check if either hand is close enough
+        if (leftDist <= hitDetectionRadius && leftDist <= rightDist)
+        {
+            hitHandPos = leftHand.WristPosition;
+            return true;
+        }
+        else if (rightDist <= hitDetectionRadius)
+        {
+            hitHandPos = rightHand.WristPosition;
+            return true;
+        }
+
+        return false;
     }
 
     private void SignalPhase3Complete()
@@ -660,6 +965,24 @@ public class CriminalNPC : NPCBase
     #endregion
 
     #region Audio Playback
+
+    private void PlayHitReactionSound()
+    {
+        // Play assigned hit sound if available
+        if (hitReactionSound != null)
+        {
+            Speak(hitReactionSound);
+            Debug.Log("[CriminalNPC] Playing hit reaction sound");
+            return;
+        }
+
+        // Fallback: use first face-saving exit as a reaction grunt
+        if (faceSavingExits != null && faceSavingExits.Length > 0)
+        {
+            Speak(faceSavingExits[0]);
+            Debug.Log("[CriminalNPC] Playing face-saving exit as hit reaction (no hit sound assigned)");
+        }
+    }
 
     private void PlayNextBoundaryProbe()
     {

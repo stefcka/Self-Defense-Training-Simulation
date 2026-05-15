@@ -120,7 +120,7 @@ public class NPCManager : MonoBehaviour
 
     private void OnScenarioStateChanged(ScenarioStateChangedEvent e)
     {
-        Debug.Log($"[NPCManager] Scenario state changed: {e.PreviousState} -> {e.NewState}");
+        Debug.Log($"[TRACE1][NPCManager] State changed: {e.PreviousState} -> {e.NewState}");
 
         // Spawn/despawn NPCs based on scenario state
         switch (e.NewState)
@@ -144,6 +144,7 @@ public class NPCManager : MonoBehaviour
                 break;
 
             case ScenarioState.Phase2_CriminalEntry:
+                Debug.Log("[TRACE1][NPCManager] Phase2_CriminalEntry: Spawning Criminal");
                 SpawnNPC(NPCType.Criminal);
                 break;
 
