@@ -142,10 +142,10 @@ public class InstructionalPauseManager : MonoBehaviour
             Id = "arrival_intro",
             Title = "Welcome to StandGuard VR",
             Content = "You've just arrived at a bus stop to wait for your ride.\n\n" +
-                      "In this training, you'll practice situational awareness and de-escalation techniques.\n\n" +
-                      "SKIP OPTIONS:\n" +
-                      "Say 'skip scenario' to skip to Phase 2 (Verbal Defense)\n" +
-                      "Say 'skip phase three' to skip to Phase 3 (Physical Defense)",
+                      "In this training, you'll practice situational awareness and de-escalation techniques.\n\n",
+                      //"SKIP OPTIONS:\n" +
+                      //"Say 'skip scenario' to skip to Phase 2 (Verbal Defense)\n" +
+                      //"Say 'skip phase three' to skip to Phase 3 (Physical Defense)",
             Tip = "Say 'next slide' to continue.",
             TriggerState = ScenarioState.Arrival,
             Phase = PausePhase.Tutorial,
@@ -189,8 +189,32 @@ public class InstructionalPauseManager : MonoBehaviour
 
         // =====================================================================
         // 2. PEDESTRIAN INSTRUCTIONS STATE
-        //    pedestrian_intro → pedestrian_tutorial → pedestrian_start → advances to Pedestrian
+        //    pedestrian_review → pedestrian_intro → pedestrian_tutorial → pedestrian_start → advances to Pedestrian
         // =====================================================================
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "pedestrian_review",
+            Title = "Review",
+            Content = "Lorem ipsum dolor sit amet,\n" +
+                      "consectetur adipiscing elit. In\n" +
+                      "scelerisque imperdiet ipsum, vel\n" +
+                      "lobortis sapien mollis vel.\n" +
+                      "Maecenas eleifend metus non leo\n" +
+                      "sollicitudin, sit amet volutpat\n" +
+                      "nunc consequat. Nam tempor leo\n" +
+                      "non pulvinar mollis. Praesent\n" +
+                      "rhoncus consectetur tortor, ut\n" +
+                      "dapibus magna tincidunt vel.\n" +
+                      "Suspendisse scelerisque in nisi\n" +
+                      "quis blandit.",
+            TriggerState = ScenarioState.PedestrianInstructions,
+            Phase = PausePhase.Tutorial,
+            NextPauseId = "pedestrian_intro",
+            AdvancesStateMachine = true,
+            FreezeTime = true,
+            CanSkip = true
+        });
 
         AddPauseDefinition(new InstructionalPause
         {
@@ -201,7 +225,7 @@ public class InstructionalPauseManager : MonoBehaviour
                       "YELLOW (4-6 ft) = Reactionary gap - you can still respond\n" +
                       "RED (under 4 ft) = Danger zone - too close for safety",
             Tip = "An average person can close 21 feet in 1.5 seconds.",
-            TriggerState = ScenarioState.PedestrianInstructions,
+            TriggerState = ScenarioState.None, // Triggered via chain from pedestrian_review
             Phase = PausePhase.Tutorial,
             NextPauseId = "pedestrian_tutorial",
             AdvancesStateMachine = true, // If user skips with "start scenario", advance state
@@ -244,8 +268,32 @@ public class InstructionalPauseManager : MonoBehaviour
 
         // =====================================================================
         // 3. PHASE 1 INSTRUCTIONS STATE
-        //    phase1_intro → phase1_tutorial → phase1_start → advances to Phase1_SocialViolence
+        //    phase1_review → phase1_intro → phase1_tutorial → phase1_start → advances to Phase1_SocialViolence
         // =====================================================================
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "phase1_review",
+            Title = "Review",
+            Content = "Lorem ipsum dolor sit amet,\n" +
+                      "consectetur adipiscing elit. In\n" +
+                      "scelerisque imperdiet ipsum, vel\n" +
+                      "lobortis sapien mollis vel.\n" +
+                      "Maecenas eleifend metus non leo\n" +
+                      "sollicitudin, sit amet volutpat\n" +
+                      "nunc consequat. Nam tempor leo\n" +
+                      "non pulvinar mollis. Praesent\n" +
+                      "rhoncus consectetur tortor, ut\n" +
+                      "dapibus magna tincidunt vel.\n" +
+                      "Suspendisse scelerisque in nisi\n" +
+                      "quis blandit.",
+            TriggerState = ScenarioState.Phase1Instructions,
+            Phase = PausePhase.Tutorial,
+            NextPauseId = "phase1_intro",
+            AdvancesStateMachine = true,
+            FreezeTime = true,
+            CanSkip = true
+        });
 
         AddPauseDefinition(new InstructionalPause
         {
@@ -257,7 +305,7 @@ public class InstructionalPauseManager : MonoBehaviour
                       "DELAY - Check on the person afterward and offer support\n" +
                       "DOCUMENT - Record the incident (with consent) for evidence\n",
             Tip = "Distraction is often the safest first approach.",
-            TriggerState = ScenarioState.Phase1Instructions,
+            TriggerState = ScenarioState.None, // Triggered via chain from phase1_review
             Phase = PausePhase.Tutorial,
             NextPauseId = "phase1_tutorial",
             FreezeTime = true,
@@ -286,8 +334,8 @@ public class InstructionalPauseManager : MonoBehaviour
             Title = "Phase 1: Social Violence",
             Content = "Someone is approaching who may need help - or may be testing boundaries.\n\n" +
                       "Use these phrases:\n\n" +
-                      " - I don't know what time it is.\n" +
                       " - I don't have any money\n" +
+                      " - I don't know what time it is.\n" +
                       " - I'm not from around here.",
             Tip = "Practice verbal boundaries.",
             TriggerState = ScenarioState.None, // Triggered via chain
@@ -299,8 +347,32 @@ public class InstructionalPauseManager : MonoBehaviour
 
         // =====================================================================
         // 4. PHASE 2 INSTRUCTIONS STATE
-        //    phase2_intro → phase2_tutorial → phase2_start → advances to Phase2_CriminalEntry
+        //    phase2_review → phase2_intro → phase2_tutorial → phase2_start → advances to Phase2_CriminalEntry
         // =====================================================================
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "phase2_review",
+            Title = "Review",
+            Content = "Lorem ipsum dolor sit amet,\n" +
+                      "consectetur adipiscing elit. In\n" +
+                      "scelerisque imperdiet ipsum, vel\n" +
+                      "lobortis sapien mollis vel.\n" +
+                      "Maecenas eleifend metus non leo\n" +
+                      "sollicitudin, sit amet volutpat\n" +
+                      "nunc consequat. Nam tempor leo\n" +
+                      "non pulvinar mollis. Praesent\n" +
+                      "rhoncus consectetur tortor, ut\n" +
+                      "dapibus magna tincidunt vel.\n" +
+                      "Suspendisse scelerisque in nisi\n" +
+                      "quis blandit.",
+            TriggerState = ScenarioState.Phase2Instructions,
+            Phase = PausePhase.Tutorial,
+            NextPauseId = "phase2_intro",
+            AdvancesStateMachine = true,
+            FreezeTime = true,
+            CanSkip = true
+        });
 
         AddPauseDefinition(new InstructionalPause
         {
@@ -309,7 +381,7 @@ public class InstructionalPauseManager : MonoBehaviour
             Content = "An attacker can cover 21 feet (6.4 meters) in about 1.5 seconds - faster than most people can react.\n\n" +
                       "When someone enters this range with hostile intent, you must already be prepared.",
 
-            TriggerState = ScenarioState.Phase2Instructions,
+            TriggerState = ScenarioState.None, // Triggered via chain from phase2_review
             Phase = PausePhase.Tutorial,
             NextPauseId = "phase2_tutorial",
             AdvancesStateMachine = true, // If user skips with "start scenario", advance state
@@ -327,7 +399,7 @@ public class InstructionalPauseManager : MonoBehaviour
             TriggerState = ScenarioState.None, // Triggered via chain
             Phase = PausePhase.Tutorial,
             RequiresFencePosition = true,
-            RequiredFenceHoldTime = 3f,
+            RequiredFenceHoldTime = 4f,
             NextPauseId = "phase2_start",
             FreezeTime = true,
             CanSkip = true,
@@ -341,9 +413,9 @@ public class InstructionalPauseManager : MonoBehaviour
             Content = "Predators 'interview' potential targets, testing for vulnerability.\n" +
                       "They look for: distraction, compliance, isolation, and fear.\n" +
                       "Use these phrases:\n\n" +
-                      " - Give me space.\n" +
+                      " - BACK OFF!\n" +
                       " - Stay back.\n" +
-                      " - Stop right there.",
+                      " - Go away.",
             Tip = "Practice Fence Position and verbal boundaries.",
             TriggerState = ScenarioState.None, // Triggered via chain
             Phase = PausePhase.Start,
@@ -390,8 +462,32 @@ public class InstructionalPauseManager : MonoBehaviour
 
         // =====================================================================
         // 6. PHASE 3 INSTRUCTIONS STATE - Physical Defense
-        //    phase3_intro → phase3_start → advances to Phase3_PhysicalDefense
+        //    phase3_review → phase3_intro → phase3_start → advances to Phase3_PhysicalDefense
         // =====================================================================
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "phase3_review",
+            Title = "Review",
+            Content = "Lorem ipsum dolor sit amet,\n" +
+                      "consectetur adipiscing elit. In\n" +
+                      "scelerisque imperdiet ipsum, vel\n" +
+                      "lobortis sapien mollis vel.\n" +
+                      "Maecenas eleifend metus non leo\n" +
+                      "sollicitudin, sit amet volutpat\n" +
+                      "nunc consequat. Nam tempor leo\n" +
+                      "non pulvinar mollis. Praesent\n" +
+                      "rhoncus consectetur tortor, ut\n" +
+                      "dapibus magna tincidunt vel.\n" +
+                      "Suspendisse scelerisque in nisi\n" +
+                      "quis blandit.",
+            TriggerState = ScenarioState.Phase3Instructions,
+            Phase = PausePhase.Tutorial,
+            NextPauseId = "phase3_intro",
+            AdvancesStateMachine = true,
+            FreezeTime = true,
+            CanSkip = true
+        });
 
         AddPauseDefinition(new InstructionalPause
         {
@@ -404,7 +500,7 @@ public class InstructionalPauseManager : MonoBehaviour
                       "- You are in immediate danger\n\n" +
                       "The goal is NOT to fight - it's to CREATE SPACE TO ESCAPE.",
             Tip = "Your goal is escape, not victory.",
-            TriggerState = ScenarioState.Phase3Instructions,
+            TriggerState = ScenarioState.None, // Triggered via chain from phase3_review
             Phase = PausePhase.Tutorial,
             NextPauseId = "phase3_start",
             AdvancesStateMachine = true,

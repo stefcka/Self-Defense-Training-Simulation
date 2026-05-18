@@ -379,6 +379,12 @@ public class CriminalNPC : NPCBase
             {
                 speed = phase3ApproachSpeed; // Running animation
             }
+            else if (criminalState == CriminalState.Phase3_Threatening)
+            {
+                // Use a small speed for menacing shuffle/idle animation
+                // NavAgent velocity is zero because we lock position, so we set explicitly
+                speed = 0.5f;
+            }
             else if (criminalState == CriminalState.Phase3_Staggering ||
                      criminalState == CriminalState.Phase3_Fleeing)
             {

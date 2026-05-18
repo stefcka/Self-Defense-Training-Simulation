@@ -116,6 +116,9 @@ public class BuildScript
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Gradle;
 
+        // Use debug signing (no custom keystore)
+        PlayerSettings.Android.useCustomKeystore = false;
+
         // Build
         Debug.Log("[BuildScript] Building APK...");
         BuildReport report = UnityEditor.BuildPipeline.BuildPlayer(buildOptions);
@@ -164,6 +167,9 @@ public class BuildScript
         buildOptions.options = BuildOptions.Development | BuildOptions.AllowDebugging;
 
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+
+        // Use debug signing (no custom keystore)
+        PlayerSettings.Android.useCustomKeystore = false;
 
         BuildReport report = UnityEditor.BuildPipeline.BuildPlayer(buildOptions);
 
