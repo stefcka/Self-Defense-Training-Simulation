@@ -296,6 +296,10 @@ public class InstructionPanel : MonoBehaviour
     {
         if (panelCanvas != null && panelRoot != null) return;
 
+        // Metro sign style colors (from BusStopSign.prefab)
+        Color orangeTitle = new Color(0.925f, 0.427f, 0.133f, 1f);
+        Color blackBlock = new Color(0f, 0f, 0f, 0.95f);
+
         // Create canvas
         GameObject canvasObj = new GameObject("InstructionPanelCanvas");
         canvasObj.transform.SetParent(transform);
@@ -314,22 +318,32 @@ public class InstructionPanel : MonoBehaviour
         canvasRect.sizeDelta = new Vector2(800f, 600f);
         canvasRect.localScale = new Vector3(0.002f, 0.002f, 1f);
 
-        // Create panel background
+        // Create panel root (no background - blocks have their own)
         panelRoot = new GameObject("PanelRoot");
         panelRoot.transform.SetParent(canvasObj.transform, false);
 
-        var bgImage = panelRoot.AddComponent<Image>();
-        bgImage.color = new Color(0.05f, 0.05f, 0.1f, 0.95f);
-
-        RectTransform panelRect = panelRoot.GetComponent<RectTransform>();
+        RectTransform panelRect = panelRoot.AddComponent<RectTransform>();
         panelRect.anchorMin = Vector2.zero;
         panelRect.anchorMax = Vector2.one;
         panelRect.offsetMin = Vector2.zero;
         panelRect.offsetMax = Vector2.zero;
 
-        // Create title
+        // ===== TITLE BLOCK (Orange) =====
+        GameObject titleBlock = new GameObject("TitleBlock");
+        titleBlock.transform.SetParent(panelRoot.transform, false);
+
+        var titleBg = titleBlock.AddComponent<Image>();
+        titleBg.color = orangeTitle;
+
+        RectTransform titleBlockRect = titleBlock.GetComponent<RectTransform>();
+        titleBlockRect.anchorMin = new Vector2(0f, 0.85f);
+        titleBlockRect.anchorMax = new Vector2(1f, 1f);
+        titleBlockRect.offsetMin = Vector2.zero;
+        titleBlockRect.offsetMax = Vector2.zero;
+
+        // Title text inside block
         GameObject titleObj = new GameObject("Title");
-        titleObj.transform.SetParent(panelRoot.transform, false);
+        titleObj.transform.SetParent(titleBlock.transform, false);
 
         titleText = titleObj.AddComponent<TextMeshProUGUI>();
         titleText.text = "Instructions";
@@ -337,50 +351,91 @@ public class InstructionPanel : MonoBehaviour
         titleText.fontStyle = FontStyles.Bold;
         titleText.color = Color.white;
         titleText.alignment = TextAlignmentOptions.Center;
+        titleText.verticalAlignment = VerticalAlignmentOptions.Middle;
 
         RectTransform titleRect = titleObj.GetComponent<RectTransform>();
-        titleRect.anchorMin = new Vector2(0f, 0.88f);
-        titleRect.anchorMax = new Vector2(1f, 0.98f);
+        titleRect.anchorMin = Vector2.zero;
+        titleRect.anchorMax = Vector2.one;
         titleRect.offsetMin = new Vector2(20f, 0f);
         titleRect.offsetMax = new Vector2(-20f, 0f);
 
-        // Create body text
+        // ===== BODY BLOCK (Black) =====
+        GameObject bodyBlock = new GameObject("BodyBlock");
+        bodyBlock.transform.SetParent(panelRoot.transform, false);
+
+        var bodyBg = bodyBlock.AddComponent<Image>();
+        bodyBg.color = blackBlock;
+
+        RectTransform bodyBlockRect = bodyBlock.GetComponent<RectTransform>();
+        bodyBlockRect.anchorMin = new Vector2(0f, 0.25f);
+        bodyBlockRect.anchorMax = new Vector2(1f, 0.85f);
+        bodyBlockRect.offsetMin = Vector2.zero;
+        bodyBlockRect.offsetMax = Vector2.zero;
+
+        // Body text inside block
         GameObject bodyObj = new GameObject("Body");
-        bodyObj.transform.SetParent(panelRoot.transform, false);
+        bodyObj.transform.SetParent(bodyBlock.transform, false);
 
         bodyText = bodyObj.AddComponent<TextMeshProUGUI>();
         bodyText.text = "";
         bodyText.fontSize = 28;
-        bodyText.color = new Color(0.9f, 0.9f, 0.9f);
+        bodyText.color = Color.white;
         bodyText.alignment = TextAlignmentOptions.TopLeft;
         bodyText.textWrappingMode = TextWrappingModes.Normal;
 
         RectTransform bodyRect = bodyObj.GetComponent<RectTransform>();
-        bodyRect.anchorMin = new Vector2(0f, 0.25f);
-        bodyRect.anchorMax = new Vector2(1f, 0.86f);
-        bodyRect.offsetMin = new Vector2(40f, 0f);
-        bodyRect.offsetMax = new Vector2(-40f, 0f);
+        bodyRect.anchorMin = Vector2.zero;
+        bodyRect.anchorMax = Vector2.one;
+        bodyRect.offsetMin = new Vector2(40f, 20f);
+        bodyRect.offsetMax = new Vector2(-40f, -20f);
 
-        // Create subtitle (below body, same font as title but italic)
+        // ===== TIP/SUBTITLE BLOCK (Black) =====
+        GameObject tipBlock = new GameObject("TipBlock");
+        tipBlock.transform.SetParent(panelRoot.transform, false);
+
+        var tipBg = tipBlock.AddComponent<Image>();
+        tipBg.color = blackBlock;
+
+        RectTransform tipBlockRect = tipBlock.GetComponent<RectTransform>();
+        tipBlockRect.anchorMin = new Vector2(0f, 0.12f);
+        tipBlockRect.anchorMax = new Vector2(1f, 0.25f);
+        tipBlockRect.offsetMin = Vector2.zero;
+        tipBlockRect.offsetMax = Vector2.zero;
+
+        // Subtitle text inside tip block
         GameObject subtitleObj = new GameObject("Subtitle");
-        subtitleObj.transform.SetParent(panelRoot.transform, false);
+        subtitleObj.transform.SetParent(tipBlock.transform, false);
 
         subtitleText = subtitleObj.AddComponent<TextMeshProUGUI>();
         subtitleText.text = "";
-        subtitleText.fontSize = 48;
+        subtitleText.fontSize = 32;
         subtitleText.fontStyle = FontStyles.Italic;
         subtitleText.color = Color.white;
         subtitleText.alignment = TextAlignmentOptions.Center;
+        subtitleText.verticalAlignment = VerticalAlignmentOptions.Middle;
 
         RectTransform subtitleRect = subtitleObj.GetComponent<RectTransform>();
-        subtitleRect.anchorMin = new Vector2(0f, 0.12f);
-        subtitleRect.anchorMax = new Vector2(1f, 0.24f);
+        subtitleRect.anchorMin = Vector2.zero;
+        subtitleRect.anchorMax = Vector2.one;
         subtitleRect.offsetMin = new Vector2(20f, 0f);
         subtitleRect.offsetMax = new Vector2(-20f, 0f);
 
-        // Create prompt text
+        // ===== PROMPT BLOCK (Black) =====
+        GameObject promptBlock = new GameObject("PromptBlock");
+        promptBlock.transform.SetParent(panelRoot.transform, false);
+
+        var promptBg = promptBlock.AddComponent<Image>();
+        promptBg.color = blackBlock;
+
+        RectTransform promptBlockRect = promptBlock.GetComponent<RectTransform>();
+        promptBlockRect.anchorMin = new Vector2(0f, 0f);
+        promptBlockRect.anchorMax = new Vector2(1f, 0.12f);
+        promptBlockRect.offsetMin = Vector2.zero;
+        promptBlockRect.offsetMax = Vector2.zero;
+
+        // Prompt text inside block
         GameObject promptObj = new GameObject("Prompt");
-        promptObj.transform.SetParent(panelRoot.transform, false);
+        promptObj.transform.SetParent(promptBlock.transform, false);
 
         promptText = promptObj.AddComponent<TextMeshProUGUI>();
         promptText.text = "Say \"START SCENARIO\" to continue";
@@ -388,14 +443,15 @@ public class InstructionPanel : MonoBehaviour
         promptText.fontStyle = FontStyles.Italic;
         promptText.color = new Color(0.5f, 0.8f, 1f);
         promptText.alignment = TextAlignmentOptions.Center;
+        promptText.verticalAlignment = VerticalAlignmentOptions.Middle;
 
         RectTransform promptRect = promptObj.GetComponent<RectTransform>();
-        promptRect.anchorMin = new Vector2(0f, 0.02f);
-        promptRect.anchorMax = new Vector2(1f, 0.12f);
+        promptRect.anchorMin = Vector2.zero;
+        promptRect.anchorMax = Vector2.one;
         promptRect.offsetMin = new Vector2(20f, 0f);
         promptRect.offsetMax = new Vector2(-20f, 0f);
 
-        Debug.Log("[InstructionPanel] Created UI elements");
+        Debug.Log("[InstructionPanel] Created UI elements (metro sign style)");
     }
 
     private void PositionPanel()
