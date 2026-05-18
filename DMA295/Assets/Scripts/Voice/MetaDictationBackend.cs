@@ -171,8 +171,58 @@ public class MetaDictationBackend : MonoBehaviour, IVoiceBackend
         }
 
         isListening = true;
-        dictationService.Activate();
-        Debug.Log($"[MetaDictationBackend] Called dictationService.Activate() on {dictationService.name}");
+
+        // Wrap activation in try-catch to handle destroyed Mic object
+        try
+        {
+            dictationService.Activate();
+            Debug.Log($"[MetaDictationBackend] Called dictationService.Activate() on {dictationService.name}");
+        }
+        catch (MissingReferenceException e)
+        {
+            Debug.LogWarning($"[MetaDictationBackend] Mic object was destroyed, attempting recovery: {e.Message}");
+            isListening = false;
+            StartCoroutine(RecoverFromDestroyedMic());
+        }
+    }
+
+    /// <summary>
+    /// Attempts to recover when the internal Mic object has been destroyed.
+    /// Re-finds the DictationService and re-subscribes.
+    /// </summary>
+    private System.Collections.IEnumerator RecoverFromDestroyedMic()
+    {
+        Debug.Log("[MetaDictationBackend] Recovering from destroyed Mic...");
+
+        // Unsubscribe from old service
+        UnsubscribeFromDictationEvents();
+        dictationService = null;
+
+        // Wait a frame for Unity to clean up
+        yield return null;
+
+        // Try to find a new DictationService
+        if (TryFindDictationService())
+        {
+            yield return new WaitForSecondsRealtime(0.2f);
+
+            // Try to activate again
+            try
+            {
+                isListening = true;
+                dictationService.Activate();
+                Debug.Log("[MetaDictationBackend] Recovery successful - dictation reactivated");
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError($"[MetaDictationBackend] Recovery failed: {e.Message}");
+                isListening = false;
+            }
+        }
+        else
+        {
+            Debug.LogWarning("[MetaDictationBackend] Recovery failed - no DictationService found");
+        }
     }
 
     /// <summary>
@@ -195,9 +245,26 @@ public class MetaDictationBackend : MonoBehaviour, IVoiceBackend
     private System.Collections.IEnumerator RestartCoroutine()
     {
         yield return new WaitForSecondsRealtime(0.1f);
+
+        if (dictationService == null)
+        {
+            Debug.LogWarning("[MetaDictationBackend] DictationService is null during restart");
+            yield break;
+        }
+
         isListening = true;
-        dictationService?.Activate();
-        Debug.Log("[MetaDictationBackend] Dictation reactivated after restart");
+
+        try
+        {
+            dictationService.Activate();
+            Debug.Log("[MetaDictationBackend] Dictation reactivated after restart");
+        }
+        catch (MissingReferenceException e)
+        {
+            Debug.LogWarning($"[MetaDictationBackend] Mic destroyed during restart: {e.Message}");
+            isListening = false;
+            StartCoroutine(RecoverFromDestroyedMic());
+        }
     }
 
     public void StopListening()
@@ -319,8 +386,17 @@ public class MetaDictationBackend : MonoBehaviour, IVoiceBackend
 
         if (isListening && dictationService != null)
         {
-            dictationService.Activate();
-            Debug.Log("[MetaDictationBackend] Re-activated dictation for continuous listening");
+            try
+            {
+                dictationService.Activate();
+                Debug.Log("[MetaDictationBackend] Re-activated dictation for continuous listening");
+            }
+            catch (MissingReferenceException e)
+            {
+                Debug.LogWarning($"[MetaDictationBackend] Mic destroyed during reactivation: {e.Message}");
+                isListening = false;
+                StartCoroutine(RecoverFromDestroyedMic());
+            }
         }
     }
 

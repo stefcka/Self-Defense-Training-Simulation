@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StandGuard VR - Instruction System Documentation</title>
+    <style>
+        :root {
+            --bg-primary: #1a1a2e;
+            --bg-secondary: #16213e;
+            --bg-card: #0f3460;
+            --text-primary: #eaeaea;
+            --text-secondary: #a0a0a0;
+            --accent: #e94560;
+            --accent-secondary: #00d9ff;
+            --code-bg: #0d1117;
+            --border: #30475e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: var(--accent);
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            border-bottom: 3px solid var(--accent);
+            padding-bottom: 0.5rem;
+        }
+
+        h2 {
+            color: var(--accent-secondary);
+            font-size: 1.8rem;
+            margin-top: 2.5rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid var(--accent-secondary);
+            padding-left: 1rem;
+        }
+
+        h3 {
+            color: var(--text-primary);
+            font-size: 1.3rem;
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        h4 {
+            color: var(--accent-secondary);
+            font-size: 1.1rem;
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        p {
+            margin-bottom: 1rem;
+            color: var(--text-secondary);
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            margin-bottom: 2rem;
+        }
+
+        code {
+            background: var(--code-bg);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.9rem;
+            color: var(--accent-secondary);
+        }
+
+        pre {
+            background: var(--code-bg);
+            padding: 1.5rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 1rem 0;
+            border: 1px solid var(--border);
+        }
+
+        pre code {
+            padding: 0;
+            background: none;
+            color: var(--text-primary);
+        }
+
+        .card {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin: 1rem 0;
+            border: 1px solid var(--border);
+        }
+
+        .card-accent {
+            border-left: 4px solid var(--accent);
+        }
+
+        .card-info {
+            border-left: 4px solid var(--accent-secondary);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: var(--bg-card);
+            color: var(--accent-secondary);
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: var(--bg-card);
+        }
+
+        .architecture-diagram {
+            background: var(--code-bg);
+            padding: 1.5rem;
+            border-radius: 8px;
+            font-family: 'Consolas', monospace;
+            white-space: pre;
+            overflow-x: auto;
+            line-height: 1.4;
+            border: 1px solid var(--border);
+        }
+
+        .prompt-card {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            margin: 1.5rem 0;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .prompt-header {
+            background: var(--bg-card);
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .prompt-id {
+            color: var(--accent);
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .prompt-phase {
+            background: var(--accent-secondary);
+            color: var(--bg-primary);
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .prompt-phase.tutorial { background: #4ecdc4; }
+        .prompt-phase.start { background: #45b7d1; }
+        .prompt-phase.intro { background: #96ceb4; }
+        .prompt-phase.followup { background: #dda0dd; }
+
+        .prompt-body {
+            padding: 1.5rem;
+        }
+
+        .prompt-title {
+            color: var(--text-primary);
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+        }
+
+        .prompt-content {
+            background: var(--code-bg);
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            white-space: pre-wrap;
+            font-family: 'Segoe UI', sans-serif;
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        .prompt-tip {
+            color: #90ee90;
+            font-style: italic;
+            padding: 0.75rem 1rem;
+            background: rgba(144, 238, 144, 0.1);
+            border-radius: 4px;
+            border-left: 3px solid #90ee90;
+        }
+
+        .prompt-meta {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+            font-size: 0.85rem;
+        }
+
+        .prompt-meta span {
+            color: var(--text-secondary);
+        }
+
+        .prompt-meta strong {
+            color: var(--accent-secondary);
+        }
+
+        .flow-arrow {
+            text-align: center;
+            color: var(--accent);
+            font-size: 1.5rem;
+            margin: 0.5rem 0;
+        }
+
+        .toc {
+            background: var(--bg-secondary);
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin: 2rem 0;
+        }
+
+        .toc h3 {
+            margin-top: 0;
+            color: var(--accent);
+        }
+
+        .toc ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .toc li {
+            margin: 0.5rem 0;
+        }
+
+        .toc a {
+            color: var(--accent-secondary);
+            text-decoration: none;
+        }
+
+        .toc a:hover {
+            text-decoration: underline;
+        }
+
+        .sequence-flow {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            padding: 1rem;
+            background: var(--code-bg);
+            border-radius: 8px;
+        }
+
+        .sequence-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .sequence-id {
+            background: var(--bg-card);
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            min-width: 200px;
+            color: var(--accent-secondary);
+        }
+
+        .sequence-action {
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 1rem;
+            }
+
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            h2 {
+                font-size: 1.4rem;
+            }
+
+            .prompt-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>StandGuard VR - Instruction System</h1>
+        <p class="subtitle">Developer Documentation for InstructionalPauseManager & InstructionPanel</p>
+
+        <nav class="toc">
+            <h3>Table of Contents</h3>
+            <ul>
+                <li><a href="#overview">1. Overview</a></li>
+                <li><a href="#architecture">2. Architecture</a></li>
+                <li><a href="#pause-definition">3. InstructionalPause Definition</a></li>
+                <li><a href="#pause-phases">4. PausePhase Types</a></li>
+                <li><a href="#pause-sequences">5. Pause Sequences</a></li>
+                <li><a href="#event-flow">6. Event Flow</a></li>
+                <li><a href="#input-handling">7. Input Handling</a></li>
+                <li><a href="#fence-position">8. Fence Position Requirement</a></li>
+                <li><a href="#api-reference">9. API Reference</a></li>
+                <li><a href="#adding-pauses">10. Adding New Pauses</a></li>
+                <li><a href="#debugging">11. Debugging</a></li>
+                <li><a href="#appendix">Appendix: All Text Prompts</a></li>
+            </ul>
+        </nav>
+
+        <h2 id="overview">1. Overview</h2>
+        <p>The instruction system consists of two components that work together to display instructional content during the VR scenario:</p>
+
+        <div class="card card-info">
+            <h4>InstructionalPauseManager</h4>
+            <p>Logic layer that defines pause content, triggers, sequencing, and state machine integration. Located at <code>Assets/Scripts/Scenario/InstructionalPauseManager.cs</code></p>
+        </div>
+
+        <div class="card card-info">
+            <h4>InstructionPanel</h4>
+            <p>Display layer that renders the world-space UI panel and handles user input (voice, controller, hand gestures). Located at <code>Assets/Scripts/UI/InstructionPanel.cs</code></p>
+        </div>
+
+        <h2 id="architecture">2. Architecture</h2>
+        <div class="architecture-diagram">
++---------------------------------------------------------------------+
+|                    InstructionalPauseManager                         |
+|  - Defines all pause content (InitializePauseDefinitions)            |
+|  - Subscribes to ScenarioStateChangedEvent, NPCStateChangedEvent     |
+|  - Manages pause sequences (NextPauseId chains)                      |
+|  - Controls Time.timeScale for freezing                              |
+|  - Advances ScenarioStateMachine when pauses dismiss                 |
++----------------------------------+----------------------------------+
+                                   |
+                                   | ShowPause(title, content, callbacks)
+                                   v
++---------------------------------------------------------------------+
+|                       InstructionPanel                               |
+|  - Renders world-space UI panel (Canvas in WorldSpace)               |
+|  - Positions panel in front of player (follows camera)               |
+|  - Handles input: voice (KeywordDetectedEvent), controller, pinch    |
+|  - Manages fence position requirement tracking                       |
+|  - Invokes callbacks on dismiss/next-slide                           |
++---------------------------------------------------------------------+
+        </div>
+
+        <h2 id="pause-definition">3. InstructionalPause Definition</h2>
+        <p>Each pause is defined as an <code>InstructionalPause</code> struct with these fields:</p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Field</th>
+                    <th>Type</th>
+                    <th>Purpose</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>Id</code></td>
+                    <td>string</td>
+                    <td>Unique identifier (e.g., "phase2_intro")</td>
+                </tr>
+                <tr>
+                    <td><code>Title</code></td>
+                    <td>string</td>
+                    <td>Panel header text</td>
+                </tr>
+                <tr>
+                    <td><code>Content</code></td>
+                    <td>string</td>
+                    <td>Main body text (supports \n for line breaks)</td>
+                </tr>
+                <tr>
+                    <td><code>Tip</code></td>
+                    <td>string</td>
+                    <td>Subtitle/tip displayed below body in italics</td>
+                </tr>
+                <tr>
+                    <td><code>NarrationClip</code></td>
+                    <td>AudioClip</td>
+                    <td>Optional narration audio to play</td>
+                </tr>
+                <tr>
+                    <td><code>TriggerState</code></td>
+                    <td>ScenarioState</td>
+                    <td>Auto-trigger when this state is entered</td>
+                </tr>
+                <tr>
+                    <td><code>TriggerEvent</code></td>
+                    <td>string</td>
+                    <td>Auto-trigger on NPC state change containing this string</td>
+                </tr>
+                <tr>
+                    <td><code>CanSkip</code></td>
+                    <td>bool</td>
+                    <td>Whether user can skip (currently always true)</td>
+                </tr>
+                <tr>
+                    <td><code>FreezeTime</code></td>
+                    <td>bool</td>
+                    <td>Freeze Time.timeScale while showing</td>
+                </tr>
+                <tr>
+                    <td><code>NextPauseId</code></td>
+                    <td>string</td>
+                    <td>Chain to next pause on "next slide"</td>
+                </tr>
+                <tr>
+                    <td><code>Phase</code></td>
+                    <td>PausePhase</td>
+                    <td>Intro/Tutorial/Start/Followup (affects prompt text)</td>
+                </tr>
+                <tr>
+                    <td><code>AdvancesStateMachine</code></td>
+                    <td>bool</td>
+                    <td>Call ScenarioStateMachine.AdvanceToNextState() on dismiss</td>
+                </tr>
+                <tr>
+                    <td><code>RequiresFencePosition</code></td>
+                    <td>bool</td>
+                    <td>Require player to hold fence position before dismissal</td>
+                </tr>
+                <tr>
+                    <td><code>RequiredFenceHoldTime</code></td>
+                    <td>float</td>
+                    <td>How long to hold fence position (default 3s)</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2 id="pause-phases">4. PausePhase Types</h2>
+        <p>The phase determines the default prompt text shown to the user:</p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Phase</th>
+                    <th>Default Prompt</th>
+                    <th>Use Case</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>Intro</code></td>
+                    <td>Say "START SCENARIO" to continue</td>
+                    <td>Scenario introduction screens</td>
+                </tr>
+                <tr>
+                    <td><code>Tutorial</code></td>
+                    <td>Say "NEXT SLIDE" to continue</td>
+                    <td>Teaching content with sequences</td>
+                </tr>
+                <tr>
+                    <td><code>Start</code></td>
+                    <td>Say "START SCENARIO" to begin</td>
+                    <td>Ready to begin gameplay</td>
+                </tr>
+                <tr>
+                    <td><code>Followup</code></td>
+                    <td>Say "CONTINUE" or press any button</td>
+                    <td>Post-event reflection</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2 id="pause-sequences">5. Pause Sequences</h2>
+        <p>Pauses chain together using the <code>NextPauseId</code> field. When the user says "next slide", the current pause hides and the next pause in the sequence shows.</p>
+
+        <h3>Example: Phase 2 Sequence</h3>
+        <div class="sequence-flow">
+            <div class="sequence-item">
+                <span class="sequence-id">phase2_intro</span>
+                <span class="sequence-action">TriggerState: Phase2Instructions</span>
+            </div>
+            <div class="flow-arrow">&#8595; "next slide"</div>
+            <div class="sequence-item">
+                <span class="sequence-id">phase2_tutorial</span>
+                <span class="sequence-action">RequiresFencePosition: true (hold 3s)</span>
+            </div>
+            <div class="flow-arrow">&#8595; fence held, then "next slide"</div>
+            <div class="sequence-item">
+                <span class="sequence-id">phase2_start</span>
+                <span class="sequence-action">AdvancesStateMachine: true</span>
+            </div>
+            <div class="flow-arrow">&#8595; "start scenario"</div>
+            <div class="sequence-item">
+                <span class="sequence-id" style="background: var(--accent);">Phase2_CriminalEntry</span>
+                <span class="sequence-action">ScenarioStateMachine advances</span>
+            </div>
+        </div>
+
+        <h2 id="event-flow">6. Event Flow</h2>
+
+        <h3>6.1 State Change Triggers Pause</h3>
+        <pre><code>ScenarioStateMachine
+    -> publishes ScenarioStateChangedEvent
+    -> InstructionalPauseManager.OnScenarioStateChanged()
+    -> finds pause with matching TriggerState
+    -> InstructionalPauseManager.TriggerPause(id)
+    -> ExecutePause()</code></pre>
+
+        <h3>6.2 ExecutePause Shows Panel</h3>
+        <pre><code>ExecutePause()
+    -> Time.timeScale = 0 (if FreezeTime)
+    -> AudioListener.pause = true
+    -> VoiceInputManager.ActivateVoice()
+    -> InstructionPanel.ShowPause(title, content, tip, prompt, callbacks)</code></pre>
+
+        <h3>6.3 User Dismisses</h3>
+        <pre><code>InstructionPanel detects input (voice/controller/pinch)
+    -> DismissPanel()
+    -> invokes onPauseDismiss callback
+    -> InstructionalPauseManager.OnPauseDismissed()
+    -> Time.timeScale = 1
+    -> AudioListener.pause = false
+    -> ScenarioStateMachine.AdvanceToNextState() (if AdvancesStateMachine)
+    -> EventBus.Publish(InstructionalPauseEndedEvent)</code></pre>
+
+        <h2 id="input-handling">7. Input Handling</h2>
+        <p>InstructionPanel supports three input methods for dismissal:</p>
+
+        <div class="card">
+            <h4>Voice Commands</h4>
+            <p>Via <code>KeywordDetectedEvent</code> (uses VoiceInputManager keyword mode):</p>
+            <ul>
+                <li><strong>"next slide"</strong> - Advances to NextPauseId (if available)</li>
+                <li><strong>"start scenario"</strong> - Dismisses panel</li>
+                <li><strong>"continue"</strong> - Dismisses panel</li>
+                <li><strong>"skip scenario/phase"</strong> - Passed to ScenarioStateMachine</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h4>Controller Buttons</h4>
+            <p>Checked in Update() loop:</p>
+            <ul>
+                <li>A, B, X, Y buttons</li>
+                <li>Primary/Secondary index triggers</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h4>Hand Pinch Gesture</h4>
+            <p>Via OVRHand tracking:</p>
+            <ul>
+                <li>Index finger pinch on either hand</li>
+            </ul>
+        </div>
+
+        <h2 id="fence-position">8. Fence Position Requirement</h2>
+        <p>When <code>RequiresFencePosition = true</code>, the player must hold the defensive "fence position" before the panel can be dismissed:</p>
+
+        <ol>
+            <li><code>FencePositionGuide</code> is shown (visual hand target boxes)</li>
+            <li>Prompt shows "Hold FENCE POSITION for X seconds" (red text)</li>
+            <li><code>FencePositionGuide.BothHandsInBoxes</code> is tracked each frame</li>
+            <li>Timer counts up while hands are in position (yellow text shows countdown)</li>
+            <li>Timer resets to 0 if hands leave position</li>
+            <li>After hold time met, prompt turns green and normal dismissal is enabled</li>
+        </ol>
+
+        <h2 id="api-reference">9. API Reference</h2>
+
+        <h3>InstructionalPauseManager</h3>
+        <pre><code>// Singleton access
+InstructionalPauseManager.Instance
+
+// Properties
+bool PausesEnabled { get; set; }  // Enable/disable all pauses
+bool IsPaused { get; }            // Currently showing a pause
+
+// Methods
+void TriggerPause(string pauseId)                          // Show a defined pause
+void TriggerCustomPause(string id, string title,
+                        string content, string tip = "")   // Create & show custom pause
+void ResumePause()                                         // Force-dismiss current pause
+void ResetTriggeredPauses()                                // Allow all pauses to re-trigger
+void ClearPausesForState(ScenarioState state)              // Clear specific state's pauses
+
+// Events
+event Action&lt;string&gt; OnPauseTriggered;   // Fired when pause starts
+event Action&lt;string&gt; OnPauseResumed;     // Fired when pause ends</code></pre>
+
+        <h3>InstructionPanel</h3>
+        <pre><code>// Singleton access
+InstructionPanel.Instance
+
+// Properties
+bool IsShowing { get; }   // Panel currently visible
+
+// Methods
+void ShowPause(string title, string content, string tip,
+               string promptOverride,
+               Action onNextSlideCallback,
+               Action onDismissCallback,
+               bool requiresFence = false,
+               float fenceHoldTime = 3f)
+
+void HidePanel()          // Hide without invoking callbacks
+void DismissPanel()       // Hide and invoke dismiss callback
+void AdvanceToNextSlide() // Trigger next slide callback</code></pre>
+
+        <h2 id="adding-pauses">10. Adding New Pauses</h2>
+        <p>Add to <code>InitializePauseDefinitions()</code> in InstructionalPauseManager.cs:</p>
+
+        <pre><code>AddPauseDefinition(new InstructionalPause
+{
+    Id = "my_new_pause",
+    Title = "New Instruction",
+    Content = "Explanation text here.\n\nMultiple paragraphs supported.",
+    Tip = "Quick tip shown below content.",
+    TriggerState = ScenarioState.MyState,  // or ScenarioState.None for chain-only
+    Phase = PausePhase.Tutorial,
+    NextPauseId = "next_pause_in_sequence", // or null/empty for final
+    FreezeTime = true,
+    AdvancesStateMachine = true,  // true for final pause in sequence
+    CanSkip = true
+});</code></pre>
+
+        <h2 id="debugging">11. Debugging</h2>
+        <p>Both components use <code>[TRACE1]</code> prefix for detailed logging:</p>
+
+        <pre><code>[TRACE1][InstructionalPause] TriggerPause: phase2_intro, pausesEnabled=true, isPaused=false
+[TRACE1][InstructionalPause] TriggerPause SHOWING: phase2_intro
+[InstructionPanel] ShowPause: The 21-Foot Rule, hasNextSlide: true, requiresFence: false
+[InstructionPanel] Status: MIC ON (high conf), mode=Keyword, controllers=L:false/R:false
+[TRACE1][InstructionPanel] Invoking onPauseDismiss callback
+[TRACE1][InstructionalPause] OnPauseDismissed: 'phase2_start', AdvancesStateMachine=true</code></pre>
+
+        <hr style="margin: 3rem 0; border-color: var(--border);">
+
+        <h2 id="appendix">Appendix: All Text Prompts</h2>
+        <p>Complete listing of all instructional pause content used in the game, organized by scenario phase.</p>
+
+        <!-- ARRIVAL STATE -->
+        <h3>1. Arrival State</h3>
+        <p>Sequence: arrival_intro &#8594; scanning_tutorial &#8594; scanning_start &#8594; Scanning state</p>
+
+        <div class="prompt-card">
+            <div class="prompt-header">
+                <span class="prompt-id">arrival_intro</span>
+                <span class="prompt-phase tutorial">Tutorial</span>
+            </div>
+            <div class="prompt-body">
+                <div class="prompt-title">Welcome to StandGuard VR</div>
+                <div class="prompt-content">You've just arrived at a bus stop to wait for your ride.
+
+In this training, you'll practice situational awareness and de-escalation techniques.
+
+SKIP OPTIONS:
+Say 'skip scenario' to skip to Phase 2 (Verbal Defense)
+Say 'skip phase three' to skip to Phase 3 (Physical Defense)</div>
+                <div class="prompt-tip">TIP: Say 'next slide' to continue.</div>
+                <div class="prompt-meta">
+                    <span><strong>TriggerState:</strong> Arrival</span>
+                    <span><strong>NextPauseId:</strong> scanning_tutorial</span>
+                    <span><strong>FreezeTime:</strong> true</span>
+                    <span><strong>AdvancesStateMachine:</strong> true</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="prompt-card">
+            <div class="prompt-header">
+                <span class="prompt-id">scanning_tutorial</span>
+                <span class="prompt-phase tutorial">Tutorial</span>
+            </div>
+            <div class="prompt-body">
+                <div class="prompt-title">Cooper Color Code</div>
+                <div class="prompt-content">Your awareness level determines your readiness:
+
+WHITE = Unaware, looking at your phone (dangerous)
+YELLOW = Scanning and alert (ideal baseline)
+ORANGE = Specific threat identified
+RED = Fight or flight activated</div>
+                <div class="prompt-tip">TIP: Stay ALERT, stay in YELLOW.</div>
+                <div class="prompt-meta">
+                    <span><strong>TriggerState:</strong> None (chained)</span>
+                    <span><strong>NextPauseId:</strong> scanning_start</span>
+                    <span><strong>FreezeTime:</strong> true</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="prompt-card">
+            <div class="prompt-header">
+                <span class="prompt-id">scanning_start</span>
+                <span class="prompt-phase start">Start</span>
+            </div>
+            <div class="prompt-body">
+                <div class="prompt-title">Lifeguard Scan</div>
+                <div class="prompt-content">Do a 360-degree scan in 3 seconds - like a lifeguard scanning a pool.
+
+Establish a BASELINE of normal activity, then watch for ANOMALIES.
+
+Look for: exits, cover, witnesses, and anyone acting unusually.</div>
+                <div class="prompt-tip">TIP: Do a 3 second 360-degree scan</div>
+                <div class="prompt-meta">
+                    <span><strong>TriggerState:</strong> None (chained)</span>
+                    <span><strong>FreezeTime:</strong> true</span>
+                    <span><strong>AdvancesStateMachine:</strong> true</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- PEDESTRIAN STATE -->
+        <h3>2. Pedestrian Instructions State</h3>
+        <p>Sequence: pedestrian_intro &#8594; pedestrian_tutorial &#8594; pedestrian_start &#8594; Pedestrian state</p>
+
+        <div class="prompt-card">
+            <div class="prompt-header">
+                <span class="prompt-id">pedestrian_intro</span>
+                <span class="prompt-phase tutorial">Tutorial</span>
+            </div>
+            <div class="prompt-body">
+                <div class="prompt-title">Reactionary Gap</div>
+                <div class="prompt-content">The colored rings show distance zones:
+
+GREEN (6-10 ft) = Safe conversation distance
+YELLOW (4-6 ft) = Reactionary gap - you can still respond
+RED (under 4 ft) = Danger zone - too close for safety</div>
+                <div class="prompt-tip">TIP: An average person can close 21 feet in 1.5 seconds.</div>
+                <div class="prompt-meta">
+                    <span><strong>TriggerState:</strong> PedestrianInstructions</span>
+                    <span><strong>NextPauseId:</strong> pedestrian_tutorial</span>
+                    <span><strong>FreezeTime:</strong> true</span>
+                    <span><strong>AdvancesStateMachine:</strong> true</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="prompt-card">
+            <div class="prompt-header">
+                <span class="prompt-id">pedestrian_tutorial</span>
+                <span class="prompt-phase tutorial">Tutorial</span>
+            </div>
+            <div class="prompt-body">
+                <div class="prompt-title">Distance Management</div>
+                <div class="prompt-content">Maintain GREEN distance from strangers.
+
+If someone enters YELLOW, prepare to move or set boundaries.
+
+Never let someone you don't trust into RED zone.</div>
+                <div class="prompt-tip">TIP: Sidestep to maintain distance.</div>
+                <div class="prompt-meta">
+                    <span><strong>TriggerState:</strong> None (chained)</span>
+                    <span><strong>NextPauseId:</strong> pedestrian_start</span>
+                    <span><strong>FreezeTime:</strong> true</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="prompt-card">
+            <div class="prompt-header">
+                <span class="prompt-id">pedestrian_start</span>
+                <span class="prompt-phase start">Start</span>
+            </div>
+            <div class="prompt-body">
+                <div class="prompt-title">Pedestrian Approaching</div>
+                <div class="prompt-content">A pedestrian is about to walk by.
+
+Practice maintaining awareness without staring.
+
+Notice how they move through the space, but keep scanning.
+
+Move to stay outside their green ring.
+
+Stay relaxed but alert - Condition Yellow.</div>
+                <div class="prompt-tip">TIP: Stay outside their green ring.</div>
+                <div class="prompt-meta">
+                    <span><strong>TriggerState:</strong> None (chained)</span>
+                    <span><strong>FreezeTime:</strong> true</span>
+                    <span><strong>AdvancesStateMachine:</strong> true</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- PHASE 1 -->
+        <h3>3. Phase 1 Instructions State (Social Violence)</h3>
+        <p>Sequence: phase1_intro &#8594; phase1_tutorial &#8594; phase1_start &#8594; Phase1_SocialViolence state</p>
+
+        <div class="prompt-card">
+            <div class="prompt-header">
+                <span class="prompt-id">phase1_intro</span>
+                <span class="prompt-phase tutorial">Tutorial</span>
+            </div>
+            <div class="prompt-body">
+                <div class="prompt-title">The 5Ds of Bystander Intervention</div>
+                <div class="prompt-content">DIRECT - Call out the behavior clearly and firmly
+DISTRACT - Redirect without confrontation ('What time is it?')
+DELEGATE - Get help from others or authority figures
+DELAY - Check on the person afterward and offer support
+DOCUMENT - Record the incident (with consent) for evidence</div>
+                <div class="prompt-tip">TIP: Distraction is often the safest first approach.</div>
+                <div class="prompt-meta">
+                    <span><strong>TriggerState:</strong> Phase1Instructions</span>
+                    <span><strong>NextPauseId:</strong> phase1_tutorial</span>
+                    <span><strong>FreezeTime:</strong> true</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="prompt-card">
+            <div class="prompt-header">
+                <span class="prompt-id">phase1_tutorial</span>
+                <span class="prompt-phase tutorial">Tutorial</span>
+            </div>
+            <div class="prompt-body">
+                <div class="prompt-title">Verbal De-Escalation</div>
+                <div class="prompt-content">Use the verbal playlist to intervene:
+
+ASK - 'Can I help you?' / 'Is everything okay?'
+TELL - 'Please leave her alone' / 'That's enough'
+QUALIFIED - 'I don't have any money' (redirect attention)</div>
+                <div class="prompt-tip">TIP: Speak calmly but firmly. Give them a face-saving way to disengage.</div>
+                <div class="prompt-meta">
+                    <span><strong>TriggerState:</strong> None (chained)</span>
+                    <span><strong>NextPauseId:</strong> phase1_start</span>
+                    <span><strong>FreezeTime:</strong> true</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="prompt-card">
+            <div class="prompt-header">
+                <span class="prompt-id">phase1_start</span>
+                <span class="prompt-phase start">Start</span>
+            </div>
+            <div class="prompt-body">
+                <div class="prompt-title">Phase 1: Social Violence</div>
+                <div class="prompt-content">Someone is approaching who may need help - or may be testing boundaries.
+
+Use these phrases:
+
+ - I don't know what time it is.
+ - I don't have any money
+ - I'm not from around here.</div>
+                <div class="prompt-tip">TIP: Practice verbal boundaries.</div>
+                <div class="prompt-meta">
+                    <span><strong>TriggerState:</strong> None (chained)</span>
+                    <span><strong>FreezeTime:</strong> true</span>
+                    <span><strong>AdvancesStateMachine:</strong> true</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- PHASE 2 -->
+        <h3>4. Phase 2 Instructions State (Predatory Violence)</h3>
+        <p>Sequence: phase2_intro &#8594; phase2_tutorial &#8594; phase2_start &#8594; Phase2_CriminalEntry state</p>
+
+        <div class="prompt-card">
+            <div class="prompt-header">
+                <span class="prompt-id">phase2_intro</span>
+                <span class="prompt-phase tutorial">Tutorial</span>
+            </div>
+            <div class="prompt-body">
+                <div class="prompt-title">The 21-Foot Rule</div>
+                <div class="prompt-content">An attacker can cover 21 feet (6.4 meters) in about 1.5 seconds - faster than most people can react.
+
+When someone enters this range with hostile intent, you must already be prepared.</div>
+                <div class="prompt-meta">
+                    <span><strong>TriggerState:</strong> Phase2Instructions</span>
+                    <span><strong>NextPauseId:</strong> phase2_tutorial</span>
+                    <span><strong>FreezeTime:</strong> true</span>
+                    <span><strong>AdvancesStateMachine:</strong> true</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="prompt-card">
+            <div class="prompt-header">
+                <span class="prompt-id">phase2_tutorial</span>
+                <span class="prompt-phase tutorial">Tutorial</span>
+            </div>
+            <div class="prompt-body">
+                <div class="prompt-title">Phase 2: Predatory Violence</div>
+                <div class="prompt-content">Hold hands up at shoulder level, palms out in the boxes.</div>
+                <div class="prompt-tip">TIP: Practice Fence Position</div>
+                <div class="prompt-meta">
+                    <span><strong>TriggerState:</strong> None (chained)</span>
+                    <span><strong>NextPauseId:</strong> phase2_start</span>
+                    <span><strong>FreezeTime:</strong> true</span>
+                    <span><strong>RequiresFencePosition:</strong> true (3 seconds)</span>
+                    <span><strong>AdvancesStateMachine:</strong> true</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="prompt-card">
+            <div class="prompt-header">
+                <span class="prompt-id">phase2_start</span>
+                <span class="prompt-phase start">Start</span>
+            </div>
+            <div class="prompt-body">
+                <div class="prompt-title">The Interview</div>
+                <div class="prompt-content">Predators 'interview' potential targets, testing for vulnerability.
+They look for: distraction, compliance, isolation, and fear.
+Use these phrases:
+
+ - Give me space.
+ - Stay back.
+ - Stop right there.</div>
+                <div class="prompt-tip">TIP: Practice Fence Position and verbal boundaries.</div>
+                <div class="prompt-meta">
+                    <span><strong>TriggerState:</strong> None (chained)</span>
+                    <span><strong>FreezeTime:</strong> true</span>
+                    <span><strong>AdvancesStateMachine:</strong> true</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- PHASE 3 -->
+        <h3>5. Phase 3 Instructions State (Physical Defense)</h3>
+        <p>Sequence: phase3_intro &#8594; phase3_start &#8594; Phase3_PhysicalDefense state</p>
+
+        <div class="prompt-card">
+            <div class="prompt-header">
+                <span class="prompt-id">phase3_intro</span>
+                <span class="prompt-phase tutorial">Tutorial</span>
+            </div>
+            <div class="prompt-body">
+                <div class="prompt-title">Last Resort: Physical Defense</div>
+                <div class="prompt-content">Sometimes verbal boundaries aren't enough.
+
+Physical defense is your LAST RESORT when:
+- Verbal commands have failed
+- Escape routes are blocked
+- You are in immediate danger
+
+The goal is NOT to fight - it's to CREATE SPACE TO ESCAPE.</div>
+                <div class="prompt-tip">TIP: Your goal is escape, not victory.</div>
+                <div class="prompt-meta">
+                    <span><strong>TriggerState:</strong> Phase3Instructions</span>
+                    <span><strong>NextPauseId:</strong> phase3_start</span>
+                    <span><strong>FreezeTime:</strong> true</span>
+                    <span><strong>AdvancesStateMachine:</strong> true</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="prompt-card">
+            <div class="prompt-header">
+                <span class="prompt-id">phase3_start</span>
+                <span class="prompt-phase start">Start</span>
+            </div>
+            <div class="prompt-body">
+                <div class="prompt-title">Practice: Palm Strike and Escape</div>
+                <div class="prompt-content">The criminal has returned and is coming at you aggressively.
+
+1. Maintain fence position
+2. When they get too close, PALM STRIKE to their face
+
+Your strike will create distance and the attacker will flee.
+
+Ready?</div>
+                <div class="prompt-tip">TIP: Palm strike to their face when they get too close!</div>
+                <div class="prompt-meta">
+                    <span><strong>TriggerState:</strong> None (chained)</span>
+                    <span><strong>FreezeTime:</strong> true</span>
+                    <span><strong>AdvancesStateMachine:</strong> true</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- POST-INCIDENT -->
+        <h3>6. Post-Incident State</h3>
+        <p>Sequence: postincident_tutorial &#8594; postincident_followup</p>
+
+        <div class="prompt-card">
+            <div class="prompt-header">
+                <span class="prompt-id">postincident_tutorial</span>
+                <span class="prompt-phase tutorial">Tutorial</span>
+            </div>
+            <div class="prompt-body">
+                <div class="prompt-title">After Action</div>
+                <div class="prompt-content">The threat has passed, but you're still in an elevated state.
+
+Adrenaline affects:
+- Judgment and decision-making
+- Memory (tunnel memory)
+- Fine motor control
+- Time perception</div>
+                <div class="prompt-tip">TIP: Take time to recover before making important decisions.</div>
+                <div class="prompt-meta">
+                    <span><strong>TriggerState:</strong> PostIncident</span>
+                    <span><strong>NextPauseId:</strong> postincident_followup</span>
+                    <span><strong>FreezeTime:</strong> true</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="prompt-card">
+            <div class="prompt-header">
+                <span class="prompt-id">postincident_followup</span>
+                <span class="prompt-phase followup">Followup</span>
+            </div>
+            <div class="prompt-body">
+                <div class="prompt-title">Recovery Checklist</div>
+                <div class="prompt-content">1. BREATHE - Slow, deep breaths to calm your system
+
+2. CHECK YOURSELF - Any injuries you didn't notice?
+
+3. SCAN - Are there additional threats?
+
+4. DECIDE - What are your next steps? (Leave, call for help, report)</div>
+                <div class="prompt-tip">TIP: You handled this situation. Take a moment to process.</div>
+                <div class="prompt-meta">
+                    <span><strong>TriggerState:</strong> None (chained)</span>
+                    <span><strong>FreezeTime:</strong> true</span>
+                </div>
+            </div>
+        </div>
+
+        <hr style="margin: 3rem 0; border-color: var(--border);">
+
+        <p style="text-align: center; color: var(--text-secondary); margin-top: 2rem;">
+            StandGuard VR - Documentation generated for DMA295 project<br>
+            <small>Last updated: May 2026</small>
+        </p>
+    </div>
+</body>
+</html>

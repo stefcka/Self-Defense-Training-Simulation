@@ -122,16 +122,30 @@ public class ScenarioStateMachine : MonoBehaviour
     /// </summary>
     public void SkipToPhase2()
     {
-        Debug.Log("[ScenarioStateMachine] Skipping to Phase 2 Instructions...");
+        Debug.Log("[TRACE1][ScenarioStateMachine] SkipToPhase2 called");
+
+        bool pauseManagerExists = InstructionalPauseManager.Instance != null;
+        bool wasPaused = pauseManagerExists && InstructionalPauseManager.Instance.IsPaused;
+        Debug.Log($"[TRACE1][ScenarioStateMachine] SkipToPhase2 - pauseManager={pauseManagerExists}, wasPaused={wasPaused}");
 
         // Properly dismiss any active instructional pause (clears isPaused flag)
-        if (InstructionalPauseManager.Instance != null && InstructionalPauseManager.Instance.IsPaused)
+        if (pauseManagerExists && wasPaused)
         {
+            Debug.Log("[TRACE1][ScenarioStateMachine] Calling ResumePause");
             InstructionalPauseManager.Instance.ResumePause();
         }
         else if (InstructionPanel.Instance != null)
         {
+            Debug.Log("[TRACE1][ScenarioStateMachine] Calling HidePanel (no active pause)");
             InstructionPanel.Instance.HidePanel();
+        }
+
+        // Clear triggered pauses for Phase2Instructions so they show again
+        if (pauseManagerExists)
+        {
+            Debug.Log("[TRACE1][ScenarioStateMachine] Clearing pauses for Phase2Instructions");
+            InstructionalPauseManager.Instance.ClearPausesForState(ScenarioState.Phase2Instructions);
+            Debug.Log($"[TRACE1][ScenarioStateMachine] After clear - isPaused={InstructionalPauseManager.Instance.IsPaused}");
         }
 
         // Reset countdown
@@ -139,6 +153,7 @@ public class ScenarioStateMachine : MonoBehaviour
         currentCountdown = countdownDuration;
         countdownRunning = true;
 
+        Debug.Log("[TRACE1][ScenarioStateMachine] About to TransitionTo Phase2Instructions");
         // Transition to Phase 2 Instructions (not directly to CriminalEntry)
         TransitionTo(ScenarioState.Phase2Instructions);
 
@@ -161,6 +176,12 @@ public class ScenarioStateMachine : MonoBehaviour
         else if (InstructionPanel.Instance != null)
         {
             InstructionPanel.Instance.HidePanel();
+        }
+
+        // Clear triggered pauses for Phase3Instructions so they show again
+        if (InstructionalPauseManager.Instance != null)
+        {
+            InstructionalPauseManager.Instance.ClearPausesForState(ScenarioState.Phase3Instructions);
         }
 
         // Reset countdown
@@ -340,7 +361,7 @@ public class ScenarioStateMachine : MonoBehaviour
         stateStartTime = Time.time;
         stateObjectiveComplete = false; // Reset for new state
 
-        Debug.Log($"[ScenarioStateMachine] {previousState} -> {newState}");
+        Debug.Log($"[TRACE1][ScenarioStateMachine] TransitionTo: {previousState} -> {newState}");
 
         OnStateChanged?.Invoke(previousState, newState);
 

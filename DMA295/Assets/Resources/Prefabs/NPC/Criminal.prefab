@@ -9,6 +9,18 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 568985597124981416, guid: 2435736d6adca23458edd7c80c901e3e, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 568985597124981416, guid: 2435736d6adca23458edd7c80c901e3e, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 568985597124981416, guid: 2435736d6adca23458edd7c80c901e3e, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 568985597124981416, guid: 2435736d6adca23458edd7c80c901e3e, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
       objectReference: {fileID: 0}
@@ -90,22 +102,25 @@ MonoBehaviour:
   animator: {fileID: 0}
   audioSource: {fileID: 0}
   headBone: {fileID: 0}
-  sourcePrefab: {fileID: 0}
   currentState: Idle
   isActive: 0
   proximityRadius: 5
   dangerRadius: 1.2
   approachSpeed: 1
-  fleeSpeed: 4
+  backOffSpeed: 1
+  exitSpeed: 1.5
+  confrontationDistance: 1
+  showBoxesDistance: 3
+  backOffDistance: 3
   exitPoint: {fileID: 0}
   navAgent: {fileID: 0}
-  oldLady: {fileID: 0}
   criminalState: 0
-  boundaryTestPhase: 0
-  playerHeldBoundary: 1
-  interviewLine: {fileID: 0}
-  pretextLine: {fileID: 0}
-  boundaryResponse: {fileID: 0}
+  waitForResponseTimeout: 3
+  timeBetweenLines: 1
+  phase3ApproachSpeed: 2.5
+  staggerDuration: 1.5
+  fleeSpeed: 4
+  hitDetectionRadius: 0.8
 --- !u!114 &8087084484840223441
 MonoBehaviour:
   m_ObjectHideFlags: 0

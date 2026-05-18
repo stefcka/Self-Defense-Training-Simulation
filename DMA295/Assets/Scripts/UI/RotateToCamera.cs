@@ -41,7 +41,7 @@ public class RotateToCamera : MonoBehaviour
         transform.rotation = Quaternion.Slerp(
             transform.rotation,
             targetRotation,
-            Time.deltaTime * rotationSmoothSpeed
+            Time.unscaledDeltaTime * rotationSmoothSpeed
         );
     }
 }

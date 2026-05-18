@@ -247,7 +247,7 @@ public class VRDebugConsole : MonoBehaviour
         headerTextRect.offsetMax = new Vector2(-10, 0);
 
         headerText = headerTextGO.AddComponent<TextMeshProUGUI>();
-        headerText.text = $"DEBUG CONSOLE  |  FPS: --";
+        headerText.text = $"DEBUG CONSOLE v{Application.version}  |  FPS: --";
         headerText.fontSize = headerFontSize;  // Use larger header font size
         headerText.fontStyle = FontStyles.Bold;
         headerText.color = Color.white;
@@ -300,7 +300,7 @@ public class VRDebugConsole : MonoBehaviour
             if (headerText != null)
             {
                 string fpsColor = currentFPS >= 72f ? "#00FF00" : (currentFPS >= 60f ? "#FFFF00" : "#FF0000");
-                headerText.text = $"DEBUG CONSOLE  |  <color={fpsColor}>FPS: {currentFPS:F0}</color>";
+                headerText.text = $"DEBUG CONSOLE v{Application.version}  |  <color={fpsColor}>FPS: {currentFPS:F0}</color>";
             }
         }
 
