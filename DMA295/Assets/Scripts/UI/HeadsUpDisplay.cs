@@ -46,6 +46,9 @@ public class HeadsUpDisplay : MonoBehaviour
     [SerializeField] private GameObject infoPanel;
     [SerializeField] private Image infoPanelBackground;
     [SerializeField] private TextMeshProUGUI[] infoLineTexts = new TextMeshProUGUI[5];
+    [SerializeField] private Sprite micOnSprite;
+    [SerializeField] private Sprite micOffSprite;
+    [SerializeField] private Image micStatusIcon;
 
     [Header("Colors")]
     [SerializeField] private Color whiteColor = new Color(1f, 1f, 1f, 1f);
@@ -370,18 +373,19 @@ public class HeadsUpDisplay : MonoBehaviour
 
     private void UpdateMicStatus()
     {
-        if (micStatusText == null) return;
+        if (micStatusIcon == null) return;
 
         if (isMicOn)
         {
-            micStatusText.text = "MIC ON";
-            micStatusText.color = new Color(1f, 0.1f, 0.1f);
+            micStatusIcon.sprite = micOnSprite;
+            micStatusIcon.color = Color.white;
         }
         else
         {
-            micStatusText.text = "MIC OFF";
-            micStatusText.color = new Color(0.1f, 1f, 0.1f);
+            micStatusIcon.sprite = micOffSprite;
+            micStatusIcon.color = Color.white;
         }
+        Debug.Log("Updating mic icon: " + isMicOn);
     }
 
     
