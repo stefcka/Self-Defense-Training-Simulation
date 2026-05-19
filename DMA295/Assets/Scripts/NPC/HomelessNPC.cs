@@ -467,7 +467,7 @@ public class HomelessNPC : NPCBase
             if (stateTimer > 5f && !IsSpeaking)
             {
                 SignalPhaseComplete();
-                Deactivate();
+                DespawnSelf();
             }
             return;
         }
@@ -497,7 +497,7 @@ public class HomelessNPC : NPCBase
 
                 Debug.Log("[HomelessNPC] Reached exit point - despawning");
                 SignalPhaseComplete();
-                Deactivate();
+                DespawnSelf();
             }
         }
         else
@@ -509,8 +509,24 @@ public class HomelessNPC : NPCBase
             if (stateTimer > 10f && !IsSpeaking)
             {
                 SignalPhaseComplete();
-                Deactivate();
+                DespawnSelf();
             }
+        }
+    }
+
+    /// <summary>
+    /// Properly despawns through NPCManager so distance rings are cleaned up.
+    /// </summary>
+    private void DespawnSelf()
+    {
+        if (NPCManager.Instance != null)
+        {
+            NPCManager.Instance.DespawnNPC(this);
+        }
+        else
+        {
+            // Fallback if NPCManager not available
+            Deactivate();
         }
     }
 
