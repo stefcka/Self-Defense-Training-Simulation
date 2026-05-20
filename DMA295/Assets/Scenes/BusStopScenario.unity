@@ -441,6 +441,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 9f049558ee48d6e49aad4177bbcf65e2, type: 3}
       insertIndex: -1
       addedObject: {fileID: 103668088}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 9f049558ee48d6e49aad4177bbcf65e2, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 103668092}
   m_SourcePrefab: {fileID: 100100000, guid: 9f049558ee48d6e49aad4177bbcf65e2, type: 3}
 --- !u!1 &103668087 stripped
 GameObject:
@@ -459,8 +462,29 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
-  Label: Object
-  TacticalRelevance: 
+  Label: Bench
+  TacticalRelevance: Can provide minimal lateral cover
+--- !u!65 &103668092
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 103668087}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.0120474, y: 0.5962341, z: 0.4620711}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1001 &106803073
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -954,7 +978,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: StandGuard::ScanningPhaseController
   scanningPhaseDuration: 60
   minimumScanTime: 0
-  minimumObjectsToScan: 4
+  minimumObjectsToScan: 7
   gazeActivationTime: 0.5
   isActive: 0
   phaseStartTime: 0
@@ -992,6 +1016,53 @@ MonoBehaviour:
   TacticalRelevance: 'Seating that could impede rapid movement
 
 '
+--- !u!65 &199454519
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 199454511}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.7925364, y: 0.98154104, z: 0.7994175}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &204204625 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3406666967587756591, guid: 98d0ea734b7dc314689536f26e6c5e21, type: 3}
+  m_PrefabInstance: {fileID: 1886127217748302491}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &204204629
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 204204625}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &225244738
 GameObject:
   m_ObjectHideFlags: 0
@@ -2545,7 +2616,7 @@ MonoBehaviour:
     m_Bits: 64
   m_VolumeTrigger: {fileID: 0}
   m_VolumeFrameworkUpdateModeOption: 2
-  m_RenderPostProcessing: 0
+  m_RenderPostProcessing: 1
   m_Antialiasing: 0
   m_AntialiasingQuality: 2
   m_StopNaN: 0
@@ -4602,6 +4673,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 5f144acb6c1b13c4bbd32a3c1137dd0a, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1005053339}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 5f144acb6c1b13c4bbd32a3c1137dd0a, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1005053343}
   m_SourcePrefab: {fileID: 100100000, guid: 5f144acb6c1b13c4bbd32a3c1137dd0a, type: 3}
 --- !u!1 &1005053338 stripped
 GameObject:
@@ -4622,6 +4696,27 @@ MonoBehaviour:
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Building
   TacticalRelevance: Nearby structure - potential refuge
+--- !u!65 &1005053343
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1005053338}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.49024755, y: 0.24820754, z: 0.80491376}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1033963253
 GameObject:
   m_ObjectHideFlags: 0
@@ -5145,7 +5240,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: aec4a0cc31db5034893da4469c28afb0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2112636447}
   m_SourcePrefab: {fileID: 100100000, guid: aec4a0cc31db5034893da4469c28afb0, type: 3}
 --- !u!114 &1095281816 stripped
 MonoBehaviour:
@@ -5449,7 +5547,6 @@ GameObject:
   - component: {fileID: 1114525095}
   - component: {fileID: 1114525094}
   - component: {fileID: 1114525093}
-  - component: {fileID: 1114525096}
   m_Layer: 0
   m_Name: SignPole
   m_TagString: Untagged
@@ -5552,20 +5649,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1114525091}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
---- !u!114 &1114525096
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1114525091}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: StandGuard::ScanHighlightData
-  Label: Vertical Cover
-  TacticalRelevance: Can provide minimal lateral cover
 --- !u!1001 &1126192401
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5661,6 +5744,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 53821fdd57bf96f489f813590e308a4d, type: 3}
       insertIndex: -1
       addedObject: {fileID: 199454515}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 53821fdd57bf96f489f813590e308a4d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 199454519}
   m_SourcePrefab: {fileID: 100100000, guid: 53821fdd57bf96f489f813590e308a4d, type: 3}
 --- !u!1 &1152317612
 GameObject:
@@ -11509,6 +11595,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1974459071}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1974459075}
   m_SourcePrefab: {fileID: 100100000, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
 --- !u!1 &1974459070 stripped
 GameObject:
@@ -11527,8 +11616,29 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
-  Label: Object
+  Label: Light Pole
   TacticalRelevance: "Only light source \n"
+--- !u!65 &1974459075
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1974459070}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.33349422, y: 4.9666114, z: 2.0379794}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1975399580
 GameObject:
   m_ObjectHideFlags: 0
@@ -12262,6 +12372,32 @@ MonoBehaviour:
   totalScore: 0
   primaryStrategy: 
   supplementaryStrategies: []
+--- !u!1 &2112636439 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: aec4a0cc31db5034893da4469c28afb0, type: 3}
+  m_PrefabInstance: {fileID: 1079003707}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &2112636447
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2112636439}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.027641939, y: 0.483113, z: 0.8277223}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &2116254868
 GameObject:
   m_ObjectHideFlags: 0
@@ -12664,13 +12800,25 @@ PrefabInstance:
       propertyPath: m_LocalPosition.y
       value: 0.284
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    - target: {fileID: 6760252425620159707, guid: 98d0ea734b7dc314689536f26e6c5e21, type: 3}
+      propertyPath: Label
+      value: Tree
+      objectReference: {fileID: 0}
+    - target: {fileID: 6760252425620159707, guid: 98d0ea734b7dc314689536f26e6c5e21, type: 3}
+      propertyPath: TacticalRelevance
+      value: Can provide minimal lateral cover
+      objectReference: {fileID: 0}
+    m_RemovedComponents:
+    - {fileID: 6760252425620159707, guid: 98d0ea734b7dc314689536f26e6c5e21, type: 3}
     m_RemovedGameObjects:
     - {fileID: 7945850358119563494, guid: 98d0ea734b7dc314689536f26e6c5e21, type: 3}
     - {fileID: 8304973338931206157, guid: 98d0ea734b7dc314689536f26e6c5e21, type: 3}
     - {fileID: 7970002562846349742, guid: 98d0ea734b7dc314689536f26e6c5e21, type: 3}
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 3406666967587756591, guid: 98d0ea734b7dc314689536f26e6c5e21, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 204204629}
   m_SourcePrefab: {fileID: 100100000, guid: 98d0ea734b7dc314689536f26e6c5e21, type: 3}
 --- !u!1001 &5600621698446770601
 PrefabInstance:

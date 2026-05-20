@@ -25,7 +25,7 @@ public class ScanningHighlightManager : MonoBehaviour
     /// <summary>
     /// Number of objects required to scan before advancing from Scanning state.
     /// </summary>
-    public const int RequiredScansToAdvance = 4;
+    public const int RequiredScansToAdvance = 6;
 
     /// <summary>
     /// Total number of unique objects scanned this session (does not decrement).

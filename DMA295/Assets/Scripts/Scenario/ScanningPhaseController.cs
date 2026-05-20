@@ -31,7 +31,7 @@ public class ScanningPhaseController : MonoBehaviour
     [Header("Scanning Configuration")]
     [SerializeField] private float scanningPhaseDuration = 60f; // Extended to give more time
     [SerializeField] private float minimumScanTime = 0f; // No delay - spawn pedestrian immediately after 4th scan
-    [SerializeField] private int minimumObjectsToScan = 4; // Require 4 objects before pedestrian spawns
+    [SerializeField] private int minimumObjectsToScan = 5; // Require 5 objects before pedestrian spawns
     [SerializeField] private float gazeActivationTime = 0.5f;
 
     // Optional UI (not required for core functionality)
