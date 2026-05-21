@@ -36,8 +36,9 @@ public class ScanningPhaseController : MonoBehaviour
 
     // Optional UI (not required for core functionality)
     private GameObject scanningPromptUI;
-    private TMPro.TextMeshProUGUI progressText;
+    [SerializeField]  private TMPro.TextMeshProUGUI progressText;
     private TMPro.TextMeshProUGUI instructionText;
+    
 
     // Optional Audio (not required for core functionality)
     private AudioSource audioSource;
@@ -304,7 +305,7 @@ public class ScanningPhaseController : MonoBehaviour
         OnObjectScanned?.Invoke(obj);
 
         // Update progress
-        UpdateProgressDisplay();
+        UpdateProgressDisplay(obj.Label);
 
         // Check if all objects scanned
         if (objectsScanned >= scannableObjects.Count)
@@ -331,11 +332,17 @@ public class ScanningPhaseController : MonoBehaviour
         OnProgressUpdated?.Invoke(objectsScanned, scannableObjects.Count);
     }
 
-    private void UpdateProgressDisplay()
+    private void UpdateProgressDisplay(string objectLabel = "")
     {
         if (progressText != null)
         {
-            progressText.text = $"Scanned: {objectsScanned} / {scannableObjects.Count}";
+            progressText.text =
+                $"Scanned: {objectsScanned} / {minimumObjectsToScan}";
+
+            if (!string.IsNullOrEmpty(objectLabel))
+            {
+                progressText.text += $"\nObject: {objectLabel}";
+            }
         }
     }
 

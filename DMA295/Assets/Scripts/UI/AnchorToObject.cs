@@ -5,6 +5,8 @@ public class AnchorToTarget : MonoBehaviour
     public Transform target;
     public Vector3 offset = Vector3.zero;
 
+   
+
     [Header("Smoothing")]
     public bool smoothFollow = true;
     public float followSpeed = 10f;
@@ -27,5 +29,9 @@ public class AnchorToTarget : MonoBehaviour
         {
             transform.position = desiredPosition;
         }
+
+        // MATCH ROTATION
+        transform.rotation = target.rotation;
+        transform.rotation = target.rotation * Quaternion.Euler(-90f, 180f, 0f);
     }
 }

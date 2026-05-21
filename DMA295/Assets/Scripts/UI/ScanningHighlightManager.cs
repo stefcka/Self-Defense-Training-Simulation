@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using System.Data.Common;
 
 /// <summary>
 /// Manages scanning highlights during the Scanning phase.
@@ -57,6 +58,9 @@ public class ScanningHighlightManager : MonoBehaviour
     [SerializeField] private int highlightedCount = 0;
     [SerializeField] private int totalScannedCount = 0;
 
+    [Header("Text")]
+    [SerializeField] private TMPro.TextMeshProUGUI scanCounterText;
+
     // Currently gazed object
     private GameObject currentGazeTarget = null;
     private float currentGazeTime = 0f;
@@ -107,6 +111,8 @@ public class ScanningHighlightManager : MonoBehaviour
         EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
 
         Debug.Log($"[ScanningHighlight] Started - playerHead: {(playerHead != null ? playerHead.name : "NULL")}");
+
+        scanCounterText.text = "Scan Objects";
     }
 
     private void OnDestroy()
@@ -121,6 +127,8 @@ public class ScanningHighlightManager : MonoBehaviour
 
         UpdateGazeDetection();
         UpdateHighlights();
+
+        
     }
 
     private void FindPlayerHead()
@@ -282,6 +290,14 @@ public class ScanningHighlightManager : MonoBehaviour
         highlightedCount = highlightedObjects.Count;
         totalScannedCount++;
 
+        // update the progression text
+        if (scanCounterText != null)
+        {
+            scanCounterText.text =
+                $"Scanned: {totalScannedCount}/{RequiredScansToAdvance}\nObject: {data.Label}";
+        }
+
+        Debug.Log("updating scan text");
         // Mark as scanned so it can't be scanned again
         alreadyScannedObjects.Add(obj.GetHashCode());
 
