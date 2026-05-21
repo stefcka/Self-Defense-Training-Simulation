@@ -7,36 +7,33 @@ public class DisappearWhenRotated : MonoBehaviour
 
     private Quaternion startRotation;
     private bool isActive = true;
-    
-
 
     void Start()
     {
-        gameObject.SetActive(true);
+        startRotation = transform.rotation; // store initial world rotation
+        target.SetActive(true);
+        isActive = true;
     }
 
     void LateUpdate()
     {
-        
-
-        float y = Mathf.Abs(transform.eulerAngles.y);
-
-        
+        // Get relative rotation from start
+        float angle = Quaternion.Angle(startRotation, transform.rotation);
 
         // TURN OFF when exceeding threshold
-        if (y < maxAngle && isActive)
+        if (angle >= maxAngle && isActive)
         {
             isActive = false;
             target.SetActive(false);
-            Debug.Log("rotating off. angle:  " + y);
+            Debug.Log("rotating off. angle: " + angle);
         }
 
         // TURN ON again when going back below threshold
-        if (y >= maxAngle && !isActive)
+        if (angle < maxAngle && !isActive)
         {
             isActive = true;
             target.SetActive(true);
-            Debug.Log("rotating on. angle:  " + y);
+            Debug.Log("rotating on. angle: " + angle);
         }
     }
 }

@@ -298,10 +298,11 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 269193423007957897}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: -476}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 334542942236318636}
   - {fileID: 415143711732761912}
   - {fileID: 4663830967622703583}
   - {fileID: 723909918752590961}
@@ -1208,7 +1209,6 @@ RectTransform:
   - {fileID: 3515042790872631602}
   - {fileID: 3616414926509392014}
   - {fileID: 1750410131276440932}
-  - {fileID: 334542942236318636}
   - {fileID: 6284344160688447702}
   - {fileID: 6922819964230349085}
   - {fileID: 7437805606864969231}
@@ -1690,7 +1690,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -63.6895, y: -70}
+  m_AnchoredPosition: {x: 0, y: -70}
   m_SizeDelta: {x: 80, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1484320381953029047
@@ -1774,19 +1774,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1094819620732313988}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 8664049184857508832}
-        m_TargetAssemblyTypeName: UIManager, StandGuard
-        m_MethodName: togglePause
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!223 &4175176884027543418
 Canvas:
   m_ObjectHideFlags: 0
@@ -3139,7 +3127,7 @@ Transform:
   m_GameObject: {fileID: 3180016424521603669}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3.7835598, y: 1.1482701, z: -3.28701}
+  m_LocalPosition: {x: 0.3031, y: 0, z: 0}
   m_LocalScale: {x: 0.16232991, y: 0.16232991, z: 0.16232991}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -5953,7 +5941,7 @@ GameObject:
   - component: {fileID: 6197266485825280724}
   - component: {fileID: 8739321160376019739}
   m_Layer: 5
-  m_Name: Button
+  m_Name: MenuButton
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5968,15 +5956,15 @@ RectTransform:
   m_GameObject: {fileID: 6636110151404499532}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1.1671027, y: 1.1671027, z: 1.1671028}
+  m_LocalScale: {x: 6.719477, y: 6.719477, z: 6719.477}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1514922455543032058}
-  m_Father: {fileID: 723909918752590961}
+  m_Father: {fileID: 7201403458294895805}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 40.524185, y: -70}
+  m_AnchoredPosition: {x: 0, y: -1055}
   m_SizeDelta: {x: 80, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1081306950505760527
