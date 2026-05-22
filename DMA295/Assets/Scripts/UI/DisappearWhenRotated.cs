@@ -5,34 +5,41 @@ public class DisappearWhenRotated : MonoBehaviour
     public GameObject target;
     public float maxAngle = 180f;
 
-    private Quaternion startRotation;
     private bool isActive = true;
 
     void Start()
     {
-        startRotation = transform.rotation; // store initial world rotation
         target.SetActive(true);
-        isActive = true;
     }
 
-    void LateUpdate()
+    void Update()
     {
-        // Get relative rotation from start
-        float angle = Quaternion.Angle(startRotation, transform.rotation);
+        if (Camera.main == null) return;
 
-        // TURN OFF when exceeding threshold
+        // Direction the camera is facing
+        Vector3 cameraForward = Camera.main.transform.forward;
+        cameraForward.y = 0f;
+
+        // Direction this object is facing
+        Vector3 objectForward = transform.forward;
+        objectForward.y = 0f;
+
+        // Angle between them
+        float angle = Vector3.Angle(cameraForward, objectForward);
+
         if (angle >= maxAngle && isActive)
         {
             isActive = false;
             target.SetActive(false);
+
             Debug.Log("rotating off. angle: " + angle);
         }
 
-        // TURN ON again when going back below threshold
         if (angle < maxAngle && !isActive)
         {
             isActive = true;
             target.SetActive(true);
+
             Debug.Log("rotating on. angle: " + angle);
         }
     }
