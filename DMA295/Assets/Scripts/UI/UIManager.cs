@@ -6,6 +6,7 @@ public class UIManager : MonoBehaviour
 
     public GameObject SettingsMenu;
     public GameObject PauseMenu;
+    public GameObject HUDMenu;
 
     private bool SettingsOn;
     private bool isPaused;
@@ -34,6 +35,7 @@ public class UIManager : MonoBehaviour
     {
         PauseMenu.SetActive(true);
         isPaused = true;
+        HUDMenu.SetActive(false);
         //Time.timeScale = 0f;
     }
 
@@ -41,6 +43,7 @@ public class UIManager : MonoBehaviour
     {
         PauseMenu.SetActive(false);
         isPaused = false;
+        HUDMenu.SetActive(true);
         //Time.timeScale = 1f;
     }
 

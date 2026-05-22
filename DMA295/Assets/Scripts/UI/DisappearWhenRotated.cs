@@ -32,7 +32,7 @@ public class DisappearWhenRotated : MonoBehaviour
             isActive = false;
             target.SetActive(false);
 
-            Debug.Log("rotating off. angle: " + angle);
+            //Debug.Log("rotating off. angle: " + angle);
         }
 
         if (angle < maxAngle && !isActive)
@@ -40,7 +40,7 @@ public class DisappearWhenRotated : MonoBehaviour
             isActive = true;
             target.SetActive(true);
 
-            Debug.Log("rotating on. angle: " + angle);
+            //Debug.Log("rotating on. angle: " + angle);
         }
     }
 }
