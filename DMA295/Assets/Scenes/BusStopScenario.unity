@@ -747,7 +747,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &167522145
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1697,7 +1697,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1992106259917435161, guid: e1d32747d09c9db4ebaeb409cbf1a9d1, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -10.57
+      value: -8.05
       objectReference: {fileID: 0}
     - target: {fileID: 1992106259917435161, guid: e1d32747d09c9db4ebaeb409cbf1a9d1, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1880,7 +1880,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4220482055806942248, guid: fc9e91eb22879f84eac056473c581b5b, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -11.14
+      value: -17.05
       objectReference: {fileID: 0}
     - target: {fileID: 4220482055806942248, guid: fc9e91eb22879f84eac056473c581b5b, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1888,7 +1888,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4220482055806942248, guid: fc9e91eb22879f84eac056473c581b5b, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -8.2
+      value: -0.47
       objectReference: {fileID: 0}
     - target: {fileID: 4220482055806942248, guid: fc9e91eb22879f84eac056473c581b5b, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1925,9 +1925,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 3592177867728365202, guid: fc9e91eb22879f84eac056473c581b5b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1351558876}
-    - targetCorrespondingSourceObject: {fileID: 3592177867728365202, guid: fc9e91eb22879f84eac056473c581b5b, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1351558877}
     - targetCorrespondingSourceObject: {fileID: 3592177867728365202, guid: fc9e91eb22879f84eac056473c581b5b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1351558880}
@@ -3661,9 +3658,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: aec4a0cc31db5034893da4469c28afb0, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1989668225}
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: aec4a0cc31db5034893da4469c28afb0, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1989668224}
   m_SourcePrefab: {fileID: 100100000, guid: aec4a0cc31db5034893da4469c28afb0, type: 3}
 --- !u!1 &868909964
 GameObject:
@@ -6350,20 +6344,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.2377975, y: 1.7624345, z: 5.525856}
   m_Center: {x: 0, y: 0.88121724, z: 0}
---- !u!114 &1351558877
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1351558873}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: StandGuard::ScanHighlightData
-  Label: Vehicle
-  TacticalRelevance: Parked vehicle - potential cover or obstruction
 --- !u!208 &1351558880
 NavMeshObstacle:
   m_ObjectHideFlags: 0
@@ -7574,7 +7554,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 1dfda71340f5baa4aa1b9549f04ff92c, type: 2}
     - target: {fileID: 919132149155446097, guid: 2176cb8c977c2c941ac83a3a8829eabb, type: 3}
       propertyPath: m_Name
-      value: PayPhone (1)
+      value: payphone
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -7604,7 +7584,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
-  Label: Pay Phone
+  Label: payphone
   TacticalRelevance: Call for help
 --- !u!65 &1616417856
 BoxCollider:
@@ -15711,20 +15691,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: aec4a0cc31db5034893da4469c28afb0, type: 3}
   m_PrefabInstance: {fileID: 860672001}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1989668224
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1989668220}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: StandGuard::ScanHighlightData
-  Label: Wall
-  TacticalRelevance: Minimal Cover
 --- !u!61 &1989668225
 BoxCollider2D:
   m_ObjectHideFlags: 0
