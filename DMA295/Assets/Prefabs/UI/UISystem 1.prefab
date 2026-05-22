@@ -1882,8 +1882,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: StandGuard::AnchorToTarget
   target: {fileID: 0}
-  offset: {x: 0, y: 0, z: 0}
-  smoothFollow: 1
+  offset: {x: 0, y: -0.05, z: 0}
+  smoothFollow: 0
   followSpeed: 10
 --- !u!114 &1342178736215242076
 MonoBehaviour:
@@ -1898,7 +1898,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: '::'
   target: {fileID: 269193423007957897}
-  maxAngle: 280
+  maxAngle: 90
 --- !u!1 &1705550772229263611
 GameObject:
   m_ObjectHideFlags: 0

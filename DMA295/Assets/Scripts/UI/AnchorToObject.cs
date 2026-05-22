@@ -8,14 +8,18 @@ public class AnchorToTarget : MonoBehaviour
    
 
     [Header("Smoothing")]
-    public bool smoothFollow = true;
+    public bool smoothFollow = false;
     public float followSpeed = 10f;
 
     void LateUpdate()
     {
         if (!target) return;
 
-        Vector3 desiredPosition = target.position + offset;
+        Vector3 desiredPosition =
+            target.position +
+            target.right * offset.x +
+            target.up * offset.y +
+            target.forward * offset.z;
 
         if (smoothFollow)
         {
