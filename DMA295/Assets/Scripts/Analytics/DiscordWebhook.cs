@@ -100,26 +100,26 @@ public static class DiscordWebhook
             fields.Add(new DiscordField { name = "Scenario Flow", value = statesText, inline = false });
         }
 
-        // Add event summary (last N events)
+        // Add event summary (last N events) - split into multiple fields if needed
         if (data.eventSummary != null && data.eventSummary.Count > 0)
         {
-            var eventsText = string.Join("\n", data.eventSummary);
-            if (eventsText.Length > 1000)
+            var chunks = SplitIntoChunks(data.eventSummary, 900); // Leave room for code block formatting
+            for (int i = 0; i < chunks.Count; i++)
             {
-                eventsText = eventsText.Substring(0, 1000) + "\n... (truncated)";
+                string fieldName = chunks.Count == 1 ? "Recent Events" : $"Recent Events ({i + 1}/{chunks.Count})";
+                fields.Add(new DiscordField { name = fieldName, value = $"```\n{chunks[i]}\n```", inline = false });
             }
-            fields.Add(new DiscordField { name = "Recent Events", value = $"```\n{eventsText}\n```", inline = false });
         }
 
-        // Add info panel messages (voice, scans, tips)
+        // Add info panel messages (voice, scans, tips) - split into multiple fields if needed
         if (data.infoPanelMessages != null && data.infoPanelMessages.Count > 0)
         {
-            var messagesText = string.Join("\n", data.infoPanelMessages);
-            if (messagesText.Length > 1000)
+            var chunks = SplitIntoChunks(data.infoPanelMessages, 900);
+            for (int i = 0; i < chunks.Count; i++)
             {
-                messagesText = messagesText.Substring(0, 1000) + "\n... (truncated)";
+                string fieldName = chunks.Count == 1 ? "Info Panel Messages" : $"Info Panel Messages ({i + 1}/{chunks.Count})";
+                fields.Add(new DiscordField { name = fieldName, value = $"```\n{chunks[i]}\n```", inline = false });
             }
-            fields.Add(new DiscordField { name = "Info Panel Messages", value = $"```\n{messagesText}\n```", inline = false });
         }
 
         var embed = new DiscordEmbed
@@ -149,6 +149,37 @@ public static class DiscordWebhook
             return $"{ts.Minutes}m {ts.Seconds}s";
         }
         return $"{ts.Seconds}s";
+    }
+
+    /// <summary>
+    /// Splits a list of lines into chunks that fit within Discord's field value limit.
+    /// </summary>
+    private static List<string> SplitIntoChunks(List<string> lines, int maxChunkLength)
+    {
+        var chunks = new List<string>();
+        var currentChunk = new StringBuilder();
+
+        foreach (var line in lines)
+        {
+            // If adding this line would exceed the limit, start a new chunk
+            if (currentChunk.Length + line.Length + 1 > maxChunkLength && currentChunk.Length > 0)
+            {
+                chunks.Add(currentChunk.ToString());
+                currentChunk.Clear();
+            }
+
+            if (currentChunk.Length > 0)
+                currentChunk.Append("\n");
+            currentChunk.Append(line);
+        }
+
+        // Add the last chunk if it has content
+        if (currentChunk.Length > 0)
+        {
+            chunks.Add(currentChunk.ToString());
+        }
+
+        return chunks;
     }
 
     // Discord API payload structures

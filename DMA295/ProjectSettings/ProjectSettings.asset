@@ -143,10 +143,12 @@ PlayerSettings:
   loadStoreDebugModeEnabled: 0
   visionOSBundleVersion: 1.0
   tvOSBundleVersion: 1.0
-  bundleVersion: 0.1.62
+  bundleVersion: 0.1.56
   preloadedAssets:
   - {fileID: 11400000, guid: 2c32dc0c24f93084fa37cb618b5fc3cf, type: 2}
   - {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  - {fileID: -5304293765040681589, guid: 0d4b6c9685d7672408ceb4c4a0604b71, type: 2}
+  - {fileID: 3352262948923575624, guid: 560aba89a28253d44a03799d88c173bb, type: 2}
   metroInputSource: 0
   wsaTransparentSwapchain: 0
   xboxOneDisableKinectGpuReservation: 1
@@ -166,7 +168,7 @@ PlayerSettings:
   androidMaxAspectRatio: 2.4
   androidMinAspectRatio: 1
   applicationIdentifier:
-    Android: com.dma295.standguardVR
+    Android: com.dma295.standguard
     Standalone: com.StandGuard.VR
     iPhone: com.StandGuard.VR
   buildNumber:
@@ -175,7 +177,7 @@ PlayerSettings:
     iPhone: 0
     tvOS: 0
   overrideDefaultApplicationIdentifier: 1
-  AndroidBundleVersionCode: 162
+  AndroidBundleVersionCode: 58
   AndroidMinSdkVersion: 32
   AndroidTargetSdkVersion: 34
   AndroidPreferredInstallLocation: 0
@@ -271,8 +273,8 @@ PlayerSettings:
   AndroidAllowedArchitectures: -13
   AndroidSplashScreenScale: 0
   androidSplashScreen: {fileID: 0}
-  AndroidKeystoreName: '{inproject}: Keystore/BuildKey.keystore'
-  AndroidKeyaliasName: buildkey
+  AndroidKeystoreName: C:/Users/User/Documents/Unity Packages/DMA295Standguard.keystore
+  AndroidKeyaliasName: standguard2
   AndroidEnableArmv9SecurityFeatures: 0
   AndroidEnableArm64MTE: 0
   AndroidBuildApkPerCpuArchitecture: 1
@@ -284,7 +286,7 @@ PlayerSettings:
   AndroidEnableTango: 0
   androidEnableBanner: 1
   androidUseLowAccuracyLocation: 0
-  androidUseCustomKeystore: 0
+  androidUseCustomKeystore: 1
   m_AndroidBanners:
   - width: 320
     height: 180
