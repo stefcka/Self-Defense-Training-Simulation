@@ -112,7 +112,7 @@ public class ScanningHighlightManager : MonoBehaviour
 
         Debug.Log($"[ScanningHighlight] Started - playerHead: {(playerHead != null ? playerHead.name : "NULL")}");
 
-        scanCounterText.text = "Scan Objects";
+        
     }
 
     private void OnDestroy()
@@ -418,6 +418,7 @@ public class ScanningHighlightManager : MonoBehaviour
 
         // Find player head if not set
         FindPlayerHead();
+        scanCounterText.text = "Scan Objects";
 
         Debug.Log($"[ScanningHighlight] Activated. PlayerHead: {(playerHead != null ? playerHead.name : "NULL")}, HUD: {(HeadsUpDisplay.Instance != null ? "OK" : "NULL")}");
     }

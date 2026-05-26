@@ -149,7 +149,7 @@ public class InstructionalPauseManager : MonoBehaviour
             Tip = "Say 'next slide' to continue.",
             TriggerState = ScenarioState.Arrival,
             Phase = PausePhase.Tutorial,
-            NextPauseId = "scanning_tutorial",
+            NextPauseId = "scanning_start",
             AdvancesStateMachine = true, // If user skips with "start scenario", advance state
             FreezeTime = true,
             CanSkip = true
@@ -177,7 +177,7 @@ public class InstructionalPauseManager : MonoBehaviour
             Id = "scanning_start",
             Title = "Lifeguard Scan",
             Content = "Do a 360-degree scan in 3 seconds - like a lifeguard scanning a pool.\n\n" +
-                      "Establish a BASELINE of normal activity, then watch for ANOMALIES.\n\n" +
+                      //"Establish a BASELINE of normal activity, then watch for ANOMALIES.\n\n" +
                       "Look for: exits, cover, witnesses, and anyone acting unusually.",
             Tip = "Do a 3 second 360-degree scan",
             TriggerState = ScenarioState.None, // Triggered via chain
@@ -195,19 +195,11 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "pedestrian_review",
-            Title = "Review",
-            Content = "Lorem ipsum dolor sit amet,\n" +
-                      "consectetur adipiscing elit. In\n" +
-                      "scelerisque imperdiet ipsum, vel\n" +
-                      "lobortis sapien mollis vel.\n" +
-                      "Maecenas eleifend metus non leo\n" +
-                      "sollicitudin, sit amet volutpat\n" +
-                      "nunc consequat. Nam tempor leo\n" +
-                      "non pulvinar mollis. Praesent\n" +
-                      "rhoncus consectetur tortor, ut\n" +
-                      "dapibus magna tincidunt vel.\n" +
-                      "Suspendisse scelerisque in nisi\n" +
-                      "quis blandit.",
+            Title = "Scanning Complete",
+            Content = "Situational awareness is about noticing changes early, before they become threats.",
+            Tip = "Scan often. Patterns matter.",
+
+
             TriggerState = ScenarioState.PedestrianInstructions,
             Phase = PausePhase.Tutorial,
             NextPauseId = "pedestrian_intro",
@@ -221,10 +213,10 @@ public class InstructionalPauseManager : MonoBehaviour
             Id = "pedestrian_intro",
             Title = "Reactionary Gap",
             Content = "The colored rings show distance zones:\n\n" +
-                      "GREEN (6-10 ft) = Safe conversation distance\n" +
-                      "YELLOW (4-6 ft) = Reactionary gap - you can still respond\n" +
-                      "RED (under 4 ft) = Danger zone - too close for safety",
-            Tip = "An average person can close 21 feet in 1.5 seconds.",
+                      "<color=green>• (6-10 ft) = Safe conversation distance</color>\n" +
+                      "<color=yellow>• (4-6 ft) = Reactionary gap - you can still respond</color>\n" +
+                      "<color=red>• (under 4 ft) = Danger zone - too close for safety",
+            Tip = "An average person can close 21 feet in 1.5 seconds.</color>",
             TriggerState = ScenarioState.None, // Triggered via chain from pedestrian_review
             Phase = PausePhase.Tutorial,
             NextPauseId = "pedestrian_tutorial",
@@ -237,9 +229,9 @@ public class InstructionalPauseManager : MonoBehaviour
         {
             Id = "pedestrian_tutorial",
             Title = "Distance Management",
-            Content = "Maintain GREEN distance from strangers.\n\n" +
-                      "If someone enters YELLOW, prepare to move or set boundaries.\n\n" +
-                      "Never let someone you don't trust into RED zone.",
+            Content = "<color=green>Maintain GREEN distance from strangers.</color>\n\n" +
+                      "<color=yellow>YELLOW - prepare to move or set boundaries.</color>\n\n" +
+                      "<color=red>Never let someone you don't trust into RED zone.</color>",
             Tip = "Sidestep to maintain distance.",
             TriggerState = ScenarioState.None, // Triggered via chain
             Phase = PausePhase.Tutorial,
@@ -254,10 +246,10 @@ public class InstructionalPauseManager : MonoBehaviour
 
             Title = "Pedestrian Approaching",
             Content = "A pedestrian is about to walk by.\n\n" +
-                      "Practice maintaining awareness without staring.\n\n" +
-                      "Notice how they move through the space, but keep scanning.\n\n" +
-                      "Move to stay outside their green ring.\n\n" +
-                      "Stay relaxed but alert - Condition Yellow.",
+                      "Practice maintaining awareness without staring.\n\n",
+                     
+                      
+                      
             Tip = "Stay outside their green ring.",
             TriggerState = ScenarioState.None, // Triggered via chain
             Phase = PausePhase.Start,
@@ -274,19 +266,13 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "phase1_review",
-            Title = "Review",
-            Content = "Lorem ipsum dolor sit amet,\n" +
-                      "consectetur adipiscing elit. In\n" +
-                      "scelerisque imperdiet ipsum, vel\n" +
-                      "lobortis sapien mollis vel.\n" +
-                      "Maecenas eleifend metus non leo\n" +
-                      "sollicitudin, sit amet volutpat\n" +
-                      "nunc consequat. Nam tempor leo\n" +
-                      "non pulvinar mollis. Praesent\n" +
-                      "rhoncus consectetur tortor, ut\n" +
-                      "dapibus magna tincidunt vel.\n" +
-                      "Suspendisse scelerisque in nisi\n" +
-                      "quis blandit.",
+            Title = "Pedestrian Distance Review",
+            Content = "Notice how distance changes as people move around you.\n" +
+            "Your goal is to stay aware early and avoid letting strangers enter your red zone unexpectedly.\n\n" +
+              "Small movements — like sidestepping or adjusting your path — can help maintain a safer reactionary gap.",
+
+            Tip = "Manage distance before it becomes a problem.",
+
             TriggerState = ScenarioState.Phase1Instructions,
             Phase = PausePhase.Tutorial,
             NextPauseId = "phase1_intro",
@@ -298,16 +284,16 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "phase1_intro",
-            Title = "The 5Ds of Bystander Intervention",
-            Content = "DIRECT - Call out the behavior clearly and firmly\n" +
-                      "DISTRACT - Redirect without confrontation ('What time is it?')\n" +
-                      "DELEGATE - Get help from others or authority figures\n" +
-                      "DELAY - Check on the person afterward and offer support\n" +
-                      "DOCUMENT - Record the incident (with consent) for evidence\n",
-            Tip = "Distraction is often the safest first approach.",
+            Title = "Phase 1: Social Violence",
+            Content = "Someone is approaching who may need help - or may be testing boundaries.\n\n" +
+                      "Use these phrases:\n\n" +
+                      " <color=orange>• I don't have any money</color>\n" +
+                      " <color=orange>• I don't know what time it is.</color>\n" +
+                      " <color=orange>• I'm not from around here.</color>",
+            Tip = "Practice verbal boundaries.",
             TriggerState = ScenarioState.None, // Triggered via chain from phase1_review
             Phase = PausePhase.Tutorial,
-            NextPauseId = "phase1_tutorial",
+            NextPauseId = "phase1_start",
             FreezeTime = true,
             CanSkip = true
         });
@@ -331,13 +317,11 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "phase1_start",
-            Title = "Phase 1: Social Violence",
-            Content = "Someone is approaching who may need help - or may be testing boundaries.\n\n" +
-                      "Use these phrases:\n\n" +
-                      " - I don't have any money\n" +
-                      " - I don't know what time it is.\n" +
-                      " - I'm not from around here.",
-            Tip = "Practice verbal boundaries.",
+            Title = "The 21-Foot Rule",
+            Content = "An attacker can cover 21 feet (6.4 meters) in about 1.5 seconds - faster than most people can react.\n\n",
+
+
+            Tip = "If someone is approaching aggressively, you must already be prepared to respond.",
             TriggerState = ScenarioState.None, // Triggered via chain
             Phase = PausePhase.Start,
             AdvancesStateMachine = true, // Advances to Phase1_SocialViolence
@@ -353,22 +337,14 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "phase2_review",
-            Title = "Review",
-            Content = "Lorem ipsum dolor sit amet,\n" +
-                      "consectetur adipiscing elit. In\n" +
-                      "scelerisque imperdiet ipsum, vel\n" +
-                      "lobortis sapien mollis vel.\n" +
-                      "Maecenas eleifend metus non leo\n" +
-                      "sollicitudin, sit amet volutpat\n" +
-                      "nunc consequat. Nam tempor leo\n" +
-                      "non pulvinar mollis. Praesent\n" +
-                      "rhoncus consectetur tortor, ut\n" +
-                      "dapibus magna tincidunt vel.\n" +
-                      "Suspendisse scelerisque in nisi\n" +
-                      "quis blandit.",
+            Title = "Social Boundary Review",
+            Content = "You gave a clear verbal response and created a boundary.\n" +
+                      "Confident communication can discourage unwanted approaches before they escalate.\n\n" +
+                      "The goal is not to argue or threaten — it's to stay calm, create space, and disengage safely.\n",
+            Tip = "Clear boundaries + distance = more control.",
             TriggerState = ScenarioState.Phase2Instructions,
             Phase = PausePhase.Tutorial,
-            NextPauseId = "phase2_intro",
+            NextPauseId = "phase2_tutorial",
             AdvancesStateMachine = true,
             FreezeTime = true,
             CanSkip = true
@@ -394,7 +370,8 @@ public class InstructionalPauseManager : MonoBehaviour
         {
             Id = "phase2_tutorial",
             Title = "Phase 2: Predatory Violence",
-            Content = "Hold hands up at shoulder level, palms out in the boxes.\n\n",
+            Content = "A PREADATOR will approach next. FENCE POSITION helps you stay non-threatening while still being prepared to react.\n\n" +
+            "Hold hands up at shoulder level, palms out in the boxes.\n\n",
             Tip = "Practice Fence Position",
             TriggerState = ScenarioState.None, // Triggered via chain
             Phase = PausePhase.Tutorial,
@@ -413,9 +390,9 @@ public class InstructionalPauseManager : MonoBehaviour
             Content = "Predators 'interview' potential targets, testing for vulnerability.\n" +
                       "They look for: distraction, compliance, isolation, and fear.\n" +
                       "Use these phrases:\n\n" +
-                      " - BACK OFF!\n" +
-                      " - Stay back.\n" +
-                      " - Go away.",
+                      " <color=orange>• BACK OFF!</color>\n" +
+                      " <color=orange>• Stay back.</color>\n" +
+                      " <color=orange>• Go away.</color>",
             Tip = "Practice Fence Position and verbal boundaries.",
             TriggerState = ScenarioState.None, // Triggered via chain
             Phase = PausePhase.Start,
@@ -468,19 +445,10 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "phase3_review",
-            Title = "Review",
-            Content = "Lorem ipsum dolor sit amet,\n" +
-                      "consectetur adipiscing elit. In\n" +
-                      "scelerisque imperdiet ipsum, vel\n" +
-                      "lobortis sapien mollis vel.\n" +
-                      "Maecenas eleifend metus non leo\n" +
-                      "sollicitudin, sit amet volutpat\n" +
-                      "nunc consequat. Nam tempor leo\n" +
-                      "non pulvinar mollis. Praesent\n" +
-                      "rhoncus consectetur tortor, ut\n" +
-                      "dapibus magna tincidunt vel.\n" +
-                      "Suspendisse scelerisque in nisi\n" +
-                      "quis blandit.",
+            Title = "Boundary Reinforced",
+            Content = "Good work. You used a fence position while giving a clear verbal command.\n\n" +
+              "Your hands stayed in a protective position without appearing immediately aggressive.\n\n" +
+              "Creating space, staying balanced, and communicating clearly can help de-escalate situations before they become physical.",
             TriggerState = ScenarioState.Phase3Instructions,
             Phase = PausePhase.Tutorial,
             NextPauseId = "phase3_intro",
@@ -495,11 +463,11 @@ public class InstructionalPauseManager : MonoBehaviour
             Title = "Last Resort: Physical Defense",
             Content = "Sometimes verbal boundaries aren't enough.\n\n" +
                       "Physical defense is your LAST RESORT when:\n" +
-                      "- Verbal commands have failed\n" +
-                      "- Escape routes are blocked\n" +
-                      "- You are in immediate danger\n\n" +
-                      "The goal is NOT to fight - it's to CREATE SPACE TO ESCAPE.",
-            Tip = "Your goal is escape, not victory.",
+                      "<color=red> Verbal commands have failed</color>\n" +
+                      "<color=red> Escape routes are blocked</color>\n" +
+                      "<color=red> You are in immediate danger</color>\n\n",
+
+            Tip = "The goal is NOT to fight - it's to CREATE SPACE TO ESCAPE.",
             TriggerState = ScenarioState.None, // Triggered via chain from phase3_review
             Phase = PausePhase.Tutorial,
             NextPauseId = "phase3_start",
@@ -536,10 +504,10 @@ public class InstructionalPauseManager : MonoBehaviour
             Title = "After Action",
             Content = "The threat has passed, but you're still in an elevated state.\n\n" +
                       "Adrenaline affects:\n" +
-                      "- Judgment and decision-making\n" +
-                      "- Memory (tunnel memory)\n" +
-                      "- Fine motor control\n" +
-                      "- Time perception",
+                      "• Judgment and decision-making\n" +
+                      "• Memory (tunnel memory)\n" +
+                      "• Fine motor control\n" +
+                      "• Time perception",
             Tip = "Take time to recover before making important decisions.",
             TriggerState = ScenarioState.PostIncident,
             Phase = PausePhase.Tutorial,
