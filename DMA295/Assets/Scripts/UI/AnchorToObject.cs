@@ -1,41 +1,20 @@
 using UnityEngine;
 
-public class AnchorToTarget : MonoBehaviour
+public class VRHandAnchor : MonoBehaviour
 {
     public Transform target;
-    public Vector3 offset = Vector3.zero;
 
-   
-
-    [Header("Smoothing")]
-    public bool smoothFollow = false;
-    public float followSpeed = 10f;
+    public Vector3 positionOffset;
+    public Vector3 rotationOffset;
 
     void LateUpdate()
     {
         if (!target) return;
 
-        Vector3 desiredPosition =
-            target.position +
-            target.right * offset.x +
-            target.up * offset.y +
-            target.forward * offset.z;
+        // Position offset relative to target orientation
+        transform.position = target.TransformPoint(positionOffset);
 
-        if (smoothFollow)
-        {
-            transform.position = Vector3.Lerp(
-                transform.position,
-                desiredPosition,
-                Time.unscaledDeltaTime * followSpeed
-            );
-        }
-        else
-        {
-            transform.position = desiredPosition;
-        }
-
-        // MATCH ROTATION
-        transform.rotation = target.rotation;
-        transform.rotation = target.rotation * Quaternion.Euler(-90f, 180f, 0f);
+        // Rotation offset
+        transform.rotation = target.rotation * Quaternion.Euler(rotationOffset);
     }
 }

@@ -866,9 +866,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: StandGuard::AnchorToTarget
   target: {fileID: 0}
-  offset: {x: 0, y: 0, z: 0}
-  smoothFollow: 1
-  followSpeed: 10
+  positionOffset: {x: 0, y: 0, z: 0}
+  rotationOffset: {x: 0, y: 0, z: 0}
 --- !u!114 &382777473656526171
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1333,9 +1332,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: '::'
   target: {fileID: 0}
-  offset: {x: 0, y: 0.1, z: 0.0125}
-  smoothFollow: 1
-  followSpeed: 10
+  positionOffset: {x: 0, y: 0, z: 0}
+  rotationOffset: {x: 0, y: 0, z: 0}
 --- !u!1 &949202923471708700
 GameObject:
   m_ObjectHideFlags: 0
@@ -1831,6 +1829,81 @@ RectTransform:
   m_AnchoredPosition: {x: -5, y: 0}
   m_SizeDelta: {x: -20, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &1596738758908222898
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1252626793967793676}
+  - component: {fileID: 7126175032269958284}
+  - component: {fileID: 980831566986603764}
+  m_Layer: 5
+  m_Name: Panel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1252626793967793676
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1596738758908222898}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3956698498271317999}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: -69.850006}
+  m_SizeDelta: {x: 0, y: -55.700012}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &7126175032269958284
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1596738758908222898}
+  m_CullTransparentMesh: 1
+--- !u!114 &980831566986603764
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1596738758908222898}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 0.392}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
+  m_Type: 1
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!1 &1685216938529602287
 GameObject:
   m_ObjectHideFlags: 0
@@ -1882,9 +1955,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: StandGuard::AnchorToTarget
   target: {fileID: 0}
-  offset: {x: 0, y: -0.05, z: 0}
-  smoothFollow: 0
-  followSpeed: 10
+  positionOffset: {x: 0, y: -0.05, z: 0.05}
+  rotationOffset: {x: 270, y: 90, z: 90}
 --- !u!114 &1342178736215242076
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1935,7 +2007,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: -48.1}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1275914603859736279
@@ -3855,17 +3927,18 @@ RectTransform:
   m_GameObject: {fileID: 3959872417790769380}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 12500, y: 12500, z: 12500}
+  m_LocalScale: {x: 10, y: 10, z: 10}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6185032269644270348}
+  - {fileID: 1252626793967793676}
   - {fileID: 334542942236318636}
   m_Father: {fileID: 7201403458294895805}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 1397, y: 943.5}
+  m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!223 &936675738515028732
 Canvas:
@@ -4378,7 +4451,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _position: {x: 0, y: 0, z: 0}
-  _size: {x: 1397, y: 943.5, z: 0.01}
+  _size: {x: 100, y: 100, z: 0.01}
 --- !u!114 &1375346032315492539
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5983,7 +6056,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: -353}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &3921212405289857615
@@ -6273,15 +6346,15 @@ RectTransform:
   m_GameObject: {fileID: 6636110151404499532}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.00053755817, y: 0.00053755817, z: 0.53755814}
-  m_ConstrainProportionsScale: 0
+  m_LocalScale: {x: 0.7, y: 0.7, z: 0.7}
+  m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 1514922455543032058}
   m_Father: {fileID: 3956698498271317999}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0.0043, y: -0.0616}
+  m_AnchoredPosition: {x: 0.0043, y: -70.3}
   m_SizeDelta: {x: 80, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1081306950505760527
@@ -7100,9 +7173,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: StandGuard::AnchorToTarget
   target: {fileID: 0}
-  offset: {x: 0, y: 0.1, z: 0.0125}
-  smoothFollow: 1
-  followSpeed: 10
+  positionOffset: {x: 0, y: 0, z: 0}
+  rotationOffset: {x: 0, y: 0, z: 0}
 --- !u!1 &7495072912622481965
 GameObject:
   m_ObjectHideFlags: 0
