@@ -229,9 +229,9 @@ public class InstructionalPauseManager : MonoBehaviour
         {
             Id = "pedestrian_tutorial",
             Title = "Distance Management",
-            Content = "<color=green>Maintain GREEN distance from strangers.</color>\n\n" +
-                      "<color=yellow>YELLOW - prepare to move or set boundaries.</color>\n\n" +
-                      "<color=red>Never let someone you don't trust into RED zone.</color>",
+            Content = "<color=green>Maintain 6 - 10 ft from strangers.</color>\n\n" +
+                      "<color=yellow> prepare to move or set boundaries between 4 - 6 ft.</color>\n\n" +
+                      "<color=red>Never let someone you don't trust closer than 4 ft.</color>",
             Tip = "Sidestep to maintain distance.",
             TriggerState = ScenarioState.None, // Triggered via chain
             Phase = PausePhase.Tutorial,
@@ -268,7 +268,7 @@ public class InstructionalPauseManager : MonoBehaviour
             Id = "phase1_review",
             Title = "Pedestrian Distance Review",
             Content = "Notice how distance changes as people move around you.\n" +
-            "Your goal is to stay aware early and avoid letting strangers enter your red zone unexpectedly.\n\n" +
+            "Your goal is to stay aware early and avoid letting strangers <color=red>closer than 4ftt</color> unexpectedly.\n\n" +
               "Small movements — like sidestepping or adjusting your path — can help maintain a safer reactionary gap.",
 
             Tip = "Manage distance before it becomes a problem.",
@@ -370,7 +370,7 @@ public class InstructionalPauseManager : MonoBehaviour
         {
             Id = "phase2_tutorial",
             Title = "Phase 2: Predatory Violence",
-            Content = "A PREADATOR will approach next. FENCE POSITION helps you stay non-threatening while still being prepared to react.\n\n" +
+            Content = "A AGGRESSOR will approach next. FENCE POSITION helps you stay non-threatening while still being prepared to react.\n\n" +
             "Hold hands up at shoulder level, palms out in the boxes.\n\n",
             Tip = "Practice Fence Position",
             TriggerState = ScenarioState.None, // Triggered via chain
@@ -387,7 +387,7 @@ public class InstructionalPauseManager : MonoBehaviour
         {
             Id = "phase2_start",
             Title = "The Interview",
-            Content = "Predators 'interview' potential targets, testing for vulnerability.\n" +
+            Content = "Aggressors 'interview' potential targets, testing for vulnerability.\n" +
                       "They look for: distraction, compliance, isolation, and fear.\n" +
                       "Use these phrases:\n\n" +
                       " <color=orange>• BACK OFF!</color>\n" +
@@ -480,7 +480,7 @@ public class InstructionalPauseManager : MonoBehaviour
         {
             Id = "phase3_start",
             Title = "Practice: Palm Strike and Escape",
-            Content = "The criminal has returned and is coming at you aggressively.\n\n" +
+            Content = "The aggressor has returned and approaching threateningly.\n\n" +
                       "1. Maintain fence position\n" +
                       "2. When they get too close, PALM STRIKE to their face\n\n" +
                       "Your strike will create distance and the attacker will flee.\n\n" +
