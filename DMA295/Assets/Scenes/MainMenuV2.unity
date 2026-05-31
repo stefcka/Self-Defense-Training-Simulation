@@ -472,9 +472,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: StandGuard::AnchorToTarget
   target: {fileID: 348498002}
-  offset: {x: 0, y: 0.1, z: 0.0125}
-  smoothFollow: 1
-  followSpeed: 10
+  positionOffset: {x: 0, y: -0.05, z: 0.05}
+  rotationOffset: {x: 270, y: 90, z: 90}
 --- !u!114 &30244439
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -771,9 +770,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: StandGuard::AnchorToTarget
   target: {fileID: 348498002}
-  offset: {x: 0, y: 0.1, z: 0.0125}
-  smoothFollow: 1
-  followSpeed: 10
+  positionOffset: {x: 0, y: 0, z: 0}
+  rotationOffset: {x: 0, y: 0, z: 0}
 --- !u!114 &109933136
 MonoBehaviour:
   m_ObjectHideFlags: 0
