@@ -508,7 +508,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: StandGuard::AnchorToTarget
   target: {fileID: 348498002}
-  positionOffset: {x: 0, y: -0.05, z: 0.06}
+  positionOffset: {x: 0, y: -0.06, z: 0.05}
   rotationOffset: {x: 270, y: 90, z: 90}
 --- !u!114 &30244439
 MonoBehaviour:

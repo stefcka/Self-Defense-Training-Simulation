@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class UIManager : MonoBehaviour
 {
@@ -7,6 +8,11 @@ public class UIManager : MonoBehaviour
     public GameObject SettingsMenu;
     public GameObject PauseMenu;
     public GameObject HUDMenu;
+
+    public Image targetIcon;     // UI Image component
+    public Sprite pauseSprite;      // Sprite to switch to
+    public Sprite playSprite;
+
 
     private bool SettingsOn;
     private bool isPaused;
@@ -36,6 +42,7 @@ public class UIManager : MonoBehaviour
         PauseMenu.SetActive(true);
         isPaused = true;
         HUDMenu.SetActive(false);
+        targetIcon.sprite = playSprite;
         //Time.timeScale = 0f;
     }
 
@@ -44,7 +51,10 @@ public class UIManager : MonoBehaviour
         PauseMenu.SetActive(false);
         isPaused = false;
         HUDMenu.SetActive(true);
+
+        targetIcon.sprite = pauseSprite; // Change the sprite to the pause sprite
         //Time.timeScale = 1f;
+        
     }
 
     public void TurnOnSettingsMenu()
