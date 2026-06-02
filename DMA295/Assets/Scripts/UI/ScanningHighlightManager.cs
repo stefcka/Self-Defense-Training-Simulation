@@ -293,8 +293,12 @@ public class ScanningHighlightManager : MonoBehaviour
         // update the progression text
         if (scanCounterText != null)
         {
-            scanCounterText.text =
-                $"Scanned: {totalScannedCount}/{RequiredScansToAdvance}\nObject: {data.Label}";
+            string displayText = $"Scanned: {totalScannedCount}/{RequiredScansToAdvance}\nObject: {data.Label}";
+            if (!string.IsNullOrEmpty(data.TacticalRelevance))
+            {
+                displayText += $"\n{data.TacticalRelevance}";
+            }
+            scanCounterText.text = displayText;
         }
 
         Debug.Log("updating scan text");

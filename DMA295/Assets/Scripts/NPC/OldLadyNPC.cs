@@ -49,6 +49,8 @@ public class OldLadyNPC : NPCBase
     // Arrival audio looping during Enter state
     private int currentArrivalLineIndex = 0;
     private bool isPlayingArrivalLoop = false;
+    private float arrivalLineDelayTimer = 0f;
+    private const float DELAY_BETWEEN_LINES = 2f;
 
     private bool navMeshWarningLogged = false;
 
@@ -287,10 +289,15 @@ public class OldLadyNPC : NPCBase
 
     private void UpdateEnter()
     {
-        // Continue arrival audio loop - play next clip when current finishes
+        // Continue arrival audio loop - play next clip when current finishes (with delay)
         if (isPlayingArrivalLoop && audioSource != null && !audioSource.isPlaying)
         {
-            PlayNextArrivalLine();
+            arrivalLineDelayTimer += Time.deltaTime;
+            if (arrivalLineDelayTimer >= DELAY_BETWEEN_LINES)
+            {
+                arrivalLineDelayTimer = 0f;
+                PlayNextArrivalLine();
+            }
         }
 
         // Walk to bench
@@ -409,7 +416,8 @@ public class OldLadyNPC : NPCBase
 
         isPlayingArrivalLoop = true;
         currentArrivalLineIndex = 0;
-        PlayNextArrivalLine();
+        arrivalLineDelayTimer = 0f;
+        PlayNextArrivalLine(); // First line plays immediately
         Debug.Log("[OldLadyNPC] Started arrival audio loop");
     }
 

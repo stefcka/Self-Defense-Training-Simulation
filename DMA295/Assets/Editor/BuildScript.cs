@@ -104,10 +104,18 @@ public class BuildScript
             return;
         }
 
+        // Delete existing APK to avoid collision error
+        string apkPath = "DMA295.apk";
+        if (File.Exists(apkPath))
+        {
+            File.Delete(apkPath);
+            Debug.Log($"[BuildScript] Deleted existing APK: {apkPath}");
+        }
+
         // Configure build settings
         BuildPlayerOptions buildOptions = new BuildPlayerOptions();
         buildOptions.scenes = validScenes.ToArray();
-        buildOptions.locationPathName = "DMA295.apk";
+        buildOptions.locationPathName = apkPath;
         buildOptions.target = BuildTarget.Android;
         // Enable Development build for logging to logcat
         buildOptions.options = BuildOptions.Development | BuildOptions.AllowDebugging;

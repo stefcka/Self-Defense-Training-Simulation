@@ -164,6 +164,59 @@ public static class ScanHighlightSetup
         }
     }
 
+    [MenuItem("Tools/StandGuard/Fix Missing Colliders on Scannable Objects")]
+    public static void FixMissingColliders()
+    {
+        var allScannable = GameObject.FindObjectsByType<ScanHighlightData>(FindObjectsInactive.Include);
+        int fixedCount = 0;
+
+        foreach (var scanData in allScannable)
+        {
+            var obj = scanData.transform;
+
+            // Check if object or children have a collider
+            if (obj.GetComponent<Collider>() == null && obj.GetComponentInChildren<Collider>() == null)
+            {
+                // Try to add a BoxCollider
+                var renderer = obj.GetComponent<Renderer>() ?? obj.GetComponentInChildren<Renderer>();
+                if (renderer != null)
+                {
+                    var boxCollider = Undo.AddComponent<BoxCollider>(obj.gameObject);
+
+                    // Size the collider to match the renderer bounds
+                    Bounds bounds = renderer.bounds;
+                    boxCollider.center = obj.InverseTransformPoint(bounds.center);
+                    boxCollider.size = bounds.size;
+
+                    // Make it a trigger so it doesn't interfere with physics
+                    boxCollider.isTrigger = true;
+
+                    EditorUtility.SetDirty(obj.gameObject);
+                    fixedCount++;
+                    Debug.Log($"[ScanHighlightSetup] Added BoxCollider to: {obj.name} (Label: {scanData.Label})");
+                }
+                else
+                {
+                    Debug.LogWarning($"[ScanHighlightSetup] No renderer found for: {obj.name} - cannot add collider");
+                }
+            }
+        }
+
+        if (fixedCount > 0)
+        {
+            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+            Debug.Log($"[ScanHighlightSetup] Added colliders to {fixedCount} objects. Remember to save the scene.");
+            EditorUtility.DisplayDialog("Fix Complete",
+                $"Added BoxColliders to {fixedCount} scannable objects.\n\nRemember to save the scene (Ctrl+S).", "OK");
+        }
+        else
+        {
+            Debug.Log("[ScanHighlightSetup] All scannable objects already have colliders.");
+            EditorUtility.DisplayDialog("Fix Complete",
+                "All scannable objects already have colliders.", "OK");
+        }
+    }
+
     [MenuItem("Tools/StandGuard/Clear All Scan Highlights")]
     public static void ClearAllScanHighlights()
     {

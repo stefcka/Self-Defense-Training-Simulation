@@ -128,6 +128,9 @@ public class InstructionalPauseManager : MonoBehaviour
 
     private void InitializePauseDefinitions()
     {
+        // Load narration audio clips from Resources
+        var narrationClips = LoadNarrationClips();
+
         // Pauses are defined in scenario order:
         // Arrival → Scanning → PedestrianInstructions → Pedestrian →
         // Phase1Instructions → Phase1 → Phase2Instructions → Phase2 → PostIncident
@@ -140,6 +143,7 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "arrival_intro",
+            NarrationClip = narrationClips.GetValueOrDefault("arrival_intro"),
             Title = "Welcome to StandGuard VR",
             Content = "You've just arrived at a bus stop to wait for your ride.\n\n" +
                       "In this training, you'll practice situational awareness and de-escalation techniques.\n\n",
@@ -158,6 +162,7 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "scanning_tutorial",
+            NarrationClip = narrationClips.GetValueOrDefault("scanning_tutorial"),
             Title = "Cooper Color Code",
             Content = "Your awareness level determines your readiness:\n\n" +
                       "WHITE = Unaware, looking at your phone (dangerous)\n" +
@@ -175,6 +180,7 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "scanning_start",
+            NarrationClip = narrationClips.GetValueOrDefault("scanning_start"),
             Title = "Lifeguard Scan",
             Content = "Do a 360-degree scan in 3 seconds - like a lifeguard scanning a pool.\n\n" +
                       //"Establish a BASELINE of normal activity, then watch for ANOMALIES.\n\n" +
@@ -195,6 +201,7 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "pedestrian_review",
+            NarrationClip = narrationClips.GetValueOrDefault("pedestrian_review"),
             Title = "Scanning Complete",
             Content = "Situational awareness is about noticing changes early, before they become threats.",
             Tip = "Scan often. Patterns matter.",
@@ -211,6 +218,7 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "pedestrian_intro",
+            NarrationClip = narrationClips.GetValueOrDefault("pedestrian_intro"),
             Title = "Reactionary Gap",
             Content = "The colored rings show distance zones:\n\n" +
                       "<color=green>• (6-10 ft) = Safe conversation distance</color>\n" +
@@ -228,6 +236,7 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "pedestrian_tutorial",
+            NarrationClip = narrationClips.GetValueOrDefault("pedestrian_tutorial"),
             Title = "Distance Management",
             Content = "<color=green>Maintain 6 - 10 ft from strangers.</color>\n\n" +
                       "<color=yellow> prepare to move or set boundaries between 4 - 6 ft.</color>\n\n" +
@@ -243,7 +252,7 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "pedestrian_start",
-
+            NarrationClip = narrationClips.GetValueOrDefault("pedestrian_start"),
             Title = "Pedestrian Approaching",
             Content = "A pedestrian is about to walk by.\n\n" +
                       "Practice maintaining awareness without staring.\n\n",
@@ -266,6 +275,7 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "phase1_review",
+            NarrationClip = narrationClips.GetValueOrDefault("phase1_review"),
             Title = "Pedestrian Distance Review",
             Content = "Notice how distance changes as people move around you.\n" +
             "Your goal is to stay aware early and avoid letting strangers <color=red>closer than 4ftt</color> unexpectedly.\n\n" +
@@ -284,6 +294,7 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "phase1_intro",
+            NarrationClip = narrationClips.GetValueOrDefault("phase1_intro"),
             Title = "Phase 1: Social Violence",
             Content = "Someone is approaching who may need help - or may be testing boundaries.\n\n" +
                       "Use these phrases:\n\n" +
@@ -301,6 +312,7 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "phase1_tutorial",
+            NarrationClip = narrationClips.GetValueOrDefault("phase1_tutorial"),
             Title = "Verbal De-Escalation",
             Content = "Use the verbal playlist to intervene:\n\n" +
                       "ASK - 'Can I help you?' / 'Is everything okay?'\n" +
@@ -317,6 +329,7 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "phase1_start",
+            NarrationClip = narrationClips.GetValueOrDefault("phase1_start"),
             Title = "The 21-Foot Rule",
             Content = "An attacker can cover 21 feet (6.4 meters) in about 1.5 seconds - faster than most people can react.\n\n",
 
@@ -337,6 +350,7 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "phase2_review",
+            NarrationClip = narrationClips.GetValueOrDefault("phase2_review"),
             Title = "Social Boundary Review",
             Content = "You gave a clear verbal response and created a boundary.\n" +
                       "Confident communication can discourage unwanted approaches before they escalate.\n\n" +
@@ -353,6 +367,7 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "phase2_intro",
+            NarrationClip = narrationClips.GetValueOrDefault("phase2_intro"),
             Title = "The 21-Foot Rule",
             Content = "An attacker can cover 21 feet (6.4 meters) in about 1.5 seconds - faster than most people can react.\n\n" +
                       "When someone enters this range with hostile intent, you must already be prepared.",
@@ -369,6 +384,7 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "phase2_tutorial",
+            NarrationClip = narrationClips.GetValueOrDefault("phase2_tutorial"),
             Title = "Phase 2: Predatory Violence",
             Content = "A AGGRESSOR will approach next. FENCE POSITION helps you stay non-threatening while still being prepared to react.\n\n" +
             "Hold hands up at shoulder level, palms out in the boxes.\n\n",
@@ -386,6 +402,7 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "phase2_start",
+            NarrationClip = narrationClips.GetValueOrDefault("phase2_start"),
             Title = "The Interview",
             Content = "Aggressors 'interview' potential targets, testing for vulnerability.\n" +
                       "They look for: distraction, compliance, isolation, and fear.\n" +
@@ -445,6 +462,7 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "phase3_review",
+            NarrationClip = narrationClips.GetValueOrDefault("phase3_review"),
             Title = "Boundary Reinforced",
             Content = "Good work. You used a fence position while giving a clear verbal command.\n\n" +
               "Your hands stayed in a protective position without appearing immediately aggressive.\n\n" +
@@ -460,6 +478,7 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "phase3_intro",
+            NarrationClip = narrationClips.GetValueOrDefault("phase3_intro"),
             Title = "Last Resort: Physical Defense",
             Content = "Sometimes verbal boundaries aren't enough.\n\n" +
                       "Physical defense is your LAST RESORT when:\n" +
@@ -479,6 +498,7 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "phase3_start",
+            NarrationClip = narrationClips.GetValueOrDefault("phase3_start"),
             Title = "Practice: Palm Strike and Escape",
             Content = "The aggressor has returned and approaching threateningly.\n\n" +
                       "1. Maintain fence position\n" +
@@ -501,6 +521,7 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "postincident_tutorial",
+            NarrationClip = narrationClips.GetValueOrDefault("postincident_tutorial"),
             Title = "After Action",
             Content = "The threat has passed, but you're still in an elevated state.\n\n" +
                       "Adrenaline affects:\n" +
@@ -519,6 +540,7 @@ public class InstructionalPauseManager : MonoBehaviour
         AddPauseDefinition(new InstructionalPause
         {
             Id = "postincident_followup",
+            NarrationClip = narrationClips.GetValueOrDefault("postincident_followup"),
             Title = "Recovery Checklist",
             Content = "1. BREATHE - Slow, deep breaths to calm your system\n\n" +
                       "2. CHECK YOURSELF - Any injuries you didn't notice?\n\n" +
@@ -535,6 +557,58 @@ public class InstructionalPauseManager : MonoBehaviour
     private void AddPauseDefinition(InstructionalPause pause)
     {
         pauseDefinitions[pause.Id] = pause;
+    }
+
+    /// <summary>
+    /// Loads narration audio clips from Resources/Audio/Narration/Instructions.
+    /// Maps pause IDs to their corresponding audio clips.
+    /// </summary>
+    private Dictionary<string, AudioClip> LoadNarrationClips()
+    {
+        var clips = new Dictionary<string, AudioClip>();
+        string basePath = "Audio/Narration/Instructions/";
+
+        // Map pause IDs to audio file names (without extension)
+        var mapping = new Dictionary<string, string>
+        {
+            { "arrival_intro", "N_ArrivalIntro" },
+            { "scanning_tutorial", "N_ScanninTutorial" }, // Note: filename has typo
+            { "scanning_start", "N_ScanningStart" },
+            { "pedestrian_review", "N_PedestrianReview" },
+            { "pedestrian_intro", "N_PedestrianIntro" },
+            { "pedestrian_tutorial", "N_PedestrianTutorial" },
+            { "pedestrian_start", "N_PedestrianStart" },
+            { "phase1_review", "N_Phase1Review" },
+            { "phase1_intro", "N_Phase1Intro" },
+            { "phase1_tutorial", "N_Phase1Tutorial" },
+            { "phase1_start", "N_Phase1Start" },
+            { "phase2_review", "N_Phase2Review" },
+            { "phase2_intro", "N_Phase2Intro" },
+            { "phase2_tutorial", "N_Phase2Tutorial" },
+            { "phase2_start", "N_Phase2Start" },
+            { "phase3_review", "N_Phase3Review" },
+            { "phase3_intro", "N_Phase3Intro" },
+            { "phase3_start", "N_Phase3Start" },
+            { "postincident_tutorial", "N_PostIncidentTutorial" },
+            { "postincident_followup", "N_PostIncidentFollowUp" }
+        };
+
+        foreach (var kvp in mapping)
+        {
+            var clip = Resources.Load<AudioClip>(basePath + kvp.Value);
+            if (clip != null)
+            {
+                clips[kvp.Key] = clip;
+                Debug.Log($"[InstructionalPause] Loaded narration: {kvp.Key}");
+            }
+            else
+            {
+                Debug.LogWarning($"[InstructionalPause] Narration not found: {basePath}{kvp.Value}");
+            }
+        }
+
+        Debug.Log($"[InstructionalPause] Loaded {clips.Count} narration clips");
+        return clips;
     }
 
     #endregion
