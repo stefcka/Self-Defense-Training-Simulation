@@ -84,6 +84,10 @@ public class CriminalNPC : NPCBase
     private bool wasPushed = false;
     private Vector3 staggerDirection;
 
+    // Exit backup tracking
+    private bool hasBackedUpOnExit = false;
+    private Vector3 exitBackupTarget;
+
     // Boundary phrases the player can say
     private readonly string[] boundaryPhrases = {
         "give me space",
@@ -609,11 +613,49 @@ public class CriminalNPC : NPCBase
     {
         if (navAgent == null) return;
 
+        // On state entry: stop audio immediately and set up backup
+        if (stateTimer < 0.1f)
+        {
+            StopCurrentAudio();
+            hasBackedUpOnExit = false;
+
+            // Calculate backup target 1.5m away from player
+            if (playerHead != null)
+            {
+                Vector3 awayFromPlayer = (transform.position - playerHead.position).normalized;
+                awayFromPlayer.y = 0; // Keep on same Y level
+                exitBackupTarget = transform.position + awayFromPlayer * 1.5f;
+                Debug.Log("[CriminalNPC] Exiting: Stopped audio, backing up 1.5m");
+            }
+            else
+            {
+                exitBackupTarget = transform.position - transform.forward * 1.5f;
+            }
+        }
+
         // Keep fence boxes visible while player is in green ring
         ShowFenceGuideIfInRange();
 
+        navAgent.speed = backOffSpeed;
+        navAgent.isStopped = false;
+
+        // First back up 1.5 meters
+        if (!hasBackedUpOnExit)
+        {
+            navAgent.SetDestination(exitBackupTarget);
+
+            if (!navAgent.pathPending && navAgent.remainingDistance < 0.3f)
+            {
+                hasBackedUpOnExit = true;
+                Debug.Log("[CriminalNPC] Backed up 1.5m, now proceeding to exit");
+            }
+            return;
+        }
+
+        // After backing up, play face-saving audio and proceed to exit
+        navAgent.speed = exitSpeed;
+
         // Play face-saving exit line(s) while leaving
-        // If player set boundary (backed off), only play Face-Saving Exit_1 once
         if (!IsSpeaking && Time.time - lastLineTime > timeBetweenLines && !exitLinePlayed)
         {
             if (playerSetBoundary)
@@ -633,9 +675,6 @@ public class CriminalNPC : NPCBase
                 PlayNextExitLine();
             }
         }
-
-        navAgent.speed = exitSpeed;
-        navAgent.isStopped = false;
 
         bool reachedExit = false;
 

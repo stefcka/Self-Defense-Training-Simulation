@@ -12,7 +12,7 @@ public class GetObjectiveText : MonoBehaviour
 
     void Awake()
     {
-        scenarioStateMachine = FindObjectOfType<ScenarioStateMachine>();
+        scenarioStateMachine = FindAnyObjectByType<ScenarioStateMachine>();
     }
 
     void Start()

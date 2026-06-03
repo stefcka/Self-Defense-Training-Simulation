@@ -46,6 +46,7 @@ public class ScanningHighlightManager : MonoBehaviour
     [SerializeField] private float gazeActivationTime = 0.15f;
     [SerializeField] private float scanCooldownTime = 3f; // Initial cooldown; resets to 0 when highlight fades
     [SerializeField] private LayerMask scanLayerMask = -1;
+    [SerializeField] private float gazeRadius = 0.5f; // SphereCast radius for easier targeting
 
     [Header("Highlight Settings")]
     [SerializeField] private float pulseDuration = 1.4f; // 0.7s up + 0.7s down
@@ -65,6 +66,11 @@ public class ScanningHighlightManager : MonoBehaviour
     private GameObject currentGazeTarget = null;
     private float currentGazeTime = 0f;
     private float scanCooldownTimer = 0f; // Countdown until next scan allowed
+
+    // Gaze progress indicator
+    private Material gazeProgressMaterial = null;
+    private Renderer currentGazeRenderer = null;
+    private Color originalEmissionColor;
 
     // Highlighted objects
     private Dictionary<GameObject, HighlightData> highlightedObjects = new Dictionary<GameObject, HighlightData>();
@@ -182,7 +188,8 @@ public class ScanningHighlightManager : MonoBehaviour
         // Draw debug ray in scene view (green = active scanning)
         Debug.DrawRay(playerHead.position, playerHead.forward * gazeDistance, Color.green);
 
-        if (Physics.Raycast(gazeRay, out RaycastHit hit, gazeDistance, scanLayerMask))
+        // Use SphereCast for wider detection area - much easier to target in VR
+        if (Physics.SphereCast(gazeRay, gazeRadius, out RaycastHit hit, gazeDistance, scanLayerMask))
         {
             GameObject hitObject = hit.collider.gameObject;
 
@@ -203,8 +210,12 @@ public class ScanningHighlightManager : MonoBehaviour
                 {
                     currentGazeTime += Time.deltaTime;
 
+                    // Show gaze progress indicator
+                    UpdateGazeProgressIndicator(hitObject, currentGazeTime / gazeActivationTime);
+
                     if (currentGazeTime >= gazeActivationTime)
                     {
+                        ClearGazeProgressIndicator();
                         ActivateHighlight(hitObject, highlightData);
                         currentGazeTarget = null;
                         currentGazeTime = 0f;
@@ -213,16 +224,82 @@ public class ScanningHighlightManager : MonoBehaviour
                 }
                 else
                 {
+                    ClearGazeProgressIndicator();
                     currentGazeTarget = hitObject;
                     currentGazeTime = 0f;
+                    SetupGazeProgressIndicator(hitObject);
                 }
+            }
+            else
+            {
+                ClearGazeProgressIndicator();
             }
         }
         else
         {
+            if (currentGazeTarget != null)
+            {
+                ClearGazeProgressIndicator();
+            }
             currentGazeTarget = null;
             currentGazeTime = 0f;
         }
+    }
+
+    private void SetupGazeProgressIndicator(GameObject obj)
+    {
+        currentGazeRenderer = obj.GetComponent<Renderer>() ?? obj.GetComponentInChildren<Renderer>();
+        if (currentGazeRenderer == null) return;
+
+        // Store original emission
+        if (currentGazeRenderer.material.HasProperty("_EmissionColor"))
+        {
+            originalEmissionColor = currentGazeRenderer.material.GetColor("_EmissionColor");
+        }
+        else
+        {
+            originalEmissionColor = Color.black;
+        }
+
+        // Create a copy of the material for the gaze indicator
+        gazeProgressMaterial = new Material(currentGazeRenderer.material);
+        gazeProgressMaterial.EnableKeyword("_EMISSION");
+        currentGazeRenderer.material = gazeProgressMaterial;
+    }
+
+    private void UpdateGazeProgressIndicator(GameObject obj, float progress)
+    {
+        if (gazeProgressMaterial == null || currentGazeRenderer == null) return;
+
+        // Pulse intensity based on progress (0 to 1)
+        float intensity = Mathf.Lerp(0.5f, 2f, progress);
+        Color progressColor = Color.Lerp(Color.yellow, highlightColor, progress) * intensity;
+
+        gazeProgressMaterial.SetColor("_EmissionColor", progressColor);
+        if (gazeProgressMaterial.HasProperty("_EmissiveColor"))
+        {
+            gazeProgressMaterial.SetColor("_EmissiveColor", progressColor);
+        }
+    }
+
+    private void ClearGazeProgressIndicator()
+    {
+        if (currentGazeRenderer != null && gazeProgressMaterial != null)
+        {
+            // Restore original material emission
+            currentGazeRenderer.material.SetColor("_EmissionColor", originalEmissionColor);
+            if (currentGazeRenderer.material.HasProperty("_EmissiveColor"))
+            {
+                currentGazeRenderer.material.SetColor("_EmissiveColor", originalEmissionColor);
+            }
+        }
+
+        if (gazeProgressMaterial != null)
+        {
+            Destroy(gazeProgressMaterial);
+            gazeProgressMaterial = null;
+        }
+        currentGazeRenderer = null;
     }
 
     #endregion
@@ -424,12 +501,23 @@ public class ScanningHighlightManager : MonoBehaviour
         FindPlayerHead();
         scanCounterText.text = "Scan Objects";
 
+        // Count scannable objects with colliders
+        var scannableObjects = FindObjectsByType<ScanHighlightData>(FindObjectsInactive.Exclude);
+        int withColliders = 0;
+        foreach (var obj in scannableObjects)
+        {
+            if (obj.GetComponent<Collider>() != null || obj.GetComponentInChildren<Collider>() != null)
+                withColliders++;
+        }
+
         Debug.Log($"[ScanningHighlight] Activated. PlayerHead: {(playerHead != null ? playerHead.name : "NULL")}, HUD: {(HeadsUpDisplay.Instance != null ? "OK" : "NULL")}");
+        Debug.Log($"[ScanningHighlight] Found {scannableObjects.Length} scannable objects, {withColliders} have colliders. Run Tools > StandGuard > Fix Missing Colliders if scanning is difficult.");
     }
 
     public void Deactivate()
     {
         isActive = false;
+        ClearGazeProgressIndicator();
         ClearAllHighlights();
         Debug.Log("[ScanningHighlight] Deactivated.");
     }

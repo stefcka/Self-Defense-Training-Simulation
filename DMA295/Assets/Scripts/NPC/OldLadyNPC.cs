@@ -202,10 +202,45 @@ public class OldLadyNPC : NPCBase
     public override void Activate()
     {
         base.Activate();
+
+        // Face the player when spawning
+        FacePlayer();
+
         SetState(OldLadyState.Enter);
 
         // Start arrival audio loop immediately
         StartArrivalAudioLoop();
+    }
+
+    private void FacePlayer()
+    {
+        Transform playerTransform = null;
+
+        // Try to get player position from HandTrackingState
+        if (HandTrackingState.Instance != null && HandTrackingState.Instance.HeadTransform != null)
+        {
+            playerTransform = HandTrackingState.Instance.HeadTransform;
+        }
+        else
+        {
+            // Fallback to OVRCameraRig
+            var cameraRig = FindAnyObjectByType<OVRCameraRig>();
+            if (cameraRig != null)
+            {
+                playerTransform = cameraRig.centerEyeAnchor ?? cameraRig.transform;
+            }
+        }
+
+        if (playerTransform != null)
+        {
+            Vector3 directionToPlayer = playerTransform.position - transform.position;
+            directionToPlayer.y = 0; // Keep upright
+            if (directionToPlayer.sqrMagnitude > 0.01f)
+            {
+                transform.rotation = Quaternion.LookRotation(directionToPlayer);
+                Debug.Log($"[OldLadyNPC] Facing player at {playerTransform.position}");
+            }
+        }
     }
 
     protected override void UpdateBehavior()

@@ -102,6 +102,8 @@ public class InstructionalPauseManager : MonoBehaviour
             // Ensure existing audio source is loud enough
             audioSource.volume = Mathf.Max(audioSource.volume, 2f);
         }
+        // Narration should play even when AudioListener is paused (during time freeze)
+        audioSource.ignoreListenerPause = true;
 
         Debug.Log("[InstructionalPause] Started and subscribed to events");
     }
@@ -239,7 +241,7 @@ public class InstructionalPauseManager : MonoBehaviour
             NarrationClip = narrationClips.GetValueOrDefault("pedestrian_tutorial"),
             Title = "Distance Management",
             Content = "<color=green>Maintain 6 - 10 ft from strangers.</color>\n\n" +
-                      "<color=yellow> prepare to move or set boundaries between 4 - 6 ft.</color>\n\n" +
+                      "<color=yellow> prepare to move or set boundaries inside 10 ft.</color>\n\n" +
                       "<color=red>Never let someone you don't trust closer than 4 ft.</color>",
             Tip = "Sidestep to maintain distance.",
             TriggerState = ScenarioState.None, // Triggered via chain
@@ -278,7 +280,7 @@ public class InstructionalPauseManager : MonoBehaviour
             NarrationClip = narrationClips.GetValueOrDefault("phase1_review"),
             Title = "Pedestrian Distance Review",
             Content = "Notice how distance changes as people move around you.\n" +
-            "Your goal is to stay aware early and avoid letting strangers <color=red>closer than 4ftt</color> unexpectedly.\n\n" +
+            "Your goal is to stay aware early and avoid letting strangers <color=red>closer than 10 ft</color> unexpectedly.\n\n" +
               "Small movements — like sidestepping or adjusting your path — can help maintain a safer reactionary gap.",
 
             Tip = "Manage distance before it becomes a problem.",
@@ -704,6 +706,13 @@ public class InstructionalPauseManager : MonoBehaviour
             }
         }
 
+        // Play narration immediately (before panel appears for better sync)
+        if (pause.NarrationClip != null && audioSource != null)
+        {
+            audioSource.clip = pause.NarrationClip;
+            audioSource.Play();
+        }
+
         // Determine prompt based on phase and whether there's a next pause
         string promptOverride = null;
         bool hasNextPause = !string.IsNullOrEmpty(pause.NextPauseId) && pauseDefinitions.ContainsKey(pause.NextPauseId);
@@ -758,13 +767,6 @@ public class InstructionalPauseManager : MonoBehaviour
                 string tipText = !string.IsNullOrEmpty(pause.Tip) ? pause.Tip : pause.Content;
                 HeadsUpDisplay.Instance.ShowTip($"{pause.Title}: {tipText}");
             }
-        }
-
-        // Play narration if available
-        if (pause.NarrationClip != null && audioSource != null)
-        {
-            audioSource.clip = pause.NarrationClip;
-            audioSource.Play();
         }
 
         OnPauseTriggered?.Invoke(pause.Id);

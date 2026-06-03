@@ -280,6 +280,15 @@ public class VRSceneSetup : EditorWindow
             Debug.Log("Created SessionLogger (Discord webhook)");
         }
 
+        // Create Player Spawn Manager (moves camera rig to spawn point at runtime)
+        var spawnManager = Object.FindAnyObjectByType<PlayerSpawnManager>();
+        if (spawnManager == null)
+        {
+            GameObject spawnObj = new GameObject("PlayerSpawnManager");
+            spawnManager = spawnObj.AddComponent<PlayerSpawnManager>();
+            Debug.Log("Created PlayerSpawnManager");
+        }
+
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
 
         EditorUtility.DisplayDialog("Core Systems Setup",
@@ -296,7 +305,8 @@ public class VRSceneSetup : EditorWindow
             "- AudioPriorityManager\n" +
             "- EnvironmentalAudioManager\n" +
             "- InstructionalPauseManager\n" +
-            "- SessionLogger (Discord reports)",
+            "- SessionLogger (Discord reports)\n" +
+            "- PlayerSpawnManager (runtime spawn positioning)",
             "OK");
     }
 
