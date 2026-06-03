@@ -131,6 +131,10 @@ PrefabInstance:
       propertyPath: m_text
       value: Tutorials
       objectReference: {fileID: 0}
+    - target: {fileID: 379284261725733106, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
+      propertyPath: m_Color.a
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 696183542400489958, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
       propertyPath: m_text
       value: Start Senario
@@ -138,6 +142,26 @@ PrefabInstance:
     - target: {fileID: 876218108611622672, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
       propertyPath: m_text
       value: Quit
+      objectReference: {fileID: 0}
+    - target: {fileID: 1567506795002979633, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: -400
+      objectReference: {fileID: 0}
+    - target: {fileID: 1567506795002979633, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: -723.52985
+      objectReference: {fileID: 0}
+    - target: {fileID: 1567506795002979633, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1567506795002979633, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 361.7651
+      objectReference: {fileID: 0}
+    - target: {fileID: 1640005056735898957, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
+      propertyPath: m_Enabled
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1849453799242926791, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.size
@@ -195,13 +219,17 @@ PrefabInstance:
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[1].m_Arguments.m_ObjectArgumentAssemblyTypeName
       value: UnityEngine.Object, UnityEngine
       objectReference: {fileID: 0}
+    - target: {fileID: 2000967652774265148, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
+      propertyPath: m_Enabled
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 2508485766288776839, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 99.95114
+      value: -0.048858643
       objectReference: {fileID: 0}
     - target: {fileID: 2832282613833166961, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -350.04883
+      value: -150.04883
       objectReference: {fileID: 0}
     - target: {fileID: 2987771207723009483, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
       propertyPath: m_AnchoredPosition.y
@@ -307,6 +335,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3794231575346467771, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4562908219214359489, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
       propertyPath: m_text
       value: STANDGUARD VR
@@ -399,6 +431,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: TutorialButton
       objectReference: {fileID: 0}
+    - target: {fileID: 7237775804026660741, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 7244435045148798712, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
       propertyPath: _surface
       value: 
@@ -472,7 +508,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: StandGuard::AnchorToTarget
   target: {fileID: 348498002}
-  positionOffset: {x: 0, y: -0.05, z: 0.05}
+  positionOffset: {x: 0, y: -0.06, z: 0.05}
   rotationOffset: {x: 270, y: 90, z: 90}
 --- !u!114 &30244439
 MonoBehaviour:
@@ -859,6 +895,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 304072977}
+  - component: {fileID: 304072978}
   m_Layer: 0
   m_Name: WelcomeText
   m_TagString: Untagged
@@ -882,6 +919,22 @@ Transform:
   - {fileID: 1833536890}
   m_Father: {fileID: 1643069574}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &304072978
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 304072976}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6af978bfeee0e844da06e3e1bebd1d37, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: StandGuard::UIFollowCamera
+  cameraTransform: {fileID: 1960871191}
+  distance: 2
+  positionSmooth: 5
+  rotationSmooth: 5
 --- !u!1 &348498001
 GameObject:
   m_ObjectHideFlags: 0
