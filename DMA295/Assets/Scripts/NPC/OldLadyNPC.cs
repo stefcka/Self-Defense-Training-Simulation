@@ -118,6 +118,7 @@ public class OldLadyNPC : NPCBase
         // Load audio clips
         LoadAudioClips();
     }
+    //added
     private void SwapToSittingPrefab()
 {
     if (oldLadySittingPrefab == null)
@@ -132,6 +133,17 @@ public class OldLadyNPC : NPCBase
 
     Instantiate(oldLadySittingPrefab, spawnPos, spawnRot);
     Debug.Log("[OldLadyNPC] Spawned OldLadySit prefab at bench");
+     // Signal scenario BEFORE destroying this object
+    if (ScenarioStateMachine.Instance != null)
+    {
+        Debug.Log("[OldLadyNPC] Signaling scenario complete before swap");
+        ScenarioStateMachine.Instance.SignalStateComplete();
+    }
+
+    // added Remove from NPCManager tracking before destroying
+    if (NPCManager.Instance != null)
+        NPCManager.Instance.DespawnNPC(this);
+    else
 
     // Destroy the walking prefab (this GameObject)
     Destroy(gameObject);
