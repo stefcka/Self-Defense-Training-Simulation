@@ -591,6 +591,13 @@ public class CriminalNPC : NPCBase
     {
         if (navAgent == null) return;
 
+        // On state entry: stop audio immediately
+        if (stateTimer < 0.1f)
+        {
+            StopSpeaking();
+            Debug.Log("[CriminalNPC] BackingOff: Stopped audio immediately");
+        }
+
         navAgent.speed = backOffSpeed;
         navAgent.isStopped = false;
         navAgent.SetDestination(backOffPosition);
@@ -616,7 +623,6 @@ public class CriminalNPC : NPCBase
         // On state entry: stop audio immediately and set up backup
         if (stateTimer < 0.1f)
         {
-            StopCurrentAudio();
             hasBackedUpOnExit = false;
 
             // Calculate backup target 1.5m away from player
