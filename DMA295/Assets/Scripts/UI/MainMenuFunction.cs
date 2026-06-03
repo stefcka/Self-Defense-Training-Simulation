@@ -13,6 +13,8 @@ public class MainMenuFunctions : MonoBehaviour
 
     private void Start()
     {
+        Time.timeScale = 1f;
+
         SettingsPanel.SetActive(false);
         if (!showMenuAtStart)
         {
