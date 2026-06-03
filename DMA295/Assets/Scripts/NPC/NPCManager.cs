@@ -205,20 +205,20 @@ public class NPCManager : MonoBehaviour
         npcRegistry[npc.NPCId] = npc;
         npc.Activate();
         
-        // added hand off sitting prefab to OldLadyNPC
-    if (type == NPCType.OldLady)
-    {
-    var oldLady = npc as OldLadyNPC;
-    if (oldLady != null)
-        oldLady.SetSittingPrefab(oldLadySittingPrefab);
-}
+        // Hand off sitting prefab to OldLadyNPC
+        if (type == NPCType.OldLady)
+        {
+            var oldLady = npc as OldLadyNPC;
+            if (oldLady != null)
+                oldLady.SetSittingPrefab(oldLadySittingPrefab);
+        }
 
         Debug.Log($"[NPCManager] Spawned {type} at {position}");
 
         return npc;
     }
 
-    /// added 
+    /// <summary>
     /// Despawns an NPC by reference.
     /// </summary>
     public void DespawnNPC(NPCBase npc)

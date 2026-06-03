@@ -120,36 +120,34 @@ public class OldLadyNPC : NPCBase
         // Load audio clips
         LoadAudioClips();
     }
-    //added
     private void SwapToSittingPrefab()
-{
-    if (oldLadySittingPrefab == null)
     {
-        Debug.LogWarning("[OldLadyNPC] OldLadySit is not assigned!");
-        return;
+        if (oldLadySittingPrefab == null)
+        {
+            Debug.LogWarning("[OldLadyNPC] OldLadySit is not assigned!");
+            return;
+        }
+
+        // Spawn sitting prefab at the bench position, matching our current rotation
+        Vector3 spawnPos = benchPosition != null ? benchPosition.position : transform.position;
+        Quaternion spawnRot = benchPosition != null ? benchPosition.rotation : transform.rotation;
+
+        Instantiate(oldLadySittingPrefab, spawnPos, spawnRot);
+        Debug.Log("[OldLadyNPC] Spawned OldLadySit prefab at bench");
+
+        // Signal scenario BEFORE destroying this object
+        if (ScenarioStateMachine.Instance != null)
+        {
+            Debug.Log("[OldLadyNPC] Signaling scenario complete before swap");
+            ScenarioStateMachine.Instance.SignalStateComplete();
+        }
+
+        // Remove from NPCManager tracking before destroying
+        if (NPCManager.Instance != null)
+            NPCManager.Instance.DespawnNPC(this);
+        else
+            Destroy(gameObject);
     }
-
-    // Spawn sitting prefab at the bench position, matching our current rotation
-    Vector3 spawnPos = benchPosition != null ? benchPosition.position : transform.position;
-    Quaternion spawnRot = benchPosition != null ? benchPosition.rotation : transform.rotation;
-
-    Instantiate(oldLadySittingPrefab, spawnPos, spawnRot);
-    Debug.Log("[OldLadyNPC] Spawned OldLadySit prefab at bench");
-     // Signal scenario BEFORE destroying this object
-    if (ScenarioStateMachine.Instance != null)
-    {
-        Debug.Log("[OldLadyNPC] Signaling scenario complete before swap");
-        ScenarioStateMachine.Instance.SignalStateComplete();
-    }
-
-    // added Remove from NPCManager tracking before destroying
-    if (NPCManager.Instance != null)
-        NPCManager.Instance.DespawnNPC(this);
-    else
-
-    // Destroy the walking prefab (this GameObject)
-    Destroy(gameObject);
-}
 
     private void LoadAudioClips()
     {
@@ -325,12 +323,13 @@ public class OldLadyNPC : NPCBase
         oldLadyState = newState;
         stateTimer = 0f;
         ChangeState(newState.ToString());
-        // added, swaps prefab
+
+        // Swap to sitting prefab when sitting down
         if (newState == OldLadyState.SitDown)
-    {
-        SwapToSittingPrefab();
-        return; // Early return — this GameObject is being destroyed
-    }
+        {
+            SwapToSittingPrefab();
+            return; // Early return - this GameObject is being destroyed
+        }
 
         // For seated states, stop NavAgent immediately before animation triggers
         if (newState == OldLadyState.Idle ||
@@ -851,11 +850,13 @@ public class OldLadyNPC : NPCBase
     {
         playerOfferedHelp = true;
     }
+
+    /// <summary>
     /// Called by NPCManager to assign the sitting prefab at spawn time.
-/// </summary>
-public void SetSittingPrefab(GameObject sittingPrefab)
-{
-    if (sittingPrefab != null)
-        oldLadySittingPrefab = sittingPrefab;
-}
+    /// </summary>
+    public void SetSittingPrefab(GameObject sittingPrefab)
+    {
+        if (sittingPrefab != null)
+            oldLadySittingPrefab = sittingPrefab;
+    }
 }
