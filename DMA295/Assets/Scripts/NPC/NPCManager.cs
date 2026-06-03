@@ -16,6 +16,7 @@ public class NPCManager : MonoBehaviour
     [Header("NPC Prefabs")]
     [SerializeField] private GameObject pedestrianPrefab;
     [SerializeField] private GameObject oldLadyPrefab;
+    [SerializeField] private GameObject oldLadySittingPrefab; // added
     [SerializeField] private GameObject homelessPrefab;
     [SerializeField] private GameObject criminalPrefab;
     [SerializeField] private GameObject busDriverPrefab;
@@ -203,13 +204,21 @@ public class NPCManager : MonoBehaviour
         activeNPCs.Add(npc);
         npcRegistry[npc.NPCId] = npc;
         npc.Activate();
+        
+        // added hand off sitting prefab to OldLadyNPC
+    if (type == NPCType.OldLady)
+    {
+    var oldLady = npc as OldLadyNPC;
+    if (oldLady != null)
+        oldLady.SetSittingPrefab(oldLadySittingPrefab);
+}
 
         Debug.Log($"[NPCManager] Spawned {type} at {position}");
 
         return npc;
     }
 
-    /// <summary>
+    /// added 
     /// Despawns an NPC by reference.
     /// </summary>
     public void DespawnNPC(NPCBase npc)
