@@ -173,7 +173,7 @@ public class HomelessNPC : NPCBase
             }
         }
 
-        Debug.Log($"[HomelessNPC] Activated. NavAgent: {navAgent != null}, OnNavMesh: {navAgent?.isOnNavMesh}, OldLady: {oldLady != null}");
+        Debug.Log($"[HomelessNPC] Activated at {transform.position}. NavAgent: {navAgent != null}, OnNavMesh: {navAgent?.isOnNavMesh}, OldLady: {oldLady != null}, isStopped: {navAgent?.isStopped}");
 
         SetState(HomelessState.Enter);
     }
@@ -181,6 +181,12 @@ public class HomelessNPC : NPCBase
     protected override void UpdateBehavior()
     {
         stateTimer += Time.deltaTime;
+
+        // Debug log every 2 seconds
+        if (Mathf.FloorToInt(stateTimer * 0.5f) != Mathf.FloorToInt((stateTimer - Time.deltaTime) * 0.5f))
+        {
+            Debug.Log($"[HomelessNPC] State: {homelessState}, pos: {transform.position}, navAgent: {(navAgent != null ? (navAgent.isOnNavMesh ? $"OnMesh, vel={navAgent.velocity.magnitude:F1}" : "NOT_ON_MESH") : "NULL")}");
+        }
 
         switch (homelessState)
         {

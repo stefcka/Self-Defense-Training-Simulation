@@ -48,7 +48,8 @@ public class GameManager : MonoBehaviour
         // Singleton pattern with DontDestroyOnLoad
         if (Instance != null && Instance != this)
         {
-            Destroy(gameObject);
+            // Only destroy this component, not the whole GameObject (which may have other components)
+            Destroy(this);
             return;
         }
 

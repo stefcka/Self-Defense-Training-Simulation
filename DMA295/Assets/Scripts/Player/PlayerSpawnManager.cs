@@ -21,6 +21,9 @@ public class PlayerSpawnManager : MonoBehaviour
     [SerializeField] private float minHeightAboveGround = 0f; // 0 for floor-level tracking
     [SerializeField] private LayerMask groundLayers = -1; // All layers by default
 
+    // Cache player colliders to ignore during raycasts
+    private Collider[] playerColliders;
+
     private void Start()
     {
         if (spawnOnStart)
@@ -29,12 +32,20 @@ public class PlayerSpawnManager : MonoBehaviour
         }
     }
 
+    private bool hasSpawned = false;
+    private float spawnGraceTime = 2f; // Wait 2 seconds after spawn before checking
+    private float timeSinceSpawn = 0f;
+
     private void Update()
     {
-        if (preventFallThrough && cameraRig != null)
-        {
-            EnsureAboveGround();
-        }
+        if (!hasSpawned || !preventFallThrough || cameraRig == null) return;
+
+        timeSinceSpawn += Time.deltaTime;
+
+        // Wait for VR tracking to stabilize after spawn
+        if (timeSinceSpawn < spawnGraceTime) return;
+
+        EnsureAboveGround();
     }
 
     public void SpawnPlayer()
@@ -69,6 +80,9 @@ public class PlayerSpawnManager : MonoBehaviour
             }
         }
 
+        // Cache player colliders to ignore during ground checks
+        CachePlayerColliders();
+
         // Get spawn position with ground check
         Vector3 spawnPosition = GetGroundedPosition(playerSpawn.position);
 
@@ -81,6 +95,9 @@ public class PlayerSpawnManager : MonoBehaviour
         }
 
         Debug.Log($"[PlayerSpawnManager] Spawned player at {spawnPosition} (original: {playerSpawn.position})");
+
+        hasSpawned = true;
+        timeSinceSpawn = 0f;
     }
 
     /// <summary>
@@ -91,13 +108,13 @@ public class PlayerSpawnManager : MonoBehaviour
         // Raycast down from above the position to find ground
         Vector3 rayStart = position + Vector3.up * 2f;
 
-        if (Physics.Raycast(rayStart, Vector3.down, out RaycastHit hit, groundCheckDistance + 2f, groundLayers))
+        if (RaycastIgnoringPlayer(rayStart, Vector3.down, out RaycastHit hit, groundCheckDistance + 2f))
         {
             // Place at ground level plus minimum height
             Vector3 groundedPos = hit.point;
             groundedPos.y += minHeightAboveGround;
 
-            Debug.Log($"[PlayerSpawnManager] Ground found at Y={hit.point.y}, positioning at Y={groundedPos.y}");
+            Debug.Log($"[PlayerSpawnManager] Ground found: {hit.collider.name} (layer={LayerMask.LayerToName(hit.collider.gameObject.layer)}) at Y={hit.point.y}");
             return groundedPos;
         }
 
@@ -114,26 +131,27 @@ public class PlayerSpawnManager : MonoBehaviour
         Vector3 currentPos = cameraRig.position;
 
         // Raycast down from current position
-        if (Physics.Raycast(currentPos + Vector3.up * 0.1f, Vector3.down, out RaycastHit hit, groundCheckDistance, groundLayers))
+        if (RaycastIgnoringPlayer(currentPos + Vector3.up * 0.1f, Vector3.down, out RaycastHit hit, groundCheckDistance))
         {
             float groundY = hit.point.y + minHeightAboveGround;
 
-            // If we're below ground, correct it
-            if (currentPos.y < groundY - 0.1f)
+            // If we're significantly below ground (more than 1 meter), correct it
+            if (currentPos.y < groundY - 1f)
             {
+                Debug.Log($"[PlayerSpawnManager] Below ground! player Y={currentPos.y}, ground={hit.collider.name} at Y={hit.point.y}");
                 currentPos.y = groundY;
                 cameraRig.position = currentPos;
-                Debug.Log($"[PlayerSpawnManager] Corrected player position to Y={groundY} (was falling through ground)");
             }
         }
         else
         {
             // No ground detected - raycast down from higher up to find any ground
-            if (Physics.Raycast(currentPos + Vector3.up * 5f, Vector3.down, out RaycastHit farHit, groundCheckDistance + 5f, groundLayers))
+            if (RaycastIgnoringPlayer(currentPos + Vector3.up * 5f, Vector3.down, out RaycastHit farHit, groundCheckDistance + 5f))
             {
                 float groundY = farHit.point.y + minHeightAboveGround;
                 if (currentPos.y < groundY)
                 {
+                    Debug.Log($"[PlayerSpawnManager] FALL DETECTED: player at Y={currentPos.y}, ground={farHit.collider.name} at Y={farHit.point.y}");
                     currentPos.y = groundY;
                     cameraRig.position = currentPos;
                     Debug.Log($"[PlayerSpawnManager] Recovered player from fall, placed at Y={groundY}");
@@ -148,5 +166,75 @@ public class PlayerSpawnManager : MonoBehaviour
     public void RespawnPlayer()
     {
         SpawnPlayer();
+    }
+
+    /// <summary>
+    /// Cache all colliders on the player/camera rig to ignore during raycasts.
+    /// </summary>
+    private void CachePlayerColliders()
+    {
+        var colliderList = new System.Collections.Generic.List<Collider>();
+
+        // Get colliders from cameraRig
+        if (cameraRig != null)
+        {
+            colliderList.AddRange(cameraRig.GetComponentsInChildren<Collider>(true));
+        }
+
+        // Also find PlayerController if it exists separately
+        var playerController = GameObject.Find("PlayerController");
+        if (playerController != null)
+        {
+            colliderList.AddRange(playerController.GetComponentsInChildren<Collider>(true));
+            Debug.Log($"[PlayerSpawnManager] Found PlayerController with {playerController.GetComponentsInChildren<Collider>(true).Length} colliders");
+        }
+
+        // Find any object with "Player" tag
+        var taggedPlayers = GameObject.FindGameObjectsWithTag("Player");
+        foreach (var p in taggedPlayers)
+        {
+            colliderList.AddRange(p.GetComponentsInChildren<Collider>(true));
+        }
+
+        playerColliders = colliderList.ToArray();
+        Debug.Log($"[PlayerSpawnManager] Cached {playerColliders.Length} player colliders to ignore");
+    }
+
+    /// <summary>
+    /// Check if a collider belongs to the player.
+    /// </summary>
+    private bool IsPlayerCollider(Collider col)
+    {
+        if (playerColliders == null) return false;
+        foreach (var pc in playerColliders)
+        {
+            if (pc == col) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Raycast ignoring player colliders. Returns true if non-player ground was hit.
+    /// </summary>
+    private bool RaycastIgnoringPlayer(Vector3 origin, Vector3 direction, out RaycastHit hit, float distance)
+    {
+        RaycastHit[] hits = Physics.RaycastAll(origin, direction, distance, groundLayers);
+
+        // Find closest non-player hit
+        float closestDist = float.MaxValue;
+        hit = default;
+        bool found = false;
+
+        foreach (var h in hits)
+        {
+            if (!IsPlayerCollider(h.collider) && h.distance < closestDist)
+            {
+                closestDist = h.distance;
+                hit = h;
+                found = true;
+            }
+        }
+
+        return found;
     }
 }

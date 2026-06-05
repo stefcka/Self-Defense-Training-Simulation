@@ -66,7 +66,8 @@ public class ScanningPhaseController : MonoBehaviour
     {
         if (_instance != null && _instance != this)
         {
-            Destroy(gameObject);
+            Debug.LogWarning("[ScanningPhaseController] Duplicate found, destroying this component only");
+            Destroy(this);
             return;
         }
         _instance = this;
