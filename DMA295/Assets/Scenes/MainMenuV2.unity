@@ -484,6 +484,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 3266723814600027212, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
       insertIndex: -1
       addedObject: {fileID: 30244439}
+    - targetCorrespondingSourceObject: {fileID: 3266723814600027212, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 30244440}
   m_SourcePrefab: {fileID: 100100000, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
 --- !u!1 &30244432 stripped
 GameObject:
@@ -524,6 +527,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: StandGuard::RotateToCamera
   rotationSmoothSpeed: 10
   yawOnly: 0
+--- !u!114 &30244440
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 30244432}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddeea98ffea46444696b5b689c57ad9d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: StandGuard::DisappearWhenRotated
+  target: {fileID: 305550852}
+  maxAngle: 90
 --- !u!1 &95632994
 GameObject:
   m_ObjectHideFlags: 0
@@ -935,6 +952,11 @@ MonoBehaviour:
   distance: 2
   positionSmooth: 5
   rotationSmooth: 5
+--- !u!1 &305550852 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 394443411412451079, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
+  m_PrefabInstance: {fileID: 30244431}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &348498001
 GameObject:
   m_ObjectHideFlags: 0
