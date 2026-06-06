@@ -59,6 +59,7 @@ public class CriminalNPC : NPCBase
     [SerializeField] private float phase3ApproachSpeed = 2.5f;  // Running at player
     [SerializeField] private float staggerDuration = 1.5f;      // How long to stagger after being pushed
     [SerializeField] private float fleeSpeed = 2f;              // Speed when fleeing to exit
+    [SerializeField] private float minStrikeForce = 1.5f;       // Minimum force required for palm strike to register
 
     // Audio clips loaded at runtime
     private AudioClip[] boundaryProbes;
@@ -911,6 +912,13 @@ public class CriminalNPC : NPCBase
         if (!CheckStrikeHit(out Vector3 hitHandPos))
         {
             Debug.Log($"[TRACE1][CriminalNPC] Palm strike missed - hands not close enough to criminal");
+            return;
+        }
+
+        // Check if strike force meets minimum threshold
+        if (e.Force < minStrikeForce)
+        {
+            Debug.Log($"[TRACE1][CriminalNPC] Palm strike too weak! Force={e.Force:F2}, required={minStrikeForce:F2}");
             return;
         }
 

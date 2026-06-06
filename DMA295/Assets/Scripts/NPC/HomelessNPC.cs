@@ -250,6 +250,16 @@ public class HomelessNPC : NPCBase
     private bool _loggedEnterState = false;
     private void UpdateEnter()
     {
+        // Try to find old lady if not yet found
+        if (oldLady == null)
+        {
+            oldLady = FindAnyObjectByType<OldLadyNPC>();
+            if (oldLady != null)
+            {
+                Debug.Log("[HomelessNPC] Found OldLady during UpdateEnter");
+            }
+        }
+
         // Walk erratically, muttering to hallucination
         if (navAgent != null && navAgent.isOnNavMesh)
         {
@@ -629,10 +639,20 @@ public class HomelessNPC : NPCBase
 
         string lower = e.Phrase.ToLower();
 
-        // Check for "no money" type phrases
-        if (lower.Contains("money") || lower.Contains("change") || lower.Contains("cash") ||
-            lower.Contains("don't have") || lower.Contains("cant help") || lower.Contains("can't help") ||
-            lower.Contains("sorry") || lower.Contains("no") || lower.Contains("leave"))
+        // Check for "no money" type phrases - be specific to avoid false positives
+        bool isNoMoneyPhrase = lower.Contains("money") ||
+                               lower.Contains("change") ||
+                               lower.Contains("cash") ||
+                               lower.Contains("don't have") ||
+                               lower.Contains("dont have") ||
+                               lower.Contains("can't help") ||
+                               lower.Contains("cant help") ||
+                               lower.Contains("leave me") ||
+                               lower.Contains("go away") ||
+                               lower.Contains("get away") ||
+                               (lower.Contains("sorry") && (lower.Contains("can't") || lower.Contains("cant") || lower.Contains("no")));
+
+        if (isNoMoneyPhrase)
         {
             Debug.Log($"[HomelessNPC] Detected 'no money' phrase from voice: \"{e.Phrase}\" - setting playerSaidNoMoney=true");
             playerSaidNoMoney = true;
