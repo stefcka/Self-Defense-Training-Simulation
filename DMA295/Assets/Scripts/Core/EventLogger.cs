@@ -52,6 +52,9 @@ public class EventLogger : MonoBehaviour
 
     private void SubscribeToEvents()
     {
+        // Voice command to toggle debug logging
+        EventBus.Subscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognized);
+
         // Core state changes
         EventBus.Subscribe<CooperStateChangedEvent>(OnCooperStateChanged);
         EventBus.Subscribe<FenceStateChangedEvent>(OnFenceStateChanged);
@@ -72,6 +75,7 @@ public class EventLogger : MonoBehaviour
 
     private void UnsubscribeFromEvents()
     {
+        EventBus.Unsubscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognized);
         EventBus.Unsubscribe<CooperStateChangedEvent>(OnCooperStateChanged);
         EventBus.Unsubscribe<FenceStateChangedEvent>(OnFenceStateChanged);
         EventBus.Unsubscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
@@ -186,6 +190,18 @@ public class EventLogger : MonoBehaviour
     #endregion
 
     #region Event Handlers
+
+    private void OnVoicePhraseRecognized(VoicePhraseRecognizedEvent e)
+    {
+        if (string.IsNullOrEmpty(e.Phrase)) return;
+
+        string lower = e.Phrase.ToLower().Trim();
+        if (lower == "debug" || lower == "the bug" || lower == "d bug")
+        {
+            logToConsole = !logToConsole;
+            Debug.Log($"[EventLogger] Debug logging toggled: {(logToConsole ? "ON" : "OFF")}");
+        }
+    }
 
     private void OnCooperStateChanged(CooperStateChangedEvent e)
     {
