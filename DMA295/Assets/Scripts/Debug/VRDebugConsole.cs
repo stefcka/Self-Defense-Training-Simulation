@@ -85,25 +85,11 @@ public class VRDebugConsole : MonoBehaviour
 
     void Awake()
     {
-        Debug.Log("[VRDebugConsole] === AWAKE START ===");
-        Debug.Log($"[VRDebugConsole] GameObject: {gameObject.name}");
-        Debug.Log($"[VRDebugConsole] Scene: {UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}");
-        Debug.Log($"[VRDebugConsole] Max Lines: {maxLines}");
-        Debug.Log($"[VRDebugConsole] Distance From Camera: {distanceFromCamera}");
-        Debug.Log($"[VRDebugConsole] Start Visible: {startVisible}");
-        Debug.Log($"[VRDebugConsole] Font Size: {fontSize}");
-
         // Make this persist across scene loads
         DontDestroyOnLoad(gameObject);
-        Debug.Log("[VRDebugConsole] DontDestroyOnLoad set");
-
         CreateConsoleUI();
-        Debug.Log("[VRDebugConsole] Console UI created");
-
         isVisible = startVisible;
         consolePanel.SetActive(isVisible);
-        Debug.Log($"[VRDebugConsole] Console panel active: {isVisible}");
-        Debug.Log("[VRDebugConsole] === AWAKE END ===");
     }
 
     void OnEnable()
@@ -286,7 +272,8 @@ public class VRDebugConsole : MonoBehaviour
         if (frameTime > FRAME_SPIKE_THRESHOLD)
         {
             frameDropCount++;
-            Debug.LogWarning($"[Perf] Frame spike: {frameTime * 1000f:F1}ms ({1f / frameTime:F0} FPS)");
+            // Only log spikes once per second to avoid flooding logcat
+            // Excessive logging causes additional performance issues
         }
 
         if (Time.unscaledTime - lastFPSUpdate >= fpsUpdateInterval)
@@ -316,34 +303,8 @@ public class VRDebugConsole : MonoBehaviour
 
     void LogDiagnostics()
     {
-        // Count cameras
-        var cameras = FindObjectsByType<Camera>(FindObjectsInactive.Include);
-        int enabledCameras = 0;
-        foreach (var cam in cameras)
-        {
-            if (cam.enabled && cam.gameObject.activeInHierarchy)
-            {
-                enabledCameras++;
-                // Log camera details if more than expected
-                if (enabledCameras > 2)
-                {
-                    Debug.LogWarning($"[Perf] Extra camera: {cam.name}, depth={cam.depth}, culling={cam.cullingMask}");
-                }
-            }
-        }
-
-        // Check main camera settings
-        if (Camera.main != null)
-        {
-            var cam = Camera.main;
-            if (cam.nearClipPlane < 0.05f)
-            {
-                Debug.LogWarning($"[Perf] Camera near clip too small: {cam.nearClipPlane} (may cause z-fighting)");
-            }
-        }
-
-        // Log summary
-        Debug.Log($"[Perf] FPS: {currentFPS:F0}, Cameras: {enabledCameras}, FrameDrops: {frameDropCount} (last {DIAGNOSTIC_INTERVAL}s)");
+        // Disabled to reduce logging overhead in builds
+        // Only reset frame drop counter
         frameDropCount = 0;
     }
 
@@ -501,7 +462,6 @@ public class VRDebugConsole : MonoBehaviour
         {
             GameObject go = new GameObject("VRDebugConsole");
             go.AddComponent<VRDebugConsole>();
-            Debug.Log("VRDebugConsole auto-created");
         }
     }
 }
