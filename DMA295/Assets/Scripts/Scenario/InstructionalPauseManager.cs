@@ -693,6 +693,19 @@ public class InstructionalPauseManager : MonoBehaviour
         currentPauseId = pause.Id;
         triggeredPauses.Add(pause.Id);
 
+        // Ensure ScanGuideOrb exists for scanning tutorial (must be before event publish)
+        if (pause.Id == "scanning_start")
+        {
+            ScanGuideOrb.EnsureInstance();
+        }
+
+        // Publish pause started event
+        EventBus.Publish(new InstructionalPauseStartedEvent
+        {
+            PauseId = pause.Id,
+            Message = pause.Title
+        });
+
         // Freeze time if specified (before showing panel)
         if (pause.FreezeTime)
         {
@@ -735,7 +748,7 @@ public class InstructionalPauseManager : MonoBehaviour
         }
         else if (pause.Phase == PausePhase.Followup)
         {
-            promptOverride = "Say \"CONTINUE\" or press any button";
+            promptOverride = "Say \"CONTINUE\"";
         }
 
         // Show pause via InstructionPanel

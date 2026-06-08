@@ -56,7 +56,7 @@ public class CriminalNPC : NPCBase
     [SerializeField] private float timeBetweenLines = 1f; // Pause between voice lines (1 second)
 
     [Header("Phase 3 Settings")]
-    [SerializeField] private float phase3ApproachSpeed = 2.5f;  // Running at player
+    [SerializeField] private float phase3ApproachSpeed = 1.5f;  // Running at player (slower to allow player to hit)
     [SerializeField] private float staggerDuration = 1.5f;      // How long to stagger after being pushed
     [SerializeField] private float fleeSpeed = 2f;              // Speed when fleeing to exit
     [SerializeField] private float minStrikeForce = 1.5f;       // Minimum force required for palm strike to register
@@ -410,6 +410,13 @@ public class CriminalNPC : NPCBase
         criminalState = newState;
         stateTimer = 0f;
         ChangeState(newState.ToString());
+
+        // Immediately stop audio when entering BackingOff
+        if (newState == CriminalState.BackingOff)
+        {
+            StopSpeaking();
+            Debug.Log("[CriminalNPC] SetState: Stopped audio for BackingOff");
+        }
     }
 
     #region State Updates
@@ -737,6 +744,13 @@ public class CriminalNPC : NPCBase
         // Check distance to player
         float distance = GetDistanceToPlayer();
 
+        // Log hand tracking periodically during approach
+        if (Time.frameCount % 90 == 0)
+        {
+            Debug.Log($"[TRACE1][CriminalNPC] Phase3_Approaching: dist to player={distance:F2}m, confrontation at {confrontationDistance}m");
+            LogHandPositions();
+        }
+
         // When we get close, stop and threaten
         if (distance <= confrontationDistance)
         {
@@ -773,10 +787,11 @@ public class CriminalNPC : NPCBase
             PlayPhase3ThreatAudio();
         }
 
-        // Log waiting status periodically
-        if (Time.frameCount % 120 == 0)
+        // Log waiting status and hand positions periodically
+        if (Time.frameCount % 60 == 0)
         {
             Debug.Log($"[TRACE1][CriminalNPC] Phase3_Threatening: Waiting for palm strike... PushDetector exists: {PushGestureDetector.Instance != null}");
+            LogHandPositions();
         }
 
         // Stay here until player palm strikes us
@@ -908,17 +923,22 @@ public class CriminalNPC : NPCBase
             return;
         }
 
+        // Log hand positions at time of push detection
+        Debug.Log($"[TRACE1][CriminalNPC] Push detected - checking if strike connects...");
+        LogHandPositions();
+
         // Check if the strike actually hit the criminal
         if (!CheckStrikeHit(out Vector3 hitHandPos))
         {
-            Debug.Log($"[TRACE1][CriminalNPC] Palm strike missed - hands not close enough to criminal");
+            Debug.Log($"[TRACE1][CriminalNPC] Palm strike MISSED - hands not close enough to criminal (need <{hitDetectionRadius}m)");
             return;
         }
 
         // Check if strike force meets minimum threshold
         if (e.Force < minStrikeForce)
         {
-            Debug.Log($"[TRACE1][CriminalNPC] Palm strike too weak! Force={e.Force:F2}, required={minStrikeForce:F2}");
+            Debug.Log($"[TRACE1][CriminalNPC] Palm strike too WEAK! Force={e.Force:F2}, required={minStrikeForce:F2}");
+            Debug.Log($"[TRACE1][CriminalNPC] TIP: Strike faster or use both hands for more force");
             return;
         }
 
@@ -1094,6 +1114,34 @@ public class CriminalNPC : NPCBase
     #endregion
 
     #region Helpers
+
+    /// <summary>
+    /// Logs detailed hand tracking information for debugging hit detection.
+    /// </summary>
+    private void LogHandPositions()
+    {
+        if (HandTrackingState.Instance == null)
+        {
+            Debug.Log("[TRACE1][CriminalNPC] HandTrackingState is NULL - cannot track hands");
+            return;
+        }
+
+        Vector3 criminalTargetPos = transform.position + Vector3.up * 1.5f;
+        var leftHand = HandTrackingState.Instance.Left;
+        var rightHand = HandTrackingState.Instance.Right;
+
+        string leftStatus = leftHand.IsTracked
+            ? $"TRACKED at {leftHand.WristPosition}, dist={Vector3.Distance(leftHand.WristPosition, criminalTargetPos):F2}m"
+            : "NOT TRACKED";
+        string rightStatus = rightHand.IsTracked
+            ? $"TRACKED at {rightHand.WristPosition}, dist={Vector3.Distance(rightHand.WristPosition, criminalTargetPos):F2}m"
+            : "NOT TRACKED";
+
+        Debug.Log($"[TRACE1][CriminalNPC] Criminal at {transform.position}, target zone at {criminalTargetPos}");
+        Debug.Log($"[TRACE1][CriminalNPC] Left hand: {leftStatus}");
+        Debug.Log($"[TRACE1][CriminalNPC] Right hand: {rightStatus}");
+        Debug.Log($"[TRACE1][CriminalNPC] Hit radius threshold: {hitDetectionRadius}m, Min strike force: {minStrikeForce}");
+    }
 
     private void CalculateBackOffPosition()
     {

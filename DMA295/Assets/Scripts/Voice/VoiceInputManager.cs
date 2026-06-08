@@ -285,6 +285,7 @@ public class VoiceInputManager : MonoBehaviour
         if (customKeywords != null && customKeywords.Length > 0)
         {
             instructionKeywords = customKeywords;
+            Debug.Log($"[VoiceInput] Keywords set to: [{string.Join(", ", customKeywords)}]");
         }
 
         // Ensure voice is activated
@@ -413,9 +414,10 @@ public class VoiceInputManager : MonoBehaviour
         // In Keyword mode, check for keyword matches and fire dedicated event
         if (currentMode == VoiceMode.Keyword)
         {
+            Debug.Log($"[TRACE1][VoiceInput] Checking phrase \"{phrase}\" against keywords: [{string.Join(", ", instructionKeywords)}]");
             if (ContainsKeyword(phrase, out string matchedKeyword))
             {
-                Debug.Log($"[VoiceInput] KEYWORD DETECTED: \"{matchedKeyword}\" in phrase \"{phrase}\"");
+                Debug.Log($"[TRACE1][VoiceInput] KEYWORD DETECTED: \"{matchedKeyword}\" in phrase \"{phrase}\"");
                 OnKeywordDetected?.Invoke(matchedKeyword);
 
                 // Also publish as event for systems that don't subscribe directly

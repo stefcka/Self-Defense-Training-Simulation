@@ -4,16 +4,18 @@ using UnityEngine.AI;
 /// <summary>
 /// Homeless NPC - Phase 1 social violence antagonist.
 ///
-/// Per TDD Section 4.3.2:
-/// States: Enter -> NoticeOldLady -> Harassment -> Escalate/DeEscalate ->
+/// States: Enter -> ApproachPlayer -> Harassment -> Escalate/DeEscalate ->
 ///         FaceSavingExit -> ReEscalate -> Wander -> Despawn
+///
+/// The homeless NPC approaches and harasses the player directly, asking for money.
+/// Player can respond with "I don't have any money" to make them back off.
 /// </summary>
 public class HomelessNPC : NPCBase
 {
     public enum HomelessState
     {
         Enter,
-        NoticeOldLady,
+        ApproachPlayer,  // Walking toward player
         Harassment,
         Escalate,
         DeEscalate,
@@ -28,18 +30,17 @@ public class HomelessNPC : NPCBase
     [SerializeField] private float walkSpeed = 1.8f; // Fast, erratic
     [SerializeField] private float harassmentDuration = 30f;
     [SerializeField] private float faceSavingExitWindow = 10f;
+    [SerializeField] private float approachDistance = 4f; // Distance to trigger harassment
 
     [Header("References")]
     [SerializeField] private Transform exitPoint;
     [SerializeField] private NavMeshAgent navAgent;
-    [SerializeField] private OldLadyNPC oldLady;
 
     [Header("State")]
     [SerializeField] private HomelessState homelessState = HomelessState.Enter;
 
     [Header("Voice Lines")]
-    [SerializeField] private AudioClip[] hallucinationMuttering;
-    [SerializeField] private AudioClip[] harassmentLines;
+    [SerializeField] private AudioClip[] approachLines;   // Used during Enter and Harassment
     [SerializeField] private AudioClip[] escalatedLines;
 
     private float stateTimer = 0f;
@@ -86,10 +87,6 @@ public class HomelessNPC : NPCBase
     {
         base.Start();
 
-        // Find Old Lady
-        if (oldLady == null)
-            oldLady = FindAnyObjectByType<OldLadyNPC>();
-
         // Find exit point
         if (exitPoint == null)
         {
@@ -118,18 +115,11 @@ public class HomelessNPC : NPCBase
             return;
         }
 
-        // Load muttering audio
-        if (hallucinationMuttering == null || hallucinationMuttering.Length == 0)
+        // Load approach lines (used for both entering and harassment)
+        if (approachLines == null || approachLines.Length == 0)
         {
-            hallucinationMuttering = NPCAudioLoader.Instance.GetHomelessMuttering();
-            Debug.Log($"[HomelessNPC] Loaded {hallucinationMuttering?.Length ?? 0} muttering clips.");
-        }
-
-        // Load harassment lines (using approach lines)
-        if (harassmentLines == null || harassmentLines.Length == 0)
-        {
-            harassmentLines = NPCAudioLoader.Instance.GetHomelessApproach();
-            Debug.Log($"[HomelessNPC] Loaded {harassmentLines?.Length ?? 0} harassment/approach clips.");
+            approachLines = NPCAudioLoader.Instance.GetHomelessApproach();
+            Debug.Log($"[HomelessNPC] Loaded {approachLines?.Length ?? 0} approach clips.");
         }
 
         // Load escalated lines
@@ -141,7 +131,7 @@ public class HomelessNPC : NPCBase
 
         // Summary of audio setup
         Debug.Log($"[HomelessNPC] Audio setup complete - AudioSource: {(audioSource != null ? $"OK (vol={audioSource.volume})" : "MISSING!")}, " +
-                  $"Muttering: {hallucinationMuttering?.Length ?? 0}, Approach: {harassmentLines?.Length ?? 0}, Escalation: {escalatedLines?.Length ?? 0}");
+                  $"Approach: {approachLines?.Length ?? 0}, Escalation: {escalatedLines?.Length ?? 0}");
     }
 
     private void OnDestroy()
@@ -152,7 +142,19 @@ public class HomelessNPC : NPCBase
 
     public override void Activate()
     {
+        Debug.Log($"[TRACE1][HomelessNPC] Activate() called. Position: {transform.position}, Scale: {transform.localScale}");
+
         base.Activate();
+
+        // Ensure playerHead is found
+        if (playerHead == null)
+        {
+            Debug.LogWarning("[TRACE1][HomelessNPC] playerHead is NULL at Activate");
+        }
+        else
+        {
+            Debug.Log($"[TRACE1][HomelessNPC] playerHead found: {playerHead.name} at {playerHead.position}");
+        }
 
         // Ensure NavMeshAgent is ready
         if (navAgent != null)
@@ -162,18 +164,26 @@ public class HomelessNPC : NPCBase
 
             if (!navAgent.isOnNavMesh)
             {
-                Debug.LogWarning($"[HomelessNPC] NavMeshAgent not on NavMesh at position {transform.position}. Attempting to warp...");
+                Debug.LogWarning($"[TRACE1][HomelessNPC] NavMeshAgent not on NavMesh at position {transform.position}. Attempting to warp...");
                 // Try to place on nearest NavMesh point
                 UnityEngine.AI.NavMeshHit hit;
                 if (UnityEngine.AI.NavMesh.SamplePosition(transform.position, out hit, 5f, UnityEngine.AI.NavMesh.AllAreas))
                 {
                     navAgent.Warp(hit.position);
-                    Debug.Log($"[HomelessNPC] Warped to NavMesh at {hit.position}");
+                    Debug.Log($"[TRACE1][HomelessNPC] Warped to NavMesh at {hit.position}");
+                }
+                else
+                {
+                    Debug.LogError($"[TRACE1][HomelessNPC] Could not find NavMesh position within 5m of {transform.position}");
                 }
             }
         }
+        else
+        {
+            Debug.LogError("[TRACE1][HomelessNPC] navAgent is NULL at Activate!");
+        }
 
-        Debug.Log($"[HomelessNPC] Activated at {transform.position}. NavAgent: {navAgent != null}, OnNavMesh: {navAgent?.isOnNavMesh}, OldLady: {oldLady != null}, isStopped: {navAgent?.isStopped}");
+        Debug.Log($"[TRACE1][HomelessNPC] Activated at {transform.position}. NavAgent: {navAgent != null}, OnNavMesh: {navAgent?.isOnNavMesh}, isStopped: {navAgent?.isStopped}");
 
         SetState(HomelessState.Enter);
     }
@@ -193,8 +203,8 @@ public class HomelessNPC : NPCBase
             case HomelessState.Enter:
                 UpdateEnter();
                 break;
-            case HomelessState.NoticeOldLady:
-                UpdateNoticeOldLady();
+            case HomelessState.ApproachPlayer:
+                UpdateApproachPlayer();
                 break;
             case HomelessState.Harassment:
                 UpdateHarassment();
@@ -244,50 +254,54 @@ public class HomelessNPC : NPCBase
             playerSaidNoMoney = false;
         }
 
+        // Immediate visual feedback when backing off
+        if (newState == HomelessState.BackOff)
+        {
+            // Stop movement instantly
+            if (navAgent != null)
+            {
+                navAgent.isStopped = true;
+                navAgent.velocity = Vector3.zero;
+                navAgent.ResetPath();
+            }
+            Debug.Log("[HomelessNPC] BackOff: Stopped movement immediately");
+        }
+
         ChangeState(newState.ToString());
     }
 
     private bool _loggedEnterState = false;
     private void UpdateEnter()
     {
-        // Try to find old lady if not yet found
-        if (oldLady == null)
-        {
-            oldLady = FindAnyObjectByType<OldLadyNPC>();
-            if (oldLady != null)
-            {
-                Debug.Log("[HomelessNPC] Found OldLady during UpdateEnter");
-            }
-        }
-
-        // Walk erratically, muttering to hallucination
+        // Walk toward player, muttering
         if (navAgent != null && navAgent.isOnNavMesh)
         {
             navAgent.isStopped = false;
             navAgent.speed = walkSpeed;
 
-            // Head toward bus stop area (in front of old lady, not behind hedge)
-            if (oldLady != null)
+            // Head toward player
+            if (playerHead != null)
             {
-                // Approach from in front of old lady (along sidewalk, Z direction)
-                // Use forward direction from old lady to stay on sidewalk
-                Vector3 targetPos = oldLady.transform.position + oldLady.transform.forward * 2f;
-
-                // Keep target on ground level (Y = old lady Y to stay on sidewalk)
-                targetPos.y = oldLady.transform.position.y;
+                Vector3 targetPos = playerHead.position;
+                targetPos.y = transform.position.y; // Stay on ground level
 
                 navAgent.SetDestination(targetPos);
 
                 if (!_loggedEnterState)
                 {
-                    Debug.Log($"[HomelessNPC] Enter state - moving to {targetPos} (in front of old lady), speed: {walkSpeed}");
+                    Debug.Log($"[HomelessNPC] Enter state - approaching player at {targetPos}, speed: {walkSpeed}");
                     _loggedEnterState = true;
                 }
             }
-            else if (!_loggedEnterState)
+            else
             {
-                Debug.LogWarning("[HomelessNPC] Enter state - OldLady is NULL, cannot navigate toward her");
-                _loggedEnterState = true;
+                // Player not found - walk forward
+                navAgent.SetDestination(transform.position + transform.forward * 10f);
+                if (!_loggedEnterState)
+                {
+                    Debug.LogWarning("[HomelessNPC] Enter state - playerHead not found, walking forward");
+                    _loggedEnterState = true;
+                }
             }
         }
         else if (navAgent != null && !navAgent.isOnNavMesh && !_loggedEnterState)
@@ -296,37 +310,31 @@ public class HomelessNPC : NPCBase
             _loggedEnterState = true;
         }
 
-        // Play muttering audio
-        if (!IsSpeaking && hallucinationMuttering != null && hallucinationMuttering.Length > 0)
+        // Play approach audio while entering
+        if (!IsSpeaking && approachLines != null && approachLines.Length > 0)
         {
-            Speak(hallucinationMuttering[Random.Range(0, hallucinationMuttering.Length)]);
+            Speak(approachLines[Random.Range(0, approachLines.Length)]);
         }
 
-        // Transition when close to old lady
-        if (oldLady != null)
+        // Transition when close to player
+        if (playerHead != null)
         {
-            float dist = Vector3.Distance(transform.position, oldLady.transform.position);
-            if (dist < 4f)
+            float dist = Vector3.Distance(transform.position, playerHead.position);
+            if (dist < approachDistance)
             {
-                Debug.Log($"[HomelessNPC] Close to OldLady (dist: {dist:F1}m), transitioning to NoticeOldLady");
-                SetState(HomelessState.NoticeOldLady);
+                Debug.Log($"[HomelessNPC] Close to player (dist: {dist:F1}m), transitioning to ApproachPlayer");
+                SetState(HomelessState.ApproachPlayer);
             }
         }
     }
 
-    private void UpdateNoticeOldLady()
+    private void UpdateApproachPlayer()
     {
-        // Stop and turn toward old lady
+        // Stop and turn toward player
         if (navAgent != null)
             navAgent.isStopped = true;
 
-        if (oldLady != null)
-        {
-            Vector3 lookDir = oldLady.transform.position - transform.position;
-            lookDir.y = 0;
-            transform.rotation = Quaternion.Slerp(transform.rotation,
-                Quaternion.LookRotation(lookDir), Time.deltaTime * 3f);
-        }
+        LookAtPlayer();
 
         if (stateTimer > 1.5f)
         {
@@ -339,28 +347,48 @@ public class HomelessNPC : NPCBase
         harassmentTimer += Time.deltaTime;
 
         // Initialize approach line index on first entry
-        if (!hasStartedApproachLines && harassmentLines.Length > 0)
+        if (!hasStartedApproachLines)
         {
-            currentApproachLineIndex = harassmentLines.Length - 1; // Start with last line (index 2 = line 3)
+            if (approachLines != null && approachLines.Length > 0)
+            {
+                currentApproachLineIndex = approachLines.Length - 1; // Start with last line (index 2 = line 3)
+                Debug.Log($"[HomelessNPC] Starting approach lines from index {currentApproachLineIndex} (line {currentApproachLineIndex + 1})");
+            }
+            else
+            {
+                currentApproachLineIndex = 0; // No lines - set to 0 so we don't exit immediately
+                Debug.LogWarning("[HomelessNPC] No harassment lines loaded - will rely on timer for state transition");
+            }
             hasStartedApproachLines = true;
-            Debug.Log($"[HomelessNPC] Starting approach lines from index {currentApproachLineIndex} (line {currentApproachLineIndex + 1})");
         }
 
-        // Move toward old lady occasionally
-        if (navAgent != null && oldLady != null)
+        // Move toward player, maintaining harassment distance
+        if (navAgent != null && playerHead != null)
         {
             navAgent.isStopped = false;
-            float targetDist = 2f + Mathf.Sin(Time.time) * 0.5f; // Varies distance
-            Vector3 targetPos = oldLady.transform.position +
-                (transform.position - oldLady.transform.position).normalized * targetDist;
+            float targetDist = 1.5f + Mathf.Sin(Time.time) * 0.3f; // Varies distance (closer than before)
+            Vector3 targetPos = playerHead.position +
+                (transform.position - playerHead.position).normalized * targetDist;
+            targetPos.y = transform.position.y; // Stay on ground
             navAgent.SetDestination(targetPos);
+
+            // Face the player
+            LookAtPlayer();
         }
 
         // Play harassment lines sequentially (3 -> 2 -> 1)
-        if (!IsSpeaking && harassmentLines.Length > 0 && stateTimer > 3f && currentApproachLineIndex >= 0)
+        // Log audio state periodically for debugging
+        if (Time.frameCount % 60 == 0)
         {
-            Debug.Log($"[HomelessNPC] Playing approach line {currentApproachLineIndex + 1} (index {currentApproachLineIndex})");
-            Speak(harassmentLines[currentApproachLineIndex]);
+            Debug.Log($"[TRACE1][HomelessNPC] Audio check - IsSpeaking={IsSpeaking}, lines={approachLines?.Length ?? 0}, " +
+                      $"timer={stateTimer:F1}s, lineIndex={currentApproachLineIndex}, audioSource={(audioSource != null ? (audioSource.isPlaying ? "PLAYING" : "idle") : "NULL")}");
+        }
+
+        if (!IsSpeaking && approachLines != null && approachLines.Length > 0 && stateTimer > 3f && currentApproachLineIndex >= 0)
+        {
+            AudioClip clip = approachLines[currentApproachLineIndex];
+            Debug.Log($"[TRACE1][HomelessNPC] Playing approach line {currentApproachLineIndex + 1} (index {currentApproachLineIndex}) - clip={(clip != null ? clip.name : "NULL")}, length={(clip != null ? clip.length : 0):F1}s");
+            Speak(clip);
             currentApproachLineIndex--;
             stateTimer = 0f;
         }
@@ -388,7 +416,9 @@ public class HomelessNPC : NPCBase
         }
 
         // Self-resolve after timeout or all lines played
-        if (harassmentTimer > harassmentDuration || (currentApproachLineIndex < 0 && !IsSpeaking))
+        // Only exit early if we had lines to play and finished them all
+        bool finishedAllLines = approachLines != null && approachLines.Length > 0 && currentApproachLineIndex < 0 && !IsSpeaking;
+        if (harassmentTimer > harassmentDuration || finishedAllLines)
         {
             SetState(HomelessState.SelfResolve);
         }
@@ -416,10 +446,17 @@ public class HomelessNPC : NPCBase
         // Begin disengaging
         SetAnimatorBool("IsAgitated", false);
 
-        // Turn partially away
-        Vector3 awayDir = (transform.position - oldLady.transform.position).normalized;
-        transform.rotation = Quaternion.Slerp(transform.rotation,
-            Quaternion.LookRotation(awayDir), Time.deltaTime * 2f);
+        // Turn partially away from player
+        if (playerHead != null)
+        {
+            Vector3 awayDir = (transform.position - playerHead.position).normalized;
+            awayDir.y = 0;
+            if (awayDir.sqrMagnitude > 0.01f)
+            {
+                transform.rotation = Quaternion.Slerp(transform.rotation,
+                    Quaternion.LookRotation(awayDir), Time.deltaTime * 2f);
+            }
+        }
 
         if (stateTimer > 2f)
         {
@@ -430,13 +467,14 @@ public class HomelessNPC : NPCBase
     private void UpdateFaceSavingExit()
     {
         // Walking away slowly, muttering
-        if (navAgent != null)
+        if (navAgent != null && playerHead != null)
         {
             navAgent.isStopped = false;
             navAgent.speed = walkSpeed * 0.5f;
 
-            Vector3 awayPos = transform.position +
-                (transform.position - oldLady.transform.position).normalized * 5f;
+            Vector3 awayDir = (transform.position - playerHead.position).normalized;
+            awayDir.y = 0;
+            Vector3 awayPos = transform.position + awayDir * 5f;
             navAgent.SetDestination(awayPos);
         }
 
@@ -501,14 +539,17 @@ public class HomelessNPC : NPCBase
             }
 
             // Only check arrival after path is computed and we've been walking for at least 1 second
-            bool reachedExit = !navAgent.pathPending && navAgent.hasPath && stateTimer > 1f && navAgent.remainingDistance < 1f;
+            bool reachedExit = !navAgent.pathPending && stateTimer > 1f && navAgent.remainingDistance < 1.5f;
             if (reachedExit)
             {
-                // Wait for audio to finish before exiting
-                if (IsSpeaking)
+                // Stop the agent to prevent walking in place
+                navAgent.isStopped = true;
+                navAgent.velocity = Vector3.zero;
+
+                // Stop any playing audio
+                if (audioSource != null && audioSource.isPlaying)
                 {
-                    navAgent.isStopped = true;
-                    return;
+                    audioSource.Stop();
                 }
 
                 Debug.Log("[HomelessNPC] Reached exit point - despawning");
@@ -582,6 +623,17 @@ public class HomelessNPC : NPCBase
             transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, Time.deltaTime * 5f);
         }
 
+        // Brief "startled" pause for 0.5s - NPC stands frozen before moving
+        // This makes the reaction visible to the player
+        if (stateTimer < 0.5f)
+        {
+            if (navAgent != null)
+            {
+                navAgent.isStopped = true;
+            }
+            return; // Stay frozen for 0.5s
+        }
+
         // If already at safe distance OR been trying for too long, just exit
         if (distToPlayer >= 2f || stateTimer > 3f)
         {
@@ -594,10 +646,11 @@ public class HomelessNPC : NPCBase
             return;
         }
 
-        // Move away from player to reach 2m distance
+        // Move away from player to reach 2m distance (faster backoff)
         if (navAgent != null && navAgent.isOnNavMesh)
         {
             navAgent.isStopped = false;
+            navAgent.speed = walkSpeed * 1.5f; // Back off faster than normal walk
             Vector3 awayFromPlayer = (transform.position - playerHead.position).normalized;
             awayFromPlayer.y = 0;
             Vector3 targetPos = playerHead.position + awayFromPlayer * 2.5f;
@@ -654,13 +707,23 @@ public class HomelessNPC : NPCBase
 
         if (isNoMoneyPhrase)
         {
-            Debug.Log($"[HomelessNPC] Detected 'no money' phrase from voice: \"{e.Phrase}\" - setting playerSaidNoMoney=true");
+            Debug.Log($"[HomelessNPC] Detected 'no money' phrase from voice: \"{e.Phrase}\" - stopping audio and transitioning to BackOff");
+
+            // Immediately stop any playing audio
+            if (audioSource != null && audioSource.isPlaying)
+            {
+                audioSource.Stop();
+                Debug.Log("[HomelessNPC] Stopped audio immediately");
+            }
+
             playerSaidNoMoney = true;
 
-            // If in Enter or NoticeOldLady state, transition directly to BackOff
-            if (homelessState == HomelessState.Enter || homelessState == HomelessState.NoticeOldLady)
+            // Transition to BackOff immediately from any active state
+            if (homelessState != HomelessState.BackOff &&
+                homelessState != HomelessState.Wander &&
+                homelessState != HomelessState.SelfResolve)
             {
-                Debug.Log($"[HomelessNPC] Early 'no money' response - transitioning to BackOff from {homelessState}");
+                Debug.Log($"[HomelessNPC] Transitioning to BackOff from {homelessState}");
                 SetState(HomelessState.BackOff);
             }
         }

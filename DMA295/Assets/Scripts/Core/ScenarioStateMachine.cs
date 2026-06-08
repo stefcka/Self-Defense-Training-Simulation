@@ -34,7 +34,7 @@ public class ScenarioStateMachine : MonoBehaviour
     [SerializeField] private float pedestrianMinDuration = 10f;
     [SerializeField] private float oldLadyArrivalMinDuration = 10f;
     [SerializeField] private float phase1MinDuration = 30f;
-    [SerializeField] private float phase1ResolutionMinDuration = 10f;
+    [SerializeField] private float phase1ResolutionMinDuration = 1f; // Reduced from 10f - no need for long delay
     [SerializeField] private float phase2EntryMinDuration = 10f;
     [SerializeField] private float phase2InterviewMinDuration = 5f;
     [SerializeField] private float phase2ApproachMinDuration = 15f;
@@ -111,14 +111,58 @@ public class ScenarioStateMachine : MonoBehaviour
         }
         else if (phrase.Contains("skip scenario") || phrase.Contains("skip"))
         {
-            Debug.Log("[ScenarioStateMachine] Skip command detected - jumping to Phase2_CriminalEntry");
-            SkipToPhase2();
+            Debug.Log("[ScenarioStateMachine] Skip command detected - spawning homeless");
+            SkipToPhase1();
         }
     }
 
     /// <summary>
-    /// Skips to Phase 2 Instructions.
+    /// Skips directly to Phase 1 Social Violence (spawns homeless NPC immediately).
     /// Used for testing or when player says "skip scenario".
+    /// </summary>
+    public void SkipToPhase1()
+    {
+        Debug.Log("[TRACE1][ScenarioStateMachine] SkipToPhase1 called");
+
+        bool pauseManagerExists = InstructionalPauseManager.Instance != null;
+        bool wasPaused = pauseManagerExists && InstructionalPauseManager.Instance.IsPaused;
+        Debug.Log($"[TRACE1][ScenarioStateMachine] SkipToPhase1 - pauseManager={pauseManagerExists}, wasPaused={wasPaused}");
+
+        // Properly dismiss any active instructional pause (clears isPaused flag)
+        if (pauseManagerExists && wasPaused)
+        {
+            Debug.Log("[TRACE1][ScenarioStateMachine] Calling ResumePause");
+            InstructionalPauseManager.Instance.ResumePause();
+        }
+        else if (InstructionPanel.Instance != null)
+        {
+            Debug.Log("[TRACE1][ScenarioStateMachine] Calling HidePanel (no active pause)");
+            InstructionPanel.Instance.HidePanel();
+        }
+
+        // Clear triggered pauses for Phase1_SocialViolence so they show again if needed
+        if (pauseManagerExists)
+        {
+            Debug.Log("[TRACE1][ScenarioStateMachine] Clearing pauses for Phase1_SocialViolence");
+            InstructionalPauseManager.Instance.ClearPausesForState(ScenarioState.Phase1_SocialViolence);
+            Debug.Log($"[TRACE1][ScenarioStateMachine] After clear - isPaused={InstructionalPauseManager.Instance.IsPaused}");
+        }
+
+        // Reset countdown
+        scenarioStartTime = Time.time;
+        currentCountdown = countdownDuration;
+        countdownRunning = true;
+
+        Debug.Log("[TRACE1][ScenarioStateMachine] About to TransitionTo Phase1_SocialViolence");
+        // Transition directly to Phase 1 Social Violence (spawns homeless immediately)
+        TransitionTo(ScenarioState.Phase1_SocialViolence);
+
+        Debug.Log("[ScenarioStateMachine] Skipped to Phase 1 - homeless spawning.");
+    }
+
+    /// <summary>
+    /// Skips to Phase 2 Instructions.
+    /// Used for testing or when player says "skip phase 2".
     /// </summary>
     public void SkipToPhase2()
     {
@@ -381,8 +425,10 @@ public class ScenarioStateMachine : MonoBehaviour
     /// </summary>
     public void AdvanceToNextState()
     {
+        Debug.Log($"[TRACE1][ScenarioStateMachine] AdvanceToNextState called. CurrentState={currentState}");
         if (nextStates.TryGetValue(currentState, out ScenarioState next))
         {
+            Debug.Log($"[TRACE1][ScenarioStateMachine] Advancing: {currentState} -> {next}");
             TransitionTo(next);
         }
         else

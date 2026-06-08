@@ -726,7 +726,12 @@ public class InstructionPanel : MonoBehaviour
             string[] keywords = hasNextSlide
                 ? new[] { "start", "scenario", "skip", "next", "slide", "phase", "three", "restart" }
                 : new[] { "start", "scenario", "skip", "continue", "phase", "three", "restart" };
+            Debug.Log($"[TRACE1][InstructionPanel] Entering keyword mode for '{title}' with keywords: [{string.Join(", ", keywords)}]");
             VoiceInputManager.Instance.EnterKeywordMode(keywords);
+        }
+        else
+        {
+            Debug.LogWarning("[TRACE1][InstructionPanel] VoiceInputManager.Instance is NULL - voice commands will not work!");
         }
 
         isShowing = true;

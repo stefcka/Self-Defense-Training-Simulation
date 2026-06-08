@@ -127,7 +127,7 @@ public class NPCManager : MonoBehaviour
         switch (e.NewState)
         {
             case ScenarioState.Pedestrian:
-                Debug.Log("[NPCManager] Spawning Pedestrian...");
+                Debug.Log($"[TRACE1][NPCManager] Pedestrian state entered. Prefab={(pedestrianPrefab != null ? pedestrianPrefab.name : "NULL")}, SpawnPoint={(pedestrianSpawn != null ? pedestrianSpawn.name : "NULL")}");
                 SpawnNPC(NPCType.Pedestrian);
                 break;
 
@@ -137,6 +137,9 @@ public class NPCManager : MonoBehaviour
                 break;
 
             case ScenarioState.Phase1_SocialViolence:
+                Debug.Log($"[TRACE1][NPCManager] Phase1_SocialViolence: Spawning Homeless. " +
+                          $"Prefab={(homelessPrefab != null ? homelessPrefab.name : "NULL")}, " +
+                          $"SpawnPoint={(homelessSpawn != null ? homelessSpawn.name : "NULL")}");
                 SpawnNPC(NPCType.Homeless);
                 break;
 
