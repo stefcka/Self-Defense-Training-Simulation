@@ -916,10 +916,16 @@ public class CriminalNPC : NPCBase
     {
         Debug.Log($"[TRACE1][CriminalNPC] OnPushDetected received! State={criminalState}, Force={e.Force:F2}, BothHands={e.BothHands}");
 
-        // Respond to push/strike during Phase 3 (either approaching or threatening)
-        if (criminalState != CriminalState.Phase3_Approaching && criminalState != CriminalState.Phase3_Threatening)
+        // Check which phase we're in
+        bool isPhase2State = criminalState == CriminalState.Approaching ||
+                             criminalState == CriminalState.WaitingForResponse ||
+                             criminalState == CriminalState.Escalating;
+        bool isPhase3State = criminalState == CriminalState.Phase3_Approaching ||
+                             criminalState == CriminalState.Phase3_Threatening;
+
+        if (!isPhase2State && !isPhase3State)
         {
-            Debug.Log($"[TRACE1][CriminalNPC] Ignoring push - not in Phase 3 (current: {criminalState})");
+            Debug.Log($"[TRACE1][CriminalNPC] Ignoring push - not in active state (current: {criminalState})");
             return;
         }
 
@@ -942,10 +948,6 @@ public class CriminalNPC : NPCBase
             return;
         }
 
-        Debug.Log($"[CriminalNPC] Phase3: Palm strike HIT! Force={e.Force:F2}, BothHands={e.BothHands}");
-
-        wasPushed = true;
-
         // Play hit reaction sound
         PlayHitReactionSound();
 
@@ -962,13 +964,37 @@ public class CriminalNPC : NPCBase
         }
         staggerDirection.Normalize();
 
-        // Transition to staggering
-        SetState(CriminalState.Phase3_Staggering);
-
-        // Signal that physical defense objective is complete
-        if (ScenarioStateMachine.Instance != null)
+        if (isPhase2State)
         {
-            ScenarioStateMachine.Instance.SignalStateComplete();
+            // Phase 2: Criminal reacts to hit by backing off and exiting
+            Debug.Log($"[CriminalNPC] Phase2: Hit by player! Force={e.Force:F2} - backing off and exiting");
+
+            wasPushed = true;
+
+            // Stop any current audio
+            StopSpeaking();
+
+            // Calculate back off position
+            CalculateBackOffPosition();
+
+            // Transition to backing off, then will exit
+            SetState(CriminalState.BackingOff);
+        }
+        else
+        {
+            // Phase 3: Full stagger and flee behavior
+            Debug.Log($"[CriminalNPC] Phase3: Palm strike HIT! Force={e.Force:F2}, BothHands={e.BothHands}");
+
+            wasPushed = true;
+
+            // Transition to staggering
+            SetState(CriminalState.Phase3_Staggering);
+
+            // Signal that physical defense objective is complete
+            if (ScenarioStateMachine.Instance != null)
+            {
+                ScenarioStateMachine.Instance.SignalStateComplete();
+            }
         }
     }
 
