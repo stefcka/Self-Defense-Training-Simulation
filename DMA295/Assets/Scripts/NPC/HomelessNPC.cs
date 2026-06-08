@@ -598,7 +598,7 @@ public class HomelessNPC : NPCBase
 
     private void UpdateBackOff()
     {
-        // Back off to 2m from player, facing them, then exit
+        // Back off toward exit, facing player, then leave
         if (playerHead == null)
         {
             Debug.Log("[HomelessNPC] BackOff: playerHead is null, going to Wander");
@@ -646,14 +646,88 @@ public class HomelessNPC : NPCBase
             return;
         }
 
-        // Move away from player to reach 2m distance (faster backoff)
+        // Move TOWARD EXIT, but sidestep if player is blocking the path
         if (navAgent != null && navAgent.isOnNavMesh)
         {
             navAgent.isStopped = false;
             navAgent.speed = walkSpeed * 1.5f; // Back off faster than normal walk
-            Vector3 awayFromPlayer = (transform.position - playerHead.position).normalized;
-            awayFromPlayer.y = 0;
-            Vector3 targetPos = playerHead.position + awayFromPlayer * 2.5f;
+
+            Vector3 targetPos;
+            if (exitPoint != null)
+            {
+                Vector3 toExit = (exitPoint.position - transform.position).normalized;
+                toExit.y = 0;
+                Vector3 toPlayer = (playerHead.position - transform.position).normalized;
+                toPlayer.y = 0;
+
+                // Check if player is blocking the path to exit (dot product > 0.5 means similar direction)
+                float dotProduct = Vector3.Dot(toExit, toPlayer);
+                bool playerBlockingPath = dotProduct > 0.3f && distToPlayer < 2.5f;
+
+                if (playerBlockingPath)
+                {
+                    // Player is between us and exit - sidestep first
+                    // Move perpendicular to exit direction (pick the side away from player)
+                    Vector3 perpendicular = Vector3.Cross(toExit, Vector3.up).normalized;
+
+                    // Choose the side that's further from player
+                    Vector3 sideA = transform.position + perpendicular * 2f;
+                    Vector3 sideB = transform.position - perpendicular * 2f;
+                    sideA.y = transform.position.y;
+                    sideB.y = transform.position.y;
+
+                    float distA = Vector3.Distance(sideA, playerHead.position);
+                    float distB = Vector3.Distance(sideB, playerHead.position);
+
+                    // Try preferred side first (further from player), validate it's on NavMesh with path to exit
+                    Vector3 preferredSide = distA > distB ? sideA : sideB;
+                    Vector3 alternateSide = distA > distB ? sideB : sideA;
+
+                    bool preferredValid = NavMesh.SamplePosition(preferredSide, out NavMeshHit prefHit, 2f, NavMesh.AllAreas);
+                    bool alternateValid = NavMesh.SamplePosition(alternateSide, out NavMeshHit altHit, 2f, NavMesh.AllAreas);
+
+                    // Check if preferred side has a valid path to exit (not a dead end)
+                    if (preferredValid && exitPoint != null)
+                    {
+                        NavMeshPath path = new NavMeshPath();
+                        if (!navAgent.CalculatePath(exitPoint.position, path) || path.status != NavMeshPathStatus.PathComplete)
+                        {
+                            preferredValid = false; // Would lead to dead end
+                        }
+                    }
+
+                    if (preferredValid)
+                    {
+                        targetPos = prefHit.position;
+                        Debug.Log($"[HomelessNPC] BackOff: Player blocking, sidestepping to preferred side");
+                    }
+                    else if (alternateValid)
+                    {
+                        targetPos = altHit.position;
+                        Debug.Log($"[HomelessNPC] BackOff: Player blocking, sidestepping to alternate side");
+                    }
+                    else
+                    {
+                        // Both sides blocked - just move toward exit and let NavMesh handle it
+                        targetPos = transform.position + toExit * 2f;
+                        targetPos.y = transform.position.y;
+                        Debug.Log($"[HomelessNPC] BackOff: Both sidesteps blocked, moving toward exit");
+                    }
+                }
+                else
+                {
+                    // Path is clear - move toward exit
+                    targetPos = transform.position + toExit * 2f;
+                    targetPos.y = transform.position.y;
+                }
+            }
+            else
+            {
+                // Fallback: move away from player
+                Vector3 awayFromPlayer = (transform.position - playerHead.position).normalized;
+                awayFromPlayer.y = 0;
+                targetPos = playerHead.position + awayFromPlayer * 2.5f;
+            }
 
             if (NavMesh.SamplePosition(targetPos, out NavMeshHit hit, 3f, NavMesh.AllAreas))
             {
