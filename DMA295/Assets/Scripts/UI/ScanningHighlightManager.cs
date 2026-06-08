@@ -26,7 +26,7 @@ public class ScanningHighlightManager : MonoBehaviour
     /// <summary>
     /// Number of objects required to scan before advancing from Scanning state.
     /// </summary>
-    public const int RequiredScansToAdvance = 5;
+    public const int RequiredScansToAdvance = 4;
 
     /// <summary>
     /// Total number of unique objects scanned this session (does not decrement).
@@ -178,10 +178,10 @@ public class ScanningHighlightManager : MonoBehaviour
             if (playerHead == null) return;
         }
 
-        // Update cooldown timer (no longer blocks new scans, just tracks time)
+        // Update cooldown timer (use unscaledDeltaTime so scanning works when paused)
         if (scanCooldownTimer > 0f)
         {
-            scanCooldownTimer -= Time.deltaTime;
+            scanCooldownTimer -= Time.unscaledDeltaTime;
         }
 
         Ray gazeRay = new Ray(playerHead.position, playerHead.forward);
@@ -209,7 +209,7 @@ public class ScanningHighlightManager : MonoBehaviour
             {
                 if (currentGazeTarget == hitObject)
                 {
-                    currentGazeTime += Time.deltaTime;
+                    currentGazeTime += Time.unscaledDeltaTime;
 
                     // Show gaze progress indicator
                     UpdateGazeProgressIndicator(hitObject, currentGazeTime / gazeActivationTime);
@@ -412,7 +412,7 @@ public class ScanningHighlightManager : MonoBehaviour
         foreach (var kvp in highlightedObjects)
         {
             var highlight = kvp.Value;
-            highlight.Timer += Time.deltaTime;
+            highlight.Timer += Time.unscaledDeltaTime;
 
             float emission = 0f;
 
