@@ -565,7 +565,12 @@ public class InstructionalPauseManager : MonoBehaviour
         {
             Id = "game_end",
             Title = "Good Work",
-            Content = "Congratulations on reaching the end of the scenarios, you did very well.",
+            Content = "You practiced the core skills of personal safety:\n\n" +
+                      "• Awareness - Scanning your environment\n" +
+                      "• Verbal boundaries - Using your voice to set limits\n" +
+                      "• Physical defense - Protecting yourself when necessary\n\n" +
+                      "Remember: The best fight is the one you avoid. But when avoidance fails, you have the right to protect yourself.\n\n" +
+                      "These skills improve with practice. Practice builds confidence. Confidence enables action.",
             TriggerState = ScenarioState.None, // Triggered via chain
             Phase = PausePhase.GameEnd,
             FreezeTime = true,
