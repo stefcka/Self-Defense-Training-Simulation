@@ -66,7 +66,8 @@ public class InstructionalPauseManager : MonoBehaviour
         Intro,      // Scenario intro - advances state machine when dismissed
         Tutorial,   // Teaching content - say "next slide" to continue
         Start,      // Ready to begin - say "start scenario" to continue
-        Followup    // Post-event reflection
+        Followup,   // Post-event reflection
+        GameEnd     // End of game - say "restart" to try again
     }
 
     private void Awake()
@@ -550,9 +551,25 @@ public class InstructionalPauseManager : MonoBehaviour
                       "4. DECIDE - What are your next steps? (Leave, call for help, report)",
             Tip = "You handled this situation. Take a moment to process.",
             TriggerState = ScenarioState.None, // Triggered via chain
-            Phase = PausePhase.Followup,
+            Phase = PausePhase.Tutorial, // Changed to Tutorial to show "next slide"
+            NextPauseId = "game_end",
             FreezeTime = true,
             CanSkip = true
+        });
+
+        // =====================================================================
+        // 8. GAME END
+        // =====================================================================
+
+        AddPauseDefinition(new InstructionalPause
+        {
+            Id = "game_end",
+            Title = "Good Work",
+            Content = "Congratulations on reaching the end of the scenarios, you did very well.",
+            TriggerState = ScenarioState.None, // Triggered via chain
+            Phase = PausePhase.GameEnd,
+            FreezeTime = true,
+            CanSkip = false
         });
     }
 
@@ -749,6 +766,10 @@ public class InstructionalPauseManager : MonoBehaviour
         else if (pause.Phase == PausePhase.Followup)
         {
             promptOverride = "Say \"CONTINUE\"";
+        }
+        else if (pause.Phase == PausePhase.GameEnd)
+        {
+            promptOverride = "Say \"RESTART\" to try again";
         }
 
         // Show pause via InstructionPanel
