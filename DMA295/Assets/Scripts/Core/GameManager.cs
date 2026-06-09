@@ -240,18 +240,8 @@ public class GameManager : MonoBehaviour
             Debug.Log("[GameManager] Added HandPointerUI for hand interaction.");
         }
 
-        // Add hand/controller visualizer
-        if (FindAnyObjectByType<HandControllerVisualizer>() == null)
-        {
-            GameObject vizObj = new GameObject("HandControllerVisualizer");
-            vizObj.transform.SetParent(transform);
-            vizObj.AddComponent<HandControllerVisualizer>();
-            Debug.Log("[GameManager] Added HandControllerVisualizer.");
-        }
-        else
-        {
-            Debug.Log("[GameManager] HandControllerVisualizer already exists in scene.");
-        }
+        // Note: Hand visualization is handled by Building Blocks (OVRInteractionComprehensive)
+        // Do not add HandControllerVisualizer - it conflicts with Building Blocks hands
 
         // Add guardian boundary visualizer
         if (FindAnyObjectByType<GuardianBoundaryVisualizer>() == null)
@@ -268,6 +258,15 @@ public class GameManager : MonoBehaviour
             voiceObj.transform.SetParent(transform);
             var voiceManager = voiceObj.AddComponent<VoiceInputManager>();
             Debug.Log("[GameManager] Added VoiceInputManager for voice commands.");
+        }
+
+        // Add audio debug logger for tracking audio playback
+        if (GetComponentInChildren<AudioDebugLogger>() == null)
+        {
+            GameObject audioLoggerObj = new GameObject("AudioDebugLogger");
+            audioLoggerObj.transform.SetParent(transform);
+            audioLoggerObj.AddComponent<AudioDebugLogger>();
+            Debug.Log("[GameManager] Added AudioDebugLogger for audio monitoring.");
         }
 
         Debug.Log("[GameManager] Core services initialized.");

@@ -341,6 +341,7 @@ public struct ScoringEventRecordedEvent
 // --- UI Events ---
 public struct InstructionalPauseStartedEvent
 {
+    public string PauseId;
     public string Message;
 }
 

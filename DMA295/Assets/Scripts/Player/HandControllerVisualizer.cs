@@ -141,19 +141,18 @@ public class HandControllerVisualizer : MonoBehaviour
             leftOVRHand = leftAnchor.GetComponentInChildren<OVRHand>();
             if (leftOVRHand == null && handPrefab != null)
             {
-                //leftHandInstance = Instantiate(handPrefab, leftAnchor);
-                //leftHandInstance.name = "LeftHandVisual";
-                //leftOVRHand = leftHandInstance.GetComponent<OVRHand>();
-                //if (leftOVRHand != null)
-                //{
-                //    // Set to left hand via reflection or public field if available
-                //    SetHandType(leftOVRHand, OVRHand.Hand.HandLeft);
-                //}
-                //var skeleton = leftHandInstance.GetComponent<OVRSkeleton>();
-                //if (skeleton != null)
-                //{
-                //    SetSkeletonType(skeleton, OVRSkeleton.SkeletonType.HandLeft);
-                //}
+                leftHandInstance = Instantiate(handPrefab, leftAnchor);
+                leftHandInstance.name = "LeftHandVisual";
+                leftOVRHand = leftHandInstance.GetComponent<OVRHand>();
+                if (leftOVRHand != null)
+                {
+                    SetHandType(leftOVRHand, OVRHand.Hand.HandLeft);
+                }
+                var skeleton = leftHandInstance.GetComponent<OVRSkeleton>();
+                if (skeleton != null)
+                {
+                    SetSkeletonType(skeleton, OVRSkeleton.SkeletonType.HandLeft);
+                }
                 Debug.Log("[HandControllerVisualizer] Instantiated left hand prefab.");
             }
             else if (leftOVRHand != null)
@@ -167,18 +166,18 @@ public class HandControllerVisualizer : MonoBehaviour
             rightOVRHand = rightAnchor.GetComponentInChildren<OVRHand>();
             if (rightOVRHand == null && handPrefab != null)
             {
-                //rightHandInstance = Instantiate(handPrefab, rightAnchor);
-                //rightHandInstance.name = "RightHandVisual";
-                //rightOVRHand = rightHandInstance.GetComponent<OVRHand>();
-                //if (rightOVRHand != null)
-                //{
-                //    SetHandType(rightOVRHand, OVRHand.Hand.HandRight);
-                //}
-                //var skeleton = rightHandInstance.GetComponent<OVRSkeleton>();
-                //if (skeleton != null)
-                //{
-                //    SetSkeletonType(skeleton, OVRSkeleton.SkeletonType.HandRight);
-                //}
+                rightHandInstance = Instantiate(handPrefab, rightAnchor);
+                rightHandInstance.name = "RightHandVisual";
+                rightOVRHand = rightHandInstance.GetComponent<OVRHand>();
+                if (rightOVRHand != null)
+                {
+                    SetHandType(rightOVRHand, OVRHand.Hand.HandRight);
+                }
+                var skeleton = rightHandInstance.GetComponent<OVRSkeleton>();
+                if (skeleton != null)
+                {
+                    SetSkeletonType(skeleton, OVRSkeleton.SkeletonType.HandRight);
+                }
                 Debug.Log("[HandControllerVisualizer] Instantiated right hand prefab.");
             }
             else if (rightOVRHand != null)

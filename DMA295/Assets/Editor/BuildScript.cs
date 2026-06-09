@@ -14,8 +14,8 @@ public class BuildScript
 {
     private static readonly string[] Scenes = new[]
     {
-        "Assets/Scenes/MainMenu.unity",
         "Assets/Scenes/BusStopScenario.unity",
+        "Assets/Scenes/MainMenu.unity",
         "Assets/Scenes/Debrief.unity"
     };
 

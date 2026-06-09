@@ -41,8 +41,20 @@ public class GuardianBoundaryVisualizer : MonoBehaviour
         }
         else
         {
-            // Create a simple unlit material
-            lineRenderer.material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            // Create a simple unlit material - try multiple shaders as fallback
+            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (shader == null) shader = Shader.Find("Unlit/Color");
+            if (shader == null) shader = Shader.Find("Sprites/Default");
+
+            if (shader != null)
+            {
+                lineRenderer.material = new Material(shader);
+            }
+            else
+            {
+                Debug.LogWarning("[GuardianBoundaryVisualizer] No suitable shader found, using default material");
+                lineRenderer.material = new Material(Shader.Find("Hidden/InternalErrorShader"));
+            }
         }
 
         lineRenderer.startColor = boundaryColor;

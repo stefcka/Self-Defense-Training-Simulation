@@ -167,6 +167,10 @@ public class PedestrianNPC : NPCBase
         npcType = NPCType.Pedestrian; // Set type BEFORE base.Awake() so ID is generated correctly
         base.Awake();
 
+        // Scale pedestrian 20% smaller
+        transform.localScale *= 0.8f;
+        Debug.Log($"[PedestrianNPC] Scaled to {transform.localScale}");
+
         if (navAgent == null)
             navAgent = GetComponent<NavMeshAgent>();
 
