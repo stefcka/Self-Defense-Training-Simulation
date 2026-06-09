@@ -502,17 +502,24 @@ public class ScanningHighlightManager : MonoBehaviour
         FindPlayerHead();
         scanCounterText.text = "Scan Objects";
 
-        // Count scannable objects with colliders
+        // Count scannable objects with colliders and log which are missing
         var scannableObjects = FindObjectsByType<ScanHighlightData>(FindObjectsInactive.Exclude);
         int withColliders = 0;
+        var missingColliders = new System.Collections.Generic.List<string>();
         foreach (var obj in scannableObjects)
         {
             if (obj.GetComponent<Collider>() != null || obj.GetComponentInChildren<Collider>() != null)
                 withColliders++;
+            else
+                missingColliders.Add($"{obj.name} ({obj.Label})");
         }
 
         Debug.Log($"[ScanningHighlight] Activated. PlayerHead: {(playerHead != null ? playerHead.name : "NULL")}, HUD: {(HeadsUpDisplay.Instance != null ? "OK" : "NULL")}");
-        Debug.Log($"[ScanningHighlight] Found {scannableObjects.Length} scannable objects, {withColliders} have colliders. Run Tools > StandGuard > Fix Missing Colliders if scanning is difficult.");
+        Debug.Log($"[ScanningHighlight] Found {scannableObjects.Length} scannable objects, {withColliders} have colliders.");
+        if (missingColliders.Count > 0)
+        {
+            Debug.LogWarning($"[ScanningHighlight] Objects MISSING colliders ({missingColliders.Count}): {string.Join(", ", missingColliders)}");
+        }
     }
 
     public void Deactivate()
