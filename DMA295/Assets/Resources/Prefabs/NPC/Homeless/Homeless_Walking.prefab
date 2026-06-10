@@ -50,7 +50,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 48808829c77848c4582ac9b57c0ff93b, type: 3}
       propertyPath: m_Name
-      value: Walking (1)
+      value: Homeless_Walking
       objectReference: {fileID: 0}
     - target: {fileID: 5196651190633641356, guid: 48808829c77848c4582ac9b57c0ff93b, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
@@ -99,6 +99,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 48808829c77848c4582ac9b57c0ff93b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 5538214018934578355}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 48808829c77848c4582ac9b57c0ff93b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6984645395913952656}
   m_SourcePrefab: {fileID: 100100000, guid: 48808829c77848c4582ac9b57c0ff93b, type: 3}
 --- !u!1 &3607996627012635468 stripped
 GameObject:
@@ -118,7 +121,7 @@ Animator:
   m_Controller: {fileID: 9100000, guid: be7a276f8805ecd46916afa421ea9e42, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
-  m_ApplyRootMotion: 0
+  m_ApplyRootMotion: 1
   m_LinearVelocityBlending: 0
   m_StabilizeFeet: 0
   m_AnimatePhysics: 0
@@ -127,3 +130,34 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &6984645395913952656
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3607996627012635468}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4e2788d9a65d674aa932fef8df32195, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: StandGuard::HomelessNPC
+  npcId: 
+  npcType: 0
+  animator: {fileID: 0}
+  audioSource: {fileID: 0}
+  headBone: {fileID: 0}
+  currentState: Idle
+  isActive: 0
+  proximityRadius: 5
+  dangerRadius: 1.2
+  walkSpeed: 1.8
+  harassmentDuration: 30
+  faceSavingExitWindow: 10
+  exitPoint: {fileID: 0}
+  navAgent: {fileID: 0}
+  oldLady: {fileID: 0}
+  homelessState: 0
+  hallucinationMuttering: []
+  harassmentLines: []
+  escalatedLines: []

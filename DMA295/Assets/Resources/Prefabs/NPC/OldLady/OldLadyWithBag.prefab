@@ -221,7 +221,7 @@ Animator:
   m_Controller: {fileID: 9100000, guid: c0f8e7808bcf1fb43bd87abb22ab5f6b, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
-  m_ApplyRootMotion: 0
+  m_ApplyRootMotion: 1
   m_LinearVelocityBlending: 0
   m_StabilizeFeet: 0
   m_AnimatePhysics: 0
@@ -254,6 +254,7 @@ MonoBehaviour:
   walkSpeed: 0.8
   benchPosition: {fileID: 0}
   navAgent: {fileID: 0}
+  oldLadySittingPrefab: {fileID: 0}
   oldLadyState: 0
   arrivalLines: []
   distressedSounds: []
