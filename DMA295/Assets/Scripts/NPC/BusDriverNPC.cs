@@ -18,7 +18,7 @@ public class BusDriverNPC : NPCBase
 
     [Header("Bus Driver Settings")]
     [SerializeField] private Transform busStopPosition;
-    [SerializeField] private GameObject busModel;
+    [SerializeField] private GameObject BusVehicle;
 
     [Header("State")]
     [SerializeField] private BusDriverState busDriverState = BusDriverState.OffScreen;
@@ -53,8 +53,8 @@ public class BusDriverNPC : NPCBase
         }
 
         // Initially hidden
-        if (busModel != null)
-            busModel.SetActive(false);
+        if (BusVehicle != null)
+            BusVehicle.SetActive(false);
     }
 
     public override void Activate()
@@ -94,8 +94,8 @@ public class BusDriverNPC : NPCBase
         if (stateTimer < 0.1f)
         {
             // Show bus
-            if (busModel != null)
-                busModel.SetActive(true);
+            if (BusVehicle != null)
+                BusVehicle.SetActive(true);
 
             // Play engine and brakes
             if (busEngineSound != null)
