@@ -2,11 +2,19 @@ using UnityEngine;
 
 public class RootMotionSpeed : MonoBehaviour
 {
-    public Animator animator;
-    public float speedMultiplier = 1f;
+    [SerializeField] private Animator animator;
+    [SerializeField] private float speedMultiplier = 1f;
 
-    void OnAnimatorMove()
+    private void Start()
     {
+        if (animator == null)
+            animator = GetComponent<Animator>();
+    }
+
+    private void OnAnimatorMove()
+    {
+        if (animator == null) return;
+
         transform.position += animator.deltaPosition * speedMultiplier;
         transform.rotation *= animator.deltaRotation;
     }
