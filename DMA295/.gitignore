@@ -129,6 +129,11 @@ Thumbs.db
 *.backup
 *~
 
+# ===================
+# Unity Recovery files
+# ===================
+[Aa]ssets/_[Rr]ecovery/
+
 # Unity log files
 PlayModeLog.txt
 
