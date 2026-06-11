@@ -731,7 +731,7 @@ public class InstructionalPauseManager : MonoBehaviour
         // Freeze time if specified (before showing panel)
         if (pause.FreezeTime)
         {
-            Time.timeScale = 0f;
+            //Time.timeScale = 0f;
             AudioListener.pause = true;
 
             // Activate voice input

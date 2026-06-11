@@ -228,13 +228,13 @@ public class HandControllerVisualizer : MonoBehaviour
             var existingHelper = leftControllerAnchor.GetComponentInChildren<OVRControllerHelper>();
             if (existingHelper == null && controllerPrefab != null)
             {
-                leftControllerInstance = Instantiate(controllerPrefab, leftControllerAnchor);
-                leftControllerInstance.name = "LeftControllerVisual";
-                var helper = leftControllerInstance.GetComponent<OVRControllerHelper>();
-                if (helper != null)
-                {
-                    helper.m_controller = OVRInput.Controller.LTouch;
-                }
+                //leftControllerInstance = Instantiate(controllerPrefab, leftControllerAnchor);
+                //leftControllerInstance.name = "LeftControllerVisual";
+                //var helper = leftControllerInstance.GetComponent<OVRControllerHelper>();
+                //if (helper != null)
+                //{
+                //    helper.m_controller = OVRInput.Controller.LTouch;
+                //}
                 Debug.Log("[HandControllerVisualizer] Instantiated left controller prefab.");
             }
             else if (existingHelper != null)
@@ -248,13 +248,13 @@ public class HandControllerVisualizer : MonoBehaviour
             var existingHelper = rightControllerAnchor.GetComponentInChildren<OVRControllerHelper>();
             if (existingHelper == null && controllerPrefab != null)
             {
-                rightControllerInstance = Instantiate(controllerPrefab, rightControllerAnchor);
-                rightControllerInstance.name = "RightControllerVisual";
-                var helper = rightControllerInstance.GetComponent<OVRControllerHelper>();
-                if (helper != null)
-                {
-                    helper.m_controller = OVRInput.Controller.RTouch;
-                }
+                //rightControllerInstance = Instantiate(controllerPrefab, rightControllerAnchor);
+                //rightControllerInstance.name = "RightControllerVisual";
+                //var helper = rightControllerInstance.GetComponent<OVRControllerHelper>();
+                //if (helper != null)
+                //{
+                //    helper.m_controller = OVRInput.Controller.RTouch;
+                //}
                 Debug.Log("[HandControllerVisualizer] Instantiated right controller prefab.");
             }
             else if (existingHelper != null)
