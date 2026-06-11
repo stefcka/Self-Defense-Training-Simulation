@@ -483,9 +483,6 @@ PrefabInstance:
       addedObject: {fileID: 30244434}
     - targetCorrespondingSourceObject: {fileID: 3266723814600027212, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 30244439}
-    - targetCorrespondingSourceObject: {fileID: 3266723814600027212, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
-      insertIndex: -1
       addedObject: {fileID: 30244440}
   m_SourcePrefab: {fileID: 100100000, guid: 599dbb9799e198c4dbf5ff59e7c2c985, type: 3}
 --- !u!1 &30244432 stripped
@@ -513,20 +510,6 @@ MonoBehaviour:
   target: {fileID: 348498002}
   positionOffset: {x: 0, y: -0.06, z: 0.05}
   rotationOffset: {x: 270, y: 90, z: 90}
---- !u!114 &30244439
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 30244432}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a043578036f6f69499284a3cf4533be0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: StandGuard::RotateToCamera
-  rotationSmoothSpeed: 10
-  yawOnly: 0
 --- !u!114 &30244440
 MonoBehaviour:
   m_ObjectHideFlags: 0
