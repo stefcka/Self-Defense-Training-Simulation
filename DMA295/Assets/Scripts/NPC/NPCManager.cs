@@ -272,6 +272,20 @@ public class NPCManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Registers an existing NPC that was instantiated outside of SpawnNPC.
+    /// Used when swapping prefabs (e.g., walking to sitting old lady).
+    /// </summary>
+    public void RegisterExistingNPC(NPCBase npc)
+    {
+        if (npc == null) return;
+        if (activeNPCs.Contains(npc)) return;
+
+        activeNPCs.Add(npc);
+        npcRegistry[npc.NPCId] = npc;
+        Debug.Log($"[NPCManager] Registered existing NPC: {npc.Type} ({npc.NPCId})");
+    }
+
     #endregion
 
     #region Lookup

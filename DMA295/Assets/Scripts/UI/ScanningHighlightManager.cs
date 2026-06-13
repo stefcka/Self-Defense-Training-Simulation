@@ -52,7 +52,7 @@ public class ScanningHighlightManager : MonoBehaviour
     [SerializeField] private float pulseDuration = 1.4f; // 0.7s up + 0.7s down
     [SerializeField] private float fadeDuration = 0.3f;
     [SerializeField] private Color highlightColor = new Color(0.5f, 0.8f, 1f);
-    [SerializeField] private float maxEmissionIntensity = 5f; // Increased for better visibility
+    [SerializeField] private float maxEmissionIntensity = 50f; // HDR requires high values for visibility
 
     [Header("State")]
     [SerializeField] private bool isActive = false;
@@ -355,17 +355,39 @@ public class ScanningHighlightManager : MonoBehaviour
         highlight.HighlightMaterial.EnableKeyword("_EMISSION");
         highlight.HighlightMaterial.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
 
-        // Set initial emission color (bright for visibility)
+        // Set initial emission color (bright for visibility in HDR)
         Color initialEmission = highlightColor * maxEmissionIntensity;
+
+        // Standard/Built-in emission
         highlight.HighlightMaterial.SetColor("_EmissionColor", initialEmission);
 
-        // URP uses _EmissiveColor in some shaders
+        // URP Lit shader properties
         if (highlight.HighlightMaterial.HasProperty("_EmissiveColor"))
         {
             highlight.HighlightMaterial.SetColor("_EmissiveColor", initialEmission);
         }
 
+        // Some URP shaders need emission enabled via float property
+        if (highlight.HighlightMaterial.HasProperty("_EmissionEnabled"))
+        {
+            highlight.HighlightMaterial.SetFloat("_EmissionEnabled", 1f);
+        }
+
+        // Also brighten the base color for additional visibility
+        if (highlight.HighlightMaterial.HasProperty("_BaseColor"))
+        {
+            Color baseColor = highlight.HighlightMaterial.GetColor("_BaseColor");
+            highlight.HighlightMaterial.SetColor("_BaseColor", Color.Lerp(baseColor, highlightColor, 0.5f));
+        }
+        else if (highlight.HighlightMaterial.HasProperty("_Color"))
+        {
+            Color baseColor = highlight.HighlightMaterial.GetColor("_Color");
+            highlight.HighlightMaterial.SetColor("_Color", Color.Lerp(baseColor, highlightColor, 0.5f));
+        }
+
         renderer.material = highlight.HighlightMaterial;
+
+        Debug.Log($"[ScanningHighlight] Applied highlight to {obj.name}, emission intensity: {maxEmissionIntensity}");
 
         highlightedObjects[obj] = highlight;
         highlightedCount = highlightedObjects.Count;

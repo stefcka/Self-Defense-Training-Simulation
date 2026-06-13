@@ -1256,7 +1256,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: StandGuard::ScanningPhaseController
   scanningPhaseDuration: 60
   minimumScanTime: 0
-  minimumObjectsToScan: 7
+  minimumObjectsToScan: 4
   gazeActivationTime: 0.5
   progressText: {fileID: 0}
   isActive: 0

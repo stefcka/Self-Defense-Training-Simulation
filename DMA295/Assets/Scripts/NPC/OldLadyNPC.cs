@@ -134,8 +134,23 @@ public class OldLadyNPC : NPCBase
         Vector3 spawnPos = benchPosition != null ? benchPosition.position : transform.position;
         Quaternion spawnRot = benchPosition != null ? benchPosition.rotation : transform.rotation;
 
-        Instantiate(oldLadySittingPrefab, spawnPos, spawnRot);
-        Debug.Log("[OldLadyNPC] Spawned OldLadySit prefab at bench");
+        GameObject sittingObj = Instantiate(oldLadySittingPrefab, spawnPos, spawnRot);
+        sittingObj.SetActive(true);
+        Debug.Log($"[OldLadyNPC] Spawned OldLadySit prefab at bench: {spawnPos}");
+
+        // Initialize the sitting prefab's OldLadyNPC component
+        var sittingNpc = sittingObj.GetComponent<OldLadyNPC>();
+        if (sittingNpc != null)
+        {
+            sittingNpc.InitializeAsSitting(benchPosition);
+            Debug.Log("[OldLadyNPC] Sitting prefab initialized to Idle state");
+
+            // Register with NPCManager
+            if (NPCManager.Instance != null)
+            {
+                NPCManager.Instance.RegisterExistingNPC(sittingNpc);
+            }
+        }
 
         // Signal scenario BEFORE destroying this object
         if (ScenarioStateMachine.Instance != null)
@@ -149,6 +164,25 @@ public class OldLadyNPC : NPCBase
             NPCManager.Instance.DespawnNPC(this);
         else
             Destroy(gameObject);
+    }
+
+    /// <summary>
+    /// Initializes this OldLadyNPC as the sitting version (already at the bench).
+    /// Called by the walking prefab when swapping to sitting prefab.
+    /// Does NOT call Activate() to avoid restarting audio and resetting state.
+    /// </summary>
+    public void InitializeAsSitting(Transform bench)
+    {
+        benchPosition = bench;
+        oldLadyState = OldLadyState.Idle;
+        hasPlayedArrivalLine = true; // Don't play arrival line again
+        isPlayingArrivalLoop = false; // Ensure no audio loop
+
+        // Manually activate without calling Activate() which would reset state and start audio
+        isActive = true;
+        gameObject.SetActive(true);
+
+        Debug.Log("[OldLadyNPC] Initialized as sitting - no audio");
     }
 
     private void LoadAudioClips()
@@ -360,6 +394,8 @@ public class OldLadyNPC : NPCBase
         }
     }
 
+    private bool hasSetDestination = false;
+
     private void UpdateEnter()
     {
         // Continue arrival audio loop - play next clip when current finishes (with delay)
@@ -376,13 +412,21 @@ public class OldLadyNPC : NPCBase
         // Walk to bench
         if (benchPosition != null && navAgent != null && navAgent.isOnNavMesh)
         {
-            navAgent.speed = walkSpeed;
-            navAgent.SetDestination(benchPosition.position);
+            // Only set destination once to avoid interfering with path calculation
+            if (!hasSetDestination)
+            {
+                navAgent.speed = walkSpeed;
+                navAgent.SetDestination(benchPosition.position);
+                hasSetDestination = true;
+                Debug.Log($"[OldLadyNPC] Set destination to bench at {benchPosition.position}");
+            }
 
             // Check if path is computed and we've arrived
-            if (!navAgent.pathPending && navAgent.remainingDistance < 0.5f)
+            // Must have a valid path AND be close to destination
+            // remainingDistance can be 0 before path is calculated, so check hasPath
+            if (!navAgent.pathPending && navAgent.hasPath && navAgent.remainingDistance < 0.5f)
             {
-                Debug.Log("[OldLadyNPC] Reached bench, transitioning to SitDown");
+                Debug.Log($"[OldLadyNPC] Reached bench (remainingDistance={navAgent.remainingDistance:F2}), transitioning to SitDown");
                 StopArrivalAudioLoop();
                 SetState(OldLadyState.SitDown);
             }
