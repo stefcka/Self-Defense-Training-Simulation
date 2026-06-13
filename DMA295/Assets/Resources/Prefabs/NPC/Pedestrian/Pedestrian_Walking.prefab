@@ -62,7 +62,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: cc256a1160278834fb972efa34ffd4a8, type: 3}
       propertyPath: m_Name
-      value: Pedestrian (1)
+      value: Pedestrian_Walking
       objectReference: {fileID: 0}
     - target: {fileID: 5866666021909216657, guid: cc256a1160278834fb972efa34ffd4a8, type: 3}
       propertyPath: m_Controller
@@ -106,6 +106,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: cc256a1160278834fb972efa34ffd4a8, type: 3}
       insertIndex: -1
       addedObject: {fileID: 6356645354343403493}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: cc256a1160278834fb972efa34ffd4a8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: -7832303965947798686}
   m_SourcePrefab: {fileID: 100100000, guid: cc256a1160278834fb972efa34ffd4a8, type: 3}
 --- !u!1 &8484673719556341532 stripped
 GameObject:
@@ -158,3 +161,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RootMotionSpeed
   animator: {fileID: 5866666021909216657, guid: cc256a1160278834fb972efa34ffd4a8, type: 3}
   speedMultiplier: 0.6
+--- !u!114 &-7832303965947798686
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8484673719556341532}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f07c07a56a77ec44810b847c7409c5a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WalkForward
+  speed: 2

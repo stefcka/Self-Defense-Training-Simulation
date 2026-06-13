@@ -3010,21 +3010,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: StandGuard::ScanningHighlightManager
   gazeDistance: 50
   gazeActivationTime: 0.5
+  scanCooldownTime: 3
   scanLayerMask:
     serializedVersion: 2
     m_Bits: 4294967295
+  gazeRadius: 0.5
   pulseDuration: 2
   fadeDuration: 0.5
   highlightColor: {r: 0.19511935, g: 0.5566038, b: 0.15490389, a: 1}
   maxEmissionIntensity: 5
-  labelDistance: 0.5
-  labelScale: 0.01
-  labelPrefab: {fileID: 0}
-  showScanModeIndicator: 1
-  indicatorDisplayDuration: 5
   isActive: 0
   highlightedCount: 0
-  waitingForPauseEnd: 0
+  totalScannedCount: 0
+  scanCounterText: {fileID: 0}
 --- !u!1 &192586205
 GameObject:
   m_ObjectHideFlags: 0
@@ -3843,7 +3841,9 @@ MonoBehaviour:
   currentIntensity: 0
   transitionSpeed: 5
   distanceFromCamera: 0.6
-  offsetFromCenter: {x: -0.25, y: 0.15}
+  widthPercent: 0.8
+  heightPercent: 0.2
+  newMessageSound: {fileID: 0}
 --- !u!1 &251968450
 GameObject:
   m_ObjectHideFlags: 0
@@ -20098,10 +20098,15 @@ MonoBehaviour:
   walkSpeed: 0.8
   benchPosition: {fileID: 0}
   navAgent: {fileID: 0}
+  oldLadySittingPrefab: {fileID: 0}
   oldLadyState: 0
-  idleChatter: []
+  arrivalLines: []
   distressedSounds: []
   gratefulLines: []
+  postIncidentLines: []
+  pursePrefab: {fileID: 0}
+  purseOffset: {x: 0.5, y: 0.5, z: 0}
+  benchSeatHeight: 0.45
 --- !u!114 &1460098785
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20578,8 +20583,12 @@ MonoBehaviour:
   approachTriggerDistance: 3
   stopCloseDistance: 0.3
   stopCloseDuration: 1
+  dodgeMinDistance: 1
+  dodgeMaxDistance: 1.5
   exitPoint: {fileID: 0}
   navAgent: {fileID: 0}
+  matteringAudioSource: {fileID: 0}
+  mutteringClips: []
   pedestrianState: 0
 --- !u!114 &1499741558
 MonoBehaviour:
@@ -20674,6 +20683,8 @@ MonoBehaviour:
   rightHand: {fileID: 0}
   leftSkeleton: {fileID: 0}
   rightSkeleton: {fileID: 0}
+  leftHandAnchor: {fileID: 0}
+  rightHandAnchor: {fileID: 0}
   debugMode: 0
 --- !u!4 &1502143032
 Transform:
@@ -20824,16 +20835,22 @@ MonoBehaviour:
   proximityRadius: 5
   dangerRadius: 1.2
   approachSpeed: 1
-  fleeSpeed: 4
+  backOffSpeed: 1
+  exitSpeed: 1.5
+  confrontationDistance: 1
+  showBoxesDistance: 3
+  backOffDistance: 3
   exitPoint: {fileID: 0}
   navAgent: {fileID: 0}
-  oldLady: {fileID: 0}
   criminalState: 0
-  boundaryTestPhase: 0
-  playerHeldBoundary: 1
-  interviewLine: {fileID: 0}
-  pretextLine: {fileID: 0}
-  boundaryResponse: {fileID: 0}
+  waitForResponseTimeout: 3
+  timeBetweenLines: 1
+  phase3ApproachSpeed: 2.5
+  staggerDuration: 1.5
+  fleeSpeed: 4
+  minStrikeForce: 1.5
+  hitDetectionRadius: 0.8
+  hitReactionSound: {fileID: 0}
 --- !u!114 &1510009442
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -24225,15 +24242,27 @@ MonoBehaviour:
   m_EditorClassIdentifier: StandGuard::VoiceInputManager
   activeBackend: 3
   activationPointTime: 0.5
-  requirePointingGesture: 1
   playlistConfig: {fileID: 0}
   wakeWords:
   - hey guard
   - standguard
+  keywordRestartInterval: 3
+  instructionKeywords:
+  - start
+  - scenario
+  - continue
+  - begin
+  - go
+  - ready
+  - skip
+  - phase
+  - three
+  - restart
   isListening: 0
   isActivated: 0
   lastRecognizedPhrase: 
   detectedPhase: 0
+  currentMode: 0
 --- !u!4 &1732917559
 Transform:
   m_ObjectHideFlags: 0
@@ -24490,9 +24519,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NPCManager
   pedestrianPrefab: {fileID: 1499741556}
   oldLadyPrefab: {fileID: 327090847}
+  oldLadySittingPrefab: {fileID: 0}
   homelessPrefab: {fileID: 960097965}
   criminalPrefab: {fileID: 1510009440}
   busDriverPrefab: {fileID: 1137929871}
+  pursePrefab: {fileID: 0}
   pedestrianSpawn: {fileID: 1717595804}
   pedestrianExit: {fileID: 1975399581}
   oldLadySpawn: {fileID: 566968774}
@@ -25184,20 +25215,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: StandGuard::InstructionalPauseManager
   pausesEnabled: 1
-  fadeInDuration: 0.3
-  fadeOutDuration: 0.2
-  pauseCanvas: {fileID: 0}
-  canvasGroup: {fileID: 0}
-  titleText: {fileID: 0}
-  contentText: {fileID: 0}
-  tipText: {fileID: 0}
-  continueButton: {fileID: 0}
-  backgroundPanel: {fileID: 0}
   audioSource: {fileID: 0}
-  pauseSound: {fileID: 0}
-  resumeSound: {fileID: 0}
-  distanceFromCamera: 1.5
-  heightOffset: 0
   isPaused: 0
   currentPauseId: 
 --- !u!4 &1774527268
@@ -27620,7 +27638,7 @@ MonoBehaviour:
   proximityRadius: 5
   dangerRadius: 1.2
   busStopPosition: {fileID: 0}
-  busModel: {fileID: 0}
+  BusVehicle: {fileID: 0}
   busDriverState: 0
   arrivalAnnouncement: {fileID: 0}
   responseLines: []
