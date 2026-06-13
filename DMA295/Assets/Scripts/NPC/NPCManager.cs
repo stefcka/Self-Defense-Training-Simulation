@@ -208,9 +208,6 @@ public class NPCManager : MonoBehaviour
         npcRegistry[npc.NPCId] = npc;
         npc.Activate();
 
-        // Scale NPC relative to player height
-        ApplyPlayerRelativeScale(npc, type);
-
         // Hand off sitting prefab to OldLadyNPC
         if (type == NPCType.OldLady)
         {
@@ -336,57 +333,6 @@ public class NPCManager : MonoBehaviour
     #endregion
 
     #region Helpers
-
-    /// <summary>
-    /// Scales NPC relative to player height.
-    /// OldLady: 0.8x player height
-    /// Pedestrian, Homeless, Criminal: 1.1x player height
-    /// </summary>
-    private void ApplyPlayerRelativeScale(NPCBase npc, NPCType type)
-    {
-        float playerHeight = 1.7f; // Default average height
-
-        if (PlayerController.Instance != null)
-        {
-            float calibrated = PlayerController.Instance.CalibratedPlayerHeight;
-            // Only use calibrated height if it's reasonable (1.2m to 2.2m)
-            if (calibrated >= 1.2f && calibrated <= 2.2f)
-            {
-                playerHeight = calibrated;
-            }
-            else
-            {
-                Debug.LogWarning($"[NPCManager] CalibratedPlayerHeight ({calibrated:F2}m) out of bounds, using default {playerHeight:F2}m");
-            }
-        }
-
-        // Determine scale multiplier based on NPC type
-        float scaleMultiplier = type switch
-        {
-            NPCType.OldLady => 0.8f,
-            NPCType.Pedestrian => 1.1f,
-            NPCType.Homeless => 1.1f,
-            NPCType.Criminal => 1.1f,
-            _ => 1.0f // BusDriver and others stay at default
-        };
-
-        // Calculate scale: (playerHeight * multiplier) / designHeight
-        // NPCs are designed for 1.7m average height
-        float designHeight = 1.7f;
-        float targetHeight = playerHeight * scaleMultiplier;
-        float scaleFactor = targetHeight / designHeight;
-
-        // Clamp scale factor to reasonable range
-        scaleFactor = Mathf.Clamp(scaleFactor, 0.5f, 1.5f);
-
-        // Store original scale for logging
-        Vector3 originalScale = npc.transform.localScale;
-
-        // Multiply existing scale rather than overwrite (preserves prefab proportions)
-        npc.transform.localScale = originalScale * scaleFactor;
-
-        Debug.Log($"[NPCManager] Scaled {type}: original={originalScale}, factor={scaleFactor:F2}x, result={npc.transform.localScale} (player: {playerHeight:F2}m)");
-    }
 
     private GameObject GetPrefabForType(NPCType type)
     {
