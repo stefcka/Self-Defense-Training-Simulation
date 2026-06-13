@@ -111,8 +111,9 @@ public class FencePositionGuide : MonoBehaviour
             Destroy(collider);
 
         // Create transparent material with fallback shader support
+        // Start with red (absentColor) since hands aren't in position initially
         var renderer = box.GetComponent<Renderer>();
-        Material mat = CreateTransparentMaterial(guideColor);
+        Material mat = CreateTransparentMaterial(absentColor);
         renderer.material = mat;
 
         Debug.Log($"[FencePositionGuide] Created guide box '{name}' with scale ({width}, {height}, {depth})");
@@ -324,13 +325,13 @@ public class FencePositionGuide : MonoBehaviour
         LeftHandInBox = leftInBox;
         RightHandInBox = rightInBox;
 
-        // Left hand: blue by default, green when in box
-        Color leftColor = leftInBox ? goodColor : guideColor;
+        // Left hand: red when not in box, green when in box
+        Color leftColor = leftInBox ? goodColor : absentColor;
         leftColor.a = guideOpacity;
         SetMaterialColor(leftGuideMaterial, leftColor);
 
-        // Right hand: blue by default, green when in box
-        Color rightColor = rightInBox ? goodColor : guideColor;
+        // Right hand: red when not in box, green when in box
+        Color rightColor = rightInBox ? goodColor : absentColor;
         rightColor.a = guideOpacity;
         SetMaterialColor(rightGuideMaterial, rightColor);
 

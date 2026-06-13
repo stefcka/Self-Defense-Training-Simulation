@@ -8,7 +8,7 @@ using UnityEngine;
 public class DevLocomotion : MonoBehaviour
 {
     [Header("Settings")]
-    [SerializeField] private bool enabled = true;
+    [SerializeField] private bool locomotionEnabled = true;
     [SerializeField] private float moveSpeed = 2f;
     [SerializeField] private float snapTurnAngle = 45f;
     [SerializeField] private float snapTurnCooldown = 0.3f;
@@ -20,7 +20,7 @@ public class DevLocomotion : MonoBehaviour
     private void Start()
     {
         FindCameraRig();
-        Debug.Log($"[DevLocomotion] Started - enabled: {enabled}, cameraRig: {(cameraRig != null ? cameraRig.name : "NULL")}, centerEye: {(centerEye != null ? centerEye.name : "NULL")}");
+        Debug.Log($"[DevLocomotion] Started - enabled: {locomotionEnabled}, cameraRig: {(cameraRig != null ? cameraRig.name : "NULL")}, centerEye: {(centerEye != null ? centerEye.name : "NULL")}");
     }
 
     private void FindCameraRig()
@@ -61,10 +61,10 @@ public class DevLocomotion : MonoBehaviour
 
     private void Update()
     {
-        if (!enabled || cameraRig == null)
+        if (!locomotionEnabled || cameraRig == null)
         {
             // Debug: log why we're not moving (only once per second)
-            if (Time.frameCount % 60 == 0 && !enabled)
+            if (Time.frameCount % 60 == 0 && !locomotionEnabled)
             {
                 Debug.Log("[DevLocomotion] Disabled in inspector");
             }

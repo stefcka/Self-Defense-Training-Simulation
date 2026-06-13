@@ -65,7 +65,7 @@ public class HeadsUpDisplay : MonoBehaviour
 
     [Header("Position Settings")]
     [SerializeField] private float distanceFromCamera = 0.5f;
-    [SerializeField] private float verticalOffset = -0.3f;
+    [SerializeField] private float verticalOffset = -0.45f; // Moved lower for scan highlights in lower 1/3
 
     [Header("Transition")]
     [SerializeField] private float transitionSpeed = 5f;

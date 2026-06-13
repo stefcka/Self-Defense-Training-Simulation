@@ -104,7 +104,7 @@ public class AudioDebugLogger : MonoBehaviour
 
     private void ScanForAudioSources()
     {
-        AudioSource[] allSources = FindObjectsByType<AudioSource>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        AudioSource[] allSources = FindObjectsByType<AudioSource>(FindObjectsInactive.Include);
 
         foreach (var source in allSources)
         {

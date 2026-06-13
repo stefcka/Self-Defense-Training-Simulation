@@ -77,7 +77,6 @@ public class ScenarioStateMachine : MonoBehaviour
     {
         // Subscribe to pause end events to advance state immediately after instructional pauses
         EventBus.Subscribe<InstructionalPauseEndedEvent>(OnInstructionalPauseEnded);
-        EventBus.Subscribe<ScanningHighlightEvent>(OnObjectScanned);
         EventBus.Subscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognized);
 
         if (autoStartOnSceneLoad && currentState == ScenarioState.None)
@@ -89,7 +88,6 @@ public class ScenarioStateMachine : MonoBehaviour
     private void OnDestroy()
     {
         EventBus.Unsubscribe<InstructionalPauseEndedEvent>(OnInstructionalPauseEnded);
-        EventBus.Unsubscribe<ScanningHighlightEvent>(OnObjectScanned);
         EventBus.Unsubscribe<VoicePhraseRecognizedEvent>(OnVoicePhraseRecognized);
     }
 
@@ -244,30 +242,6 @@ public class ScenarioStateMachine : MonoBehaviour
         Debug.Log($"[ScenarioStateMachine] Received InstructionalPauseEndedEvent. CurrentState: {currentState}");
         // InstructionPanel handles Arrival, PedestrianInstructions, and Phase1Instructions
         // Other pauses (like scanning_intro) auto-resume after their tip is shown
-    }
-
-    private void OnObjectScanned(ScanningHighlightEvent e)
-    {
-        Debug.Log($"[ScenarioStateMachine] Object scanned: {e.ObjectName}, CurrentState: {currentState}");
-
-        // When payphone is scanned during Scanning state, advance to PedestrianInstructions
-        // Wait for highlight to fade (2.5s) before transitioning
-        if (currentState == ScenarioState.Scanning &&
-            e.ObjectName.ToLower().Contains("payphone"))
-        {
-            Debug.Log("[ScenarioStateMachine] payphone scanned - waiting for highlight to fade before transitioning");
-            StartCoroutine(TransitionAfterHighlightFades());
-        }
-    }
-
-    private System.Collections.IEnumerator TransitionAfterHighlightFades()
-    {
-        // Highlight duration: 1.4s pulse (0.7s up + 0.7s down) + 0.3s fade + buffer
-        const float highlightDuration = 2.0f;
-        yield return new WaitForSeconds(highlightDuration);
-
-        Debug.Log("[ScenarioStateMachine] Highlight faded - transitioning to PedestrianInstructions");
-        TransitionTo(ScenarioState.PedestrianInstructions);
     }
 
     private System.Collections.IEnumerator AutoStartCoroutine()

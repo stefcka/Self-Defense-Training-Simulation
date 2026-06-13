@@ -233,7 +233,10 @@ public class ScanningHighlightManager : MonoBehaviour
             }
             else
             {
+                // Looking at already-scanned object or non-scannable - reset gaze state
                 ClearGazeProgressIndicator();
+                currentGazeTarget = null;
+                currentGazeTime = 0f;
             }
         }
         else
@@ -307,7 +310,7 @@ public class ScanningHighlightManager : MonoBehaviour
 
     #region Highlight Management
 
-    private void ActivateHighlight(GameObject obj, ScanHighlightData data)
+    private void ActivateHighlight(GameObject obj, ScanHighlightData data, bool showText = true)
     {
         // Clear any existing highlights so only one object is highlighted at a time
         if (highlightedObjects.Count > 0)
@@ -368,18 +371,6 @@ public class ScanningHighlightManager : MonoBehaviour
         highlightedCount = highlightedObjects.Count;
         totalScannedCount++;
 
-        // update the progression text
-        if (scanCounterText != null)
-        {
-            string displayText = $"Scanned: {totalScannedCount}/{RequiredScansToAdvance}\nObject: {data.Label}";
-            if (!string.IsNullOrEmpty(data.TacticalRelevance))
-            {
-                displayText += $"\n{data.TacticalRelevance}";
-            }
-            scanCounterText.text = displayText;
-        }
-
-        Debug.Log("updating scan text");
         // Mark as scanned so it can't be scanned again
         alreadyScannedObjects.Add(obj.GetHashCode());
 
@@ -390,10 +381,25 @@ public class ScanningHighlightManager : MonoBehaviour
             TacticalRelevance = data.TacticalRelevance
         });
 
-        // Update HeadsUpDisplay with scan highlight info
-        if (HeadsUpDisplay.Instance != null)
+        // Only show text if requested (player gaze scan shows text, orb scan does not)
+        if (showText)
         {
-            HeadsUpDisplay.Instance.ShowScanHighlight(data.Label, data.TacticalRelevance);
+            // Update the progression text
+            if (scanCounterText != null)
+            {
+                string displayText = $"Scanned: {totalScannedCount}/{RequiredScansToAdvance}\nObject: {data.Label}";
+                if (!string.IsNullOrEmpty(data.TacticalRelevance))
+                {
+                    displayText += $"\n{data.TacticalRelevance}";
+                }
+                scanCounterText.text = displayText;
+            }
+
+            // Update HeadsUpDisplay with scan highlight info
+            if (HeadsUpDisplay.Instance != null)
+            {
+                HeadsUpDisplay.Instance.ShowScanHighlight(data.Label, data.TacticalRelevance);
+            }
         }
 
         // Register scan with ScanningPhaseController for progress tracking
@@ -541,12 +547,12 @@ public class ScanningHighlightManager : MonoBehaviour
         highlightedCount = 0;
     }
 
-    public void HighlightObject(GameObject obj)
+    public void HighlightObject(GameObject obj, bool showText = true)
     {
         var data = obj.GetComponent<ScanHighlightData>();
         if (data != null && !highlightedObjects.ContainsKey(obj))
         {
-            ActivateHighlight(obj, data);
+            ActivateHighlight(obj, data, showText);
         }
     }
 

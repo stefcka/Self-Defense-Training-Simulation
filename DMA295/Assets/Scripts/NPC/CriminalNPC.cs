@@ -58,7 +58,8 @@ public class CriminalNPC : NPCBase
     [Header("Phase 3 Settings")]
     [SerializeField] private float phase3ApproachSpeed = 1.5f;  // Running at player (slower to allow player to hit)
     [SerializeField] private float staggerDuration = 1.5f;      // How long to stagger after being pushed
-    [SerializeField] private float fleeSpeed = 2f;              // Speed when fleeing to exit
+    [SerializeField] private float staggerSpeed = 0.5f;         // Slow stumble speed during stagger
+    [SerializeField] private float fleeSpeed = 1.2f;            // Speed when fleeing to exit (reduced for realism)
     [SerializeField] private float minStrikeForce = 1.5f;       // Minimum force required for palm strike to register
 
     // Audio clips loaded at runtime
@@ -841,7 +842,7 @@ public class CriminalNPC : NPCBase
         // Re-enable NavMesh movement (was disabled in Threatening state)
         navAgent.updatePosition = true;
         navAgent.isStopped = false;
-        navAgent.speed = backOffSpeed;
+        navAgent.speed = staggerSpeed; // Slow stumble speed for realistic stagger
 
         // Move in stagger direction
         Vector3 staggerTarget = transform.position + staggerDirection * 2f;

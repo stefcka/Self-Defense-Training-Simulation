@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 /// <summary>
 /// Visual guide orb that rotates around the player during the scanning tutorial.
@@ -36,6 +37,10 @@ public class ScanGuideOrb : MonoBehaviour
     [SerializeField] private float orbitDistance = 2f;
     [SerializeField] private float rotationDuration = 4f; // Time to complete one 360-degree rotation
 
+    [Header("Scanning")]
+    [SerializeField] private float scanDistance = 15f; // How far the orb scans outward
+    [SerializeField] private float scanRadius = 0.5f; // SphereCast radius for easier detection
+
     [Header("References")]
     [SerializeField] private Transform playerHead;
 
@@ -45,6 +50,15 @@ public class ScanGuideOrb : MonoBehaviour
     private float currentAngle = 0f;
     private Vector3 orbitCenter;
     private float orbitHeight;
+
+    // Oscillation tracking
+    private int rotationDirection = 1; // 1 = forward, -1 = reverse
+    private float traveledInCurrentLeg = 0f;
+    private bool isFirstLeg = true; // First leg is 180°, subsequent legs are 360°
+
+    // Scanning behavior
+    private bool highlightingEnabled = true; // Disabled after "start scenario"
+    private HashSet<int> highlightedObjects = new HashSet<int>(); // Track objects already highlighted
 
     private void Awake()
     {
@@ -159,8 +173,15 @@ public class ScanGuideOrb : MonoBehaviour
 
     private void OnScenarioStateChanged(ScenarioStateChangedEvent e)
     {
+        // Disable highlighting when Scanning state begins (player scans on their own)
+        // Orb remains visible as a visual guide
+        if (e.NewState == ScenarioState.Scanning)
+        {
+            highlightingEnabled = false;
+            Debug.Log("[ScanGuideOrb] Scanning state started - orb highlighting disabled (player scans on their own now)");
+        }
         // Hide orb when scanning state ends (scanning complete)
-        if (e.PreviousState == ScenarioState.Scanning)
+        else if (e.PreviousState == ScenarioState.Scanning)
         {
             Debug.Log("[ScanGuideOrb] Scanning complete - hiding orb");
             HideOrb();
@@ -174,8 +195,9 @@ public class ScanGuideOrb : MonoBehaviour
         string lower = e.Phrase.ToLower();
         if (lower.Contains("start scenario") || lower.Contains("start the scenario"))
         {
-            Debug.Log("[ScanGuideOrb] 'start scenario' detected - hiding orb");
-            HideOrb();
+            // Disable highlighting but keep orb visible - state change will handle the rest
+            highlightingEnabled = false;
+            Debug.Log("[ScanGuideOrb] 'start scenario' detected - orb highlighting disabled");
         }
     }
 
@@ -200,7 +222,14 @@ public class ScanGuideOrb : MonoBehaviour
         forward.Normalize();
         currentAngle = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
 
-        // Show and start continuous rotating
+        // Reset oscillation state
+        rotationDirection = 1;
+        traveledInCurrentLeg = 0f;
+        isFirstLeg = true;
+        highlightingEnabled = true;
+        highlightedObjects.Clear();
+
+        // Show and start rotating
         ShowOrb();
         isRotating = true;
         lastUpdateTime = Time.realtimeSinceStartup;
@@ -208,7 +237,18 @@ public class ScanGuideOrb : MonoBehaviour
         // Position at start
         UpdateOrbPosition();
 
-        Debug.Log($"[ScanGuideOrb] Starting continuous rotation - playerHead={playerHead.name}, orbitCenter={orbitCenter}, startAngle={currentAngle:F1}");
+        // Diagnostic: count scannable objects with colliders
+        var scannables = FindObjectsByType<ScanHighlightData>(FindObjectsInactive.Exclude);
+        int withColliders = 0;
+        foreach (var s in scannables)
+        {
+            if (s.GetComponent<Collider>() != null || s.GetComponentInChildren<Collider>() != null)
+                withColliders++;
+        }
+        Debug.Log($"[ScanGuideOrb] Found {scannables.Length} scannable objects, {withColliders} have colliders");
+        Debug.Log($"[ScanGuideOrb] ScanningHighlightManager.Instance: {(ScanningHighlightManager.Instance != null ? "EXISTS" : "NULL")}");
+
+        Debug.Log($"[ScanGuideOrb] Starting oscillating rotation - playerHead={playerHead.name}, orbitCenter={orbitCenter}, startAngle={currentAngle:F1}, highlightingEnabled={highlightingEnabled}");
     }
 
     private void Update()
@@ -222,13 +262,30 @@ public class ScanGuideOrb : MonoBehaviour
         // Clamp delta to avoid jumps
         deltaTime = Mathf.Min(deltaTime, 0.1f);
 
-        // Continuous rotation - 360 degrees per rotationDuration seconds
+        // Calculate rotation speed (360 degrees per rotationDuration seconds)
         float degreesPerSecond = 360f / rotationDuration;
-        currentAngle += degreesPerSecond * deltaTime;
+        float deltaAngle = degreesPerSecond * deltaTime;
+
+        // Apply rotation in current direction
+        currentAngle += deltaAngle * rotationDirection;
+        traveledInCurrentLeg += deltaAngle;
+
+        // Check if we've completed the current leg
+        float legTarget = isFirstLeg ? 180f : 360f;
+        if (traveledInCurrentLeg >= legTarget)
+        {
+            // Reverse direction
+            rotationDirection *= -1;
+            traveledInCurrentLeg = 0f;
+            isFirstLeg = false;
+            Debug.Log($"[ScanGuideOrb] Reversed direction, now going {(rotationDirection > 0 ? "forward" : "backward")}");
+        }
 
         // Keep angle in 0-360 range
         while (currentAngle >= 360f)
             currentAngle -= 360f;
+        while (currentAngle < 0f)
+            currentAngle += 360f;
 
         // Update orbit center to follow player position (but keep original height)
         orbitCenter = new Vector3(playerHead.position.x, orbitHeight, playerHead.position.z);
@@ -250,6 +307,72 @@ public class ScanGuideOrb : MonoBehaviour
             0f,
             Mathf.Cos(radians) * orbitDistance
         );
+
+        // Scan for highlightable objects
+        PerformScan();
+    }
+
+    /// <summary>
+    /// Casts a ray outward from the orb to detect and highlight scannable objects.
+    /// </summary>
+    private void PerformScan()
+    {
+        if (orbObject == null)
+        {
+            Debug.LogWarning("[ScanGuideOrb] PerformScan: orbObject is null");
+            return;
+        }
+
+        if (!highlightingEnabled)
+        {
+            return; // Silent - this is expected after "start scenario"
+        }
+
+        // Direction from player center to orb (outward)
+        Vector3 scanDirection = (orbObject.transform.position - orbitCenter).normalized;
+        Vector3 scanOrigin = orbObject.transform.position;
+
+        // Draw debug ray
+        Debug.DrawRay(scanOrigin, scanDirection * scanDistance, Color.yellow, 0.1f);
+
+        // SphereCast outward from the orb
+        if (Physics.SphereCast(scanOrigin, scanRadius, scanDirection, out RaycastHit hit, scanDistance))
+        {
+            // Check for ScanHighlightData on hit object or its parents
+            var scanData = hit.collider.GetComponent<ScanHighlightData>();
+            if (scanData == null)
+                scanData = hit.collider.GetComponentInParent<ScanHighlightData>();
+
+            if (scanData != null)
+            {
+                int objectId = scanData.gameObject.GetHashCode();
+
+                // Only highlight each object once
+                if (!highlightedObjects.Contains(objectId))
+                {
+                    highlightedObjects.Add(objectId);
+
+                    // Use ScanningHighlightManager to highlight the object (no text display for orb scan)
+                    if (ScanningHighlightManager.Instance != null)
+                    {
+                        ScanningHighlightManager.Instance.HighlightObject(scanData.gameObject, showText: false);
+                        Debug.Log($"[ScanGuideOrb] Orb scanned: {scanData.Label}");
+                    }
+                    else
+                    {
+                        Debug.LogWarning($"[ScanGuideOrb] ScanningHighlightManager.Instance is NULL! Cannot highlight {scanData.Label}");
+                    }
+                }
+            }
+            else
+            {
+                // Hit something but it's not scannable - only log occasionally to avoid spam
+                if (Time.frameCount % 60 == 0)
+                {
+                    Debug.Log($"[ScanGuideOrb] Hit non-scannable object: {hit.collider.name}");
+                }
+            }
+        }
     }
 
     private void ShowOrb()

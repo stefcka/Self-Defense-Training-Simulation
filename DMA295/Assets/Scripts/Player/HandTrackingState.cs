@@ -98,6 +98,13 @@ public class HandTrackingState : MonoBehaviour
 
     private void EnsureHandVisualizer()
     {
+        // Skip if OVRInteractionComprehensive building block is present - it provides its own hands
+        if (GameObject.Find("[BuildingBlock] OVRInteractionComprehensive") != null)
+        {
+            Debug.Log("[HandTrackingState] OVRInteractionComprehensive found - skipping HandControllerVisualizer creation.");
+            return;
+        }
+
         // Add HandControllerVisualizer if not present
         if (FindAnyObjectByType<HandControllerVisualizer>() == null)
         {

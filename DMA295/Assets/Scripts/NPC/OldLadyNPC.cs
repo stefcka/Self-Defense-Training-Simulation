@@ -72,9 +72,7 @@ public class OldLadyNPC : NPCBase
         npcType = NPCType.OldLady; // Set type BEFORE base.Awake() so ID is generated correctly
         base.Awake();
 
-        // Scale old lady 20% larger
-        transform.localScale *= 1.2f;
-        Debug.Log($"[OldLadyNPC] Scaled to {transform.localScale}");
+        // Scaling now handled by NPCManager.ApplyPlayerRelativeScale()
 
         if (navAgent == null)
             navAgent = GetComponent<NavMeshAgent>();

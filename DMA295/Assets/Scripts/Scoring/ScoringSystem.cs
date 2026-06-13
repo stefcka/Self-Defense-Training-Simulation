@@ -107,7 +107,6 @@ public class ScoringSystem : MonoBehaviour
         // Count scanning events
         var scanEvents = events.FindAll(e => e.EventType == PlayerEventType.CooperStateChange);
         int yellowStateCount = 0;
-        float totalYellowTime = 0f;
 
         foreach (var e in scanEvents)
         {
