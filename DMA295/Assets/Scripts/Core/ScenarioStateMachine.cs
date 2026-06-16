@@ -107,9 +107,9 @@ public class ScenarioStateMachine : MonoBehaviour
             Debug.Log("[ScenarioStateMachine] Skip Phase 3 command detected - jumping to Phase3Instructions");
             SkipToPhase3();
         }
-        else if (phrase.Contains("skip scenario") || phrase.Contains("skip"))
+        else if (phrase.Contains("skip scenario") || phrase.Contains("skip phase 1") || phrase.Contains("skip phase one"))
         {
-            Debug.Log("[ScenarioStateMachine] Skip command detected - spawning homeless");
+            Debug.Log("[ScenarioStateMachine] Skip to Phase 1 command detected - spawning homeless");
             SkipToPhase1();
         }
     }

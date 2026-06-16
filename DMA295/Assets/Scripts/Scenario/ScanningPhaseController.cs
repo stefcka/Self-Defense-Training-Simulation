@@ -366,6 +366,13 @@ public class ScanningPhaseController : MonoBehaviour
     {
         if (_hasSignaledComplete) return; // Only signal once
 
+        // Guard: Only check completion if we're actually in Scanning state
+        if (ScenarioStateMachine.Instance != null &&
+            ScenarioStateMachine.Instance.CurrentState != ScenarioState.Scanning)
+        {
+            return;
+        }
+
         float elapsed = Time.time - phaseStartTime;
 
         // Phase can complete if:

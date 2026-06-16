@@ -39,7 +39,7 @@ public class ScanGuideOrb : MonoBehaviour
 
     [Header("Scanning")]
     [SerializeField] private float scanDistance = 15f; // How far the orb scans outward
-    [SerializeField] private float scanRadius = 0.5f; // SphereCast radius for easier detection
+    [SerializeField] private float scanRadius = 1.5f; // SphereCast radius for easier detection
 
     [Header("References")]
     [SerializeField] private Transform playerHead;
@@ -345,23 +345,16 @@ public class ScanGuideOrb : MonoBehaviour
 
             if (scanData != null)
             {
-                int objectId = scanData.gameObject.GetHashCode();
-
-                // Only highlight each object once
-                if (!highlightedObjects.Contains(objectId))
+                // Use ScanningHighlightManager to highlight the object
+                // allowMultiple: true - don't clear other highlights, allow re-highlighting
+                if (ScanningHighlightManager.Instance != null)
                 {
-                    highlightedObjects.Add(objectId);
-
-                    // Use ScanningHighlightManager to highlight the object (no text display for orb scan)
-                    if (ScanningHighlightManager.Instance != null)
-                    {
-                        ScanningHighlightManager.Instance.HighlightObject(scanData.gameObject, showText: false);
-                        Debug.Log($"[ScanGuideOrb] Orb scanned: {scanData.Label}");
-                    }
-                    else
-                    {
-                        Debug.LogWarning($"[ScanGuideOrb] ScanningHighlightManager.Instance is NULL! Cannot highlight {scanData.Label}");
-                    }
+                    ScanningHighlightManager.Instance.HighlightObject(scanData.gameObject, showText: false, allowMultiple: true);
+                    Debug.Log($"[ScanGuideOrb] Orb scanned: {scanData.Label}");
+                }
+                else
+                {
+                    Debug.LogWarning($"[ScanGuideOrb] ScanningHighlightManager.Instance is NULL! Cannot highlight {scanData.Label}");
                 }
             }
             else

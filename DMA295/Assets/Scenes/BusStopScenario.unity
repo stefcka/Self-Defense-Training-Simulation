@@ -919,13 +919,59 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 98516221}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 98516220}
   m_SourcePrefab: {fileID: 100100000, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
 --- !u!4 &98516218 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
   m_PrefabInstance: {fileID: 98516217}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &98516219 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+  m_PrefabInstance: {fileID: 98516217}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &98516220
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 98516219}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.5, y: 3, z: 0.5}
+  m_Center: {x: 0, y: -1.119, z: 0}
+--- !u!114 &98516221
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 98516219}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: StandGuard::ScanHighlightData
+  Label: Light Pole
+  TacticalRelevance: potential cover
 --- !u!1001 &103668086
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1047,8 +1093,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.0120474, y: 0.5962341, z: 0.4620711}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1.0120474, y: 3, z: 1}
+  m_Center: {x: 0, y: 0.842, z: 0}
 --- !u!4 &103668095 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 9f049558ee48d6e49aad4177bbcf65e2, type: 3}
@@ -1271,13 +1317,59 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 113430920}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 113430919}
   m_SourcePrefab: {fileID: 100100000, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
 --- !u!4 &113430917 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
   m_PrefabInstance: {fileID: 113430916}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &113430918 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+  m_PrefabInstance: {fileID: 113430916}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &113430919
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 113430918}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.5, y: 3, z: 0.5}
+  m_Center: {x: 0, y: -1.119, z: 0}
+--- !u!114 &113430920
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 113430918}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: StandGuard::ScanHighlightData
+  Label: Light Pole
+  TacticalRelevance: potential cover
 --- !u!1001 &113622973
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1531,10 +1623,15 @@ MonoBehaviour:
   pulseDuration: 2
   fadeDuration: 0.5
   highlightColor: {r: 0.20989254, g: 0.735849, b: 0.1527234, a: 1}
-  maxEmissionIntensity: 5
+  maxEmissionIntensity: 50
   isActive: 0
   highlightedCount: 0
   totalScannedCount: 0
+  showDebugVisualization: 0
+  debugRayColor: {r: 0, g: 1, b: 0, a: 1}
+  debugColliderColor: {r: 0, g: 1, b: 1, a: 1}
+  debugScannableColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  debugHitColor: {r: 1, g: 0, b: 0, a: 1}
   scanCounterText: {fileID: 397109142920419977}
 --- !u!4 &139692888
 Transform:
@@ -2108,8 +2205,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.7925364, y: 0.98154104, z: 0.7994175}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1.7925364, y: 3, z: 0.7994175}
+  m_Center: {x: 0, y: 0.108, z: 0}
 --- !u!4 &199454522 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 53821fdd57bf96f489f813590e308a4d, type: 3}
@@ -2431,7 +2528,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &234919560
 Transform:
   m_ObjectHideFlags: 0
@@ -8698,6 +8795,7 @@ GameObject:
   m_Component:
   - component: {fileID: 398116205}
   - component: {fileID: 398116206}
+  - component: {fileID: 398116207}
   m_Layer: 0
   m_Name: Tree4
   m_TagString: Untagged
@@ -8734,6 +8832,27 @@ MonoBehaviour:
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Vertical Cover
   TacticalRelevance: Natural cover and concealment
+--- !u!65 &398116207
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 398116204}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 3, z: 1}
+  m_Center: {x: 0, y: 1.5, z: 0}
 --- !u!1 &399350043 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2a4339fd08e4a774f907817c85495b3b, type: 3}
@@ -9187,7 +9306,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &463147338
 Transform:
   m_ObjectHideFlags: 0
@@ -9517,7 +9636,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &495984153
 Transform:
   m_ObjectHideFlags: 0
@@ -10404,13 +10523,59 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 581088639}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 581088638}
   m_SourcePrefab: {fileID: 100100000, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
 --- !u!4 &581088636 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
   m_PrefabInstance: {fileID: 581088635}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &581088637 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+  m_PrefabInstance: {fileID: 581088635}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &581088638
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 581088637}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.5, y: 3, z: 0.5}
+  m_Center: {x: 0, y: -1.119, z: 0}
+--- !u!114 &581088639
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 581088637}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: StandGuard::ScanHighlightData
+  Label: Light Pole
+  TacticalRelevance: potential cover
 --- !u!4 &581251909 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
@@ -11182,13 +11347,59 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 700240709}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 700240708}
   m_SourcePrefab: {fileID: 100100000, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
 --- !u!4 &700240706 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
   m_PrefabInstance: {fileID: 700240705}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &700240707 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+  m_PrefabInstance: {fileID: 700240705}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &700240708
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 700240707}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.5, y: 3, z: 0.5}
+  m_Center: {x: 0, y: -1.119, z: 0}
+--- !u!114 &700240709
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 700240707}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: StandGuard::ScanHighlightData
+  Label: Light Pole
+  TacticalRelevance: potential cover
 --- !u!1 &711277205
 GameObject:
   m_ObjectHideFlags: 0
@@ -11476,7 +11687,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &810021095
 Transform:
   m_ObjectHideFlags: 0
@@ -11871,7 +12082,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &868909965
 Transform:
   m_ObjectHideFlags: 0
@@ -11961,7 +12172,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &886323744
 Transform:
   m_ObjectHideFlags: 0
@@ -12212,13 +12423,59 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 933094891}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 933094890}
   m_SourcePrefab: {fileID: 100100000, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
 --- !u!4 &933094888 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
   m_PrefabInstance: {fileID: 933094887}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &933094889 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+  m_PrefabInstance: {fileID: 933094887}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &933094890
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 933094889}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.5, y: 3, z: 0.5}
+  m_Center: {x: 0, y: -1.119, z: 0}
+--- !u!114 &933094891
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 933094889}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: StandGuard::ScanHighlightData
+  Label: Light Pole
+  TacticalRelevance: potential cover
 --- !u!4 &946937202 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: f662ecb36e5f9c04a8a5ba29e13d99e7, type: 3}
@@ -12451,8 +12708,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.33349422, y: 4.9666114, z: 2.0379794}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 0.5, y: 3, z: 0.5}
+  m_Center: {x: 0, y: -1.119, z: 0}
 --- !u!114 &975040678
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12586,10 +12843,10 @@ CapsuleCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Radius: 0.3
+  m_Radius: 0.5
   m_Height: 3
   m_Direction: 1
-  m_Center: {x: 0, y: 1.5, z: 0}
+  m_Center: {x: 0, y: -1.119, z: 0}
 --- !u!1001 &992406065
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -12831,8 +13088,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.49024755, y: 0.24820754, z: 0.80491376}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 0.5, y: 3, z: 0.80491376}
+  m_Center: {x: 0, y: -1.186, z: 0}
 --- !u!4 &1005053346 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f144acb6c1b13c4bbd32a3c1137dd0a, type: 3}
@@ -13455,9 +13712,9 @@ CapsuleCollider:
   m_Enabled: 1
   serializedVersion: 2
   m_Radius: 0.5
-  m_Height: 2
+  m_Height: 3
   m_Direction: 1
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Center: {x: 0, y: -0.255, z: 0}
 --- !u!33 &1114525095
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -13612,7 +13869,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1128777464
 Transform:
   m_ObjectHideFlags: 0
@@ -14822,6 +15079,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1292464534}
   - component: {fileID: 1292464535}
+  - component: {fileID: 1292464536}
   m_Layer: 0
   m_Name: Tree2
   m_TagString: Untagged
@@ -14858,6 +15116,27 @@ MonoBehaviour:
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Vertical Cover
   TacticalRelevance: Natural cover and concealment
+--- !u!65 &1292464536
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1292464533}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 3, z: 1}
+  m_Center: {x: 0, y: 1.5, z: 0}
 --- !u!1 &1305803848
 GameObject:
   m_ObjectHideFlags: 0
@@ -15451,13 +15730,59 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1353623259}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1353623258}
   m_SourcePrefab: {fileID: 100100000, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
 --- !u!4 &1353623256 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
   m_PrefabInstance: {fileID: 1353623255}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1353623257 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+  m_PrefabInstance: {fileID: 1353623255}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &1353623258
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1353623257}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.5, y: 3, z: 0.5}
+  m_Center: {x: 0, y: -1.119, z: 0}
+--- !u!114 &1353623259
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1353623257}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: StandGuard::ScanHighlightData
+  Label: Light Pole
+  TacticalRelevance: potential cover
 --- !u!1 &1363669310
 GameObject:
   m_ObjectHideFlags: 0
@@ -15475,7 +15800,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1363669311
 Transform:
   m_ObjectHideFlags: 0
@@ -15565,7 +15890,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1372050394
 Transform:
   m_ObjectHideFlags: 0
@@ -17536,8 +17861,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1, y: 3, z: 1}
+  m_Center: {x: 0, y: 1.344, z: 0}
 --- !u!114 &1583056094
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18576,7 +18901,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1660857376
 Transform:
   m_ObjectHideFlags: 0
@@ -24359,8 +24684,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: StandGuard::ScanHighlightData
   Label: Tree
   TacticalRelevance: potential cover
---- !u!136 &1725454905
-CapsuleCollider:
+--- !u!65 &1725454905
+BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -24377,10 +24702,8 @@ CapsuleCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.5
-  m_Height: 3
-  m_Direction: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 3, z: 1}
   m_Center: {x: 0, y: 1.5, z: 0}
 --- !u!1 &1730826123
 GameObject:
@@ -24632,7 +24955,7 @@ MonoBehaviour:
   oldLadyPrefab: {fileID: 585288040887129488, guid: 588eecd8f07937646bcf30b775da34e1, type: 3}
   oldLadySittingPrefab: {fileID: 5542978527641517711, guid: 82ced2a9789a0a24cb57ec0e4bd08c32, type: 3}
   homelessPrefab: {fileID: 3607996627012635468, guid: 07d53d9fc40677b4db218c8ef2248604, type: 3}
-  criminalPrefab: {fileID: 5626696383803078937, guid: 724f51f564a00e64481dfbfd16ed7edd, type: 3}
+  criminalPrefab: {fileID: 4494344018146025504, guid: a1b2c3d4e5f6789012345678abcdef12, type: 3}
   busDriverPrefab: {fileID: 3792794239793504467, guid: 4c9f0599ca0ab734892ce9c5dcdc5336, type: 3}
   pursePrefab: {fileID: 8517937995866996763, guid: b6d83d549d1481744abc962687384e0c, type: 3}
   pedestrianSpawn: {fileID: 1717595804}
@@ -24876,13 +25199,59 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1767000271}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1767000270}
   m_SourcePrefab: {fileID: 100100000, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
 --- !u!4 &1767000268 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
   m_PrefabInstance: {fileID: 1767000267}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1767000269 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+  m_PrefabInstance: {fileID: 1767000267}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &1767000270
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1767000269}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.5, y: 3, z: 0.5}
+  m_Center: {x: 0, y: -1.119, z: 0}
+--- !u!114 &1767000271
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1767000269}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: StandGuard::ScanHighlightData
+  Label: Light Pole
+  TacticalRelevance: potential cover
 --- !u!1 &1772991529
 GameObject:
   m_ObjectHideFlags: 0
@@ -25104,8 +25473,54 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1776513575}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1776513574}
   m_SourcePrefab: {fileID: 100100000, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+--- !u!1 &1776513573 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
+  m_PrefabInstance: {fileID: 1776513572}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &1776513574
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1776513573}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.5, y: 3, z: 0.5}
+  m_Center: {x: 0, y: -1.119, z: 0}
+--- !u!114 &1776513575
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1776513573}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 13460f39167745748a15a02f75f5297d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: StandGuard::ScanHighlightData
+  Label: Light Pole
+  TacticalRelevance: potential cover
 --- !u!1 &1777663796
 GameObject:
   m_ObjectHideFlags: 0
@@ -25733,7 +26148,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1881394340
 Transform:
   m_ObjectHideFlags: 0
@@ -27014,8 +27429,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.33349422, y: 4.9666114, z: 2.0379794}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 0.5, y: 3, z: 0.5}
+  m_Center: {x: 0, y: -1.119, z: 0}
 --- !u!4 &1974459078 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1f0d3521b419cec4195dd0cd0fdcf45d, type: 3}
@@ -27526,7 +27941,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &2009756104
 Transform:
   m_ObjectHideFlags: 0
@@ -27951,6 +28366,7 @@ GameObject:
   - component: {fileID: 2037467437}
   - component: {fileID: 2037467438}
   - component: {fileID: 2037467439}
+  - component: {fileID: 2037467440}
   m_Layer: 0
   m_Name: Tree0
   m_TagString: Untagged
@@ -28003,6 +28419,27 @@ NavMeshObstacle:
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0, z: 0}
   m_TimeToStationary: 0.5
+--- !u!65 &2037467440
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2037467436}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 3, z: 1}
+  m_Center: {x: 0, y: 1.5, z: 0}
 --- !u!1001 &2051345042
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -28118,8 +28555,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.33349422, y: 4.9666114, z: 2.0379794}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 0.5, y: 3, z: 0.5}
+  m_Center: {x: 0, y: -1.119, z: 0}
 --- !u!114 &2051345045
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -28821,8 +29258,7 @@ PrefabInstance:
       propertyPath: TacticalRelevance
       value: Can provide minimal lateral cover
       objectReference: {fileID: 0}
-    m_RemovedComponents:
-    - {fileID: 6760252425620159707, guid: 98d0ea734b7dc314689536f26e6c5e21, type: 3}
+    m_RemovedComponents: []
     m_RemovedGameObjects:
     - {fileID: 7945850358119563494, guid: 98d0ea734b7dc314689536f26e6c5e21, type: 3}
     - {fileID: 8304973338931206157, guid: 98d0ea734b7dc314689536f26e6c5e21, type: 3}
@@ -29091,8 +29527,7 @@ PrefabInstance:
       propertyPath: TacticalRelevance
       value: Can provide minimal lateral cover
       objectReference: {fileID: 0}
-    m_RemovedComponents:
-    - {fileID: 6760252425620159707, guid: 98d0ea734b7dc314689536f26e6c5e21, type: 3}
+    m_RemovedComponents: []
     m_RemovedGameObjects:
     - {fileID: 7945850358119563494, guid: 98d0ea734b7dc314689536f26e6c5e21, type: 3}
     - {fileID: 8304973338931206157, guid: 98d0ea734b7dc314689536f26e6c5e21, type: 3}

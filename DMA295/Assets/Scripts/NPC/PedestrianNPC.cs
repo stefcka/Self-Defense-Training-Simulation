@@ -198,6 +198,13 @@ public class PedestrianNPC : NPCBase
             Debug.Log("[PedestrianNPC] Added FirstGazeAudioTrigger for boundary test 2 audio");
         }
 
+        // Add Scan360Reminder - plays "Scan 360!" if player doesn't see pedestrian within 1 second (Issue #204)
+        if (GetComponent<Scan360Reminder>() == null)
+        {
+            gameObject.AddComponent<Scan360Reminder>();
+            Debug.Log("[PedestrianNPC] Added Scan360Reminder for awareness prompt");
+        }
+
         // Setup audio source for muttering
         if (matteringAudioSource == null)
         {

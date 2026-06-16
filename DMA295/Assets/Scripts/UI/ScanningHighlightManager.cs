@@ -59,6 +59,17 @@ public class ScanningHighlightManager : MonoBehaviour
     [SerializeField] private int highlightedCount = 0;
     [SerializeField] private int totalScannedCount = 0;
 
+    [Header("Debug Visualization")]
+    [SerializeField] private bool showDebugVisualization = true;
+    [SerializeField] private Color debugRayColor = Color.green;
+    [SerializeField] private Color debugColliderColor = Color.cyan;
+    [SerializeField] private Color debugScannableColor = Color.yellow;
+    [SerializeField] private Color debugHitColor = Color.red;
+    private LineRenderer debugLineRenderer;
+    private GameObject debugHitSphere;
+    private List<LineRenderer> debugColliderWireframes = new List<LineRenderer>();
+    private GameObject debugWireframeParent;
+
     [Header("Text")]
     [SerializeField] private TMPro.TextMeshProUGUI scanCounterText;
 
@@ -90,6 +101,7 @@ public class ScanningHighlightManager : MonoBehaviour
         public float Timer;
         public HighlightPhase Phase;
         public Color OriginalEmission;
+        public Color OriginalBaseColor;
     }
 
     private enum HighlightPhase
@@ -119,24 +131,237 @@ public class ScanningHighlightManager : MonoBehaviour
 
         Debug.Log($"[ScanningHighlight] Started - playerHead: {(playerHead != null ? playerHead.name : "NULL")}");
 
-        
+        SetupDebugVisualization();
     }
 
     private void OnDestroy()
     {
         EventBus.Unsubscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
         ClearAllHighlights();
+        CleanupDebugVisualization();
     }
 
     private void Update()
     {
+        // Always update highlights if any exist (orb scan highlights before Scanning state)
+        if (highlightedObjects.Count > 0)
+        {
+            UpdateHighlights();
+        }
+
         if (!isActive) return;
 
         UpdateGazeDetection();
-        UpdateHighlights();
-
-        
+        UpdateDebugVisualization();
     }
+
+    #region Debug Visualization
+
+    private void SetupDebugVisualization()
+    {
+        if (!showDebugVisualization) return;
+
+        // Create LineRenderer for gaze ray
+        var lineObj = new GameObject("DebugGazeRay");
+        lineObj.transform.SetParent(transform);
+        debugLineRenderer = lineObj.AddComponent<LineRenderer>();
+        debugLineRenderer.positionCount = 2;
+        debugLineRenderer.startWidth = 0.02f;
+        debugLineRenderer.endWidth = 0.02f;
+        debugLineRenderer.material = new Material(Shader.Find("Sprites/Default"));
+        debugLineRenderer.startColor = debugRayColor;
+        debugLineRenderer.endColor = debugRayColor;
+        debugLineRenderer.enabled = false;
+
+        // Create hit point indicator sphere
+        debugHitSphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        debugHitSphere.name = "DebugHitPoint";
+        debugHitSphere.transform.SetParent(transform);
+        debugHitSphere.transform.localScale = Vector3.one * 0.1f;
+        Destroy(debugHitSphere.GetComponent<Collider>()); // Remove collider so it doesn't interfere
+        var sphereRenderer = debugHitSphere.GetComponent<Renderer>();
+        sphereRenderer.material = new Material(Shader.Find("Sprites/Default"));
+        sphereRenderer.material.color = debugHitColor;
+        debugHitSphere.SetActive(false);
+
+        // Create parent for wireframe objects
+        debugWireframeParent = new GameObject("DebugColliderWireframes");
+        debugWireframeParent.transform.SetParent(transform);
+
+        // Create wireframes for all colliders on the scan layer
+        CreateColliderWireframes();
+
+        Debug.Log("[ScanningHighlight] Debug visualization enabled");
+    }
+
+    private void CreateColliderWireframes()
+    {
+        // Clear existing wireframes
+        foreach (var lr in debugColliderWireframes)
+        {
+            if (lr != null) Destroy(lr.gameObject);
+        }
+        debugColliderWireframes.Clear();
+
+        // Find all colliders in the scene
+        var allColliders = FindObjectsByType<Collider>(FindObjectsInactive.Exclude);
+
+        foreach (var collider in allColliders)
+        {
+            // Skip triggers and colliders not on our scan layer
+            if (collider.isTrigger) continue;
+            if (scanLayerMask != -1 && ((1 << collider.gameObject.layer) & scanLayerMask) == 0) continue;
+
+            // Determine color based on whether it's scannable
+            bool isScannable = collider.GetComponent<ScanHighlightData>() != null ||
+                               collider.GetComponentInParent<ScanHighlightData>() != null;
+            Color wireColor = isScannable ? debugScannableColor : debugColliderColor;
+
+            // Create wireframe LineRenderer
+            var wireframe = CreateWireframeForCollider(collider, wireColor);
+            if (wireframe != null)
+            {
+                debugColliderWireframes.Add(wireframe);
+            }
+        }
+
+        Debug.Log($"[ScanningHighlight] Created {debugColliderWireframes.Count} collider wireframes");
+    }
+
+    private LineRenderer CreateWireframeForCollider(Collider collider, Color color)
+    {
+        var wireObj = new GameObject($"Wireframe_{collider.gameObject.name}");
+        wireObj.transform.SetParent(debugWireframeParent.transform);
+
+        var lr = wireObj.AddComponent<LineRenderer>();
+        lr.useWorldSpace = true;
+        lr.startWidth = 0.01f;
+        lr.endWidth = 0.01f;
+        lr.material = new Material(Shader.Find("Sprites/Default"));
+        lr.startColor = color;
+        lr.endColor = color;
+        lr.loop = false;
+
+        // Get wireframe points based on collider type
+        Vector3[] points = GetWireframePoints(collider);
+        if (points == null || points.Length == 0) return null;
+
+        lr.positionCount = points.Length;
+        lr.SetPositions(points);
+
+        return lr;
+    }
+
+    private Vector3[] GetWireframePoints(Collider collider)
+    {
+        Bounds bounds = collider.bounds;
+        Vector3 min = bounds.min;
+        Vector3 max = bounds.max;
+
+        // Create wireframe box with 16 points (drawing all 12 edges)
+        // We trace a path that covers all edges
+        return new Vector3[]
+        {
+            // Bottom face
+            new Vector3(min.x, min.y, min.z),
+            new Vector3(max.x, min.y, min.z),
+            new Vector3(max.x, min.y, max.z),
+            new Vector3(min.x, min.y, max.z),
+            new Vector3(min.x, min.y, min.z),
+            // Up to top
+            new Vector3(min.x, max.y, min.z),
+            // Top face
+            new Vector3(max.x, max.y, min.z),
+            new Vector3(max.x, max.y, max.z),
+            new Vector3(min.x, max.y, max.z),
+            new Vector3(min.x, max.y, min.z),
+            // Remaining vertical edges
+            new Vector3(max.x, max.y, min.z),
+            new Vector3(max.x, min.y, min.z),
+            new Vector3(max.x, min.y, max.z),
+            new Vector3(max.x, max.y, max.z),
+            new Vector3(min.x, max.y, max.z),
+            new Vector3(min.x, min.y, max.z),
+        };
+    }
+
+    private void CleanupDebugVisualization()
+    {
+        if (debugLineRenderer != null)
+            Destroy(debugLineRenderer.gameObject);
+        if (debugHitSphere != null)
+            Destroy(debugHitSphere);
+        foreach (var lr in debugColliderWireframes)
+        {
+            if (lr != null) Destroy(lr.gameObject);
+        }
+        debugColliderWireframes.Clear();
+        if (debugWireframeParent != null)
+            Destroy(debugWireframeParent);
+    }
+
+    private void UpdateDebugVisualization()
+    {
+        if (!showDebugVisualization || playerHead == null) return;
+
+        // Update gaze ray line
+        if (debugLineRenderer != null)
+        {
+            debugLineRenderer.enabled = true;
+            Vector3 start = playerHead.position;
+            Vector3 end = playerHead.position + playerHead.forward * gazeDistance;
+
+            // Do a raycast to find actual hit point
+            if (Physics.SphereCast(new Ray(start, playerHead.forward), gazeRadius, out RaycastHit hit, gazeDistance, scanLayerMask))
+            {
+                end = hit.point;
+
+                // Update hit sphere
+                if (debugHitSphere != null)
+                {
+                    debugHitSphere.SetActive(true);
+                    debugHitSphere.transform.position = hit.point;
+
+                    // Color based on whether it's a scannable object
+                    var scanData = hit.collider.GetComponent<ScanHighlightData>() ??
+                                   hit.collider.GetComponentInParent<ScanHighlightData>();
+                    var renderer = debugHitSphere.GetComponent<Renderer>();
+                    if (scanData != null)
+                        renderer.material.color = Color.yellow; // Scannable
+                    else
+                        renderer.material.color = debugHitColor; // Not scannable
+                }
+            }
+            else
+            {
+                if (debugHitSphere != null)
+                    debugHitSphere.SetActive(false);
+            }
+
+            debugLineRenderer.SetPosition(0, start);
+            debugLineRenderer.SetPosition(1, end);
+        }
+    }
+
+    private void OnDrawGizmos()
+    {
+        if (!showDebugVisualization || !Application.isPlaying) return;
+
+        // Draw collider bounds for all scannable objects
+        var scannableObjects = FindObjectsByType<ScanHighlightData>(FindObjectsInactive.Exclude);
+        Gizmos.color = debugColliderColor;
+
+        foreach (var scanData in scannableObjects)
+        {
+            var collider = scanData.GetComponent<Collider>() ?? scanData.GetComponentInChildren<Collider>();
+            if (collider != null)
+            {
+                Gizmos.DrawWireCube(collider.bounds.center, collider.bounds.size);
+            }
+        }
+    }
+
+    #endregion
 
     private void FindPlayerHead()
     {
@@ -310,10 +535,10 @@ public class ScanningHighlightManager : MonoBehaviour
 
     #region Highlight Management
 
-    private void ActivateHighlight(GameObject obj, ScanHighlightData data, bool showText = true)
+    private void ActivateHighlight(GameObject obj, ScanHighlightData data, bool showText = true, bool clearExisting = true, bool markAsScanned = true)
     {
-        // Clear any existing highlights so only one object is highlighted at a time
-        if (highlightedObjects.Count > 0)
+        // Clear any existing highlights so only one object is highlighted at a time (unless allowing multiple)
+        if (clearExisting && highlightedObjects.Count > 0)
         {
             ClearAllHighlights();
         }
@@ -329,6 +554,8 @@ public class ScanningHighlightManager : MonoBehaviour
             Debug.LogWarning($"[ScanningHighlight] No renderer found on {obj.name}");
             return;
         }
+
+        Debug.Log($"[ScanningHighlight] Found renderer on {obj.name}, shader: {renderer.material.shader.name}");
 
         var highlight = new HighlightData
         {
@@ -373,28 +600,43 @@ public class ScanningHighlightManager : MonoBehaviour
             highlight.HighlightMaterial.SetFloat("_EmissionEnabled", 1f);
         }
 
-        // Also brighten the base color for additional visibility
+        // URP Lit shader requires _EMISSION keyword to be enabled
+        highlight.HighlightMaterial.EnableKeyword("_EMISSION");
+
+        // Also enable global illumination flags for emission
+        highlight.HighlightMaterial.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+
+        // Dramatically change base color for visibility (emission may not work in VR)
+        Color brightHighlight = highlightColor * 2f; // Bright cyan
         if (highlight.HighlightMaterial.HasProperty("_BaseColor"))
         {
-            Color baseColor = highlight.HighlightMaterial.GetColor("_BaseColor");
-            highlight.HighlightMaterial.SetColor("_BaseColor", Color.Lerp(baseColor, highlightColor, 0.5f));
+            highlight.OriginalBaseColor = highlight.HighlightMaterial.GetColor("_BaseColor");
+            highlight.HighlightMaterial.SetColor("_BaseColor", brightHighlight);
         }
         else if (highlight.HighlightMaterial.HasProperty("_Color"))
         {
-            Color baseColor = highlight.HighlightMaterial.GetColor("_Color");
-            highlight.HighlightMaterial.SetColor("_Color", Color.Lerp(baseColor, highlightColor, 0.5f));
+            highlight.OriginalBaseColor = highlight.HighlightMaterial.GetColor("_Color");
+            highlight.HighlightMaterial.SetColor("_Color", brightHighlight);
         }
 
         renderer.material = highlight.HighlightMaterial;
 
-        Debug.Log($"[ScanningHighlight] Applied highlight to {obj.name}, emission intensity: {maxEmissionIntensity}");
+        // Log material properties for debugging
+        bool hasEmission = highlight.HighlightMaterial.HasProperty("_EmissionColor");
+        bool hasEmissive = highlight.HighlightMaterial.HasProperty("_EmissiveColor");
+        bool hasEmissionEnabled = highlight.HighlightMaterial.HasProperty("_EmissionEnabled");
+        Debug.Log($"[ScanningHighlight] Applied highlight to {obj.name}, shader: {highlight.HighlightMaterial.shader.name}, " +
+                  $"emission: {maxEmissionIntensity}, hasEmission: {hasEmission}, hasEmissive: {hasEmissive}, hasEnabled: {hasEmissionEnabled}");
 
         highlightedObjects[obj] = highlight;
         highlightedCount = highlightedObjects.Count;
-        totalScannedCount++;
 
-        // Mark as scanned so it can't be scanned again
-        alreadyScannedObjects.Add(obj.GetHashCode());
+        // Only increment count and mark as scanned for player gaze scans (not orb scans)
+        if (markAsScanned)
+        {
+            totalScannedCount++;
+            alreadyScannedObjects.Add(obj.GetHashCode());
+        }
 
         EventBus.Publish(new ScanningHighlightEvent
         {
@@ -486,6 +728,18 @@ public class ScanningHighlightManager : MonoBehaviour
                 {
                     highlight.HighlightMaterial.SetColor("_EmissiveColor", emissionColor);
                 }
+
+                // Also pulse base color for VR visibility (emission may not work)
+                float colorIntensity = Mathf.Clamp01(emission / maxEmissionIntensity);
+                Color pulsedColor = Color.Lerp(highlight.OriginalBaseColor, highlightColor * 2f, colorIntensity);
+                if (highlight.HighlightMaterial.HasProperty("_BaseColor"))
+                {
+                    highlight.HighlightMaterial.SetColor("_BaseColor", pulsedColor);
+                }
+                else if (highlight.HighlightMaterial.HasProperty("_Color"))
+                {
+                    highlight.HighlightMaterial.SetColor("_Color", pulsedColor);
+                }
             }
         }
 
@@ -569,13 +823,32 @@ public class ScanningHighlightManager : MonoBehaviour
         highlightedCount = 0;
     }
 
-    public void HighlightObject(GameObject obj, bool showText = true)
+    public void HighlightObject(GameObject obj, bool showText = true, bool allowMultiple = false)
     {
-        var data = obj.GetComponent<ScanHighlightData>();
-        if (data != null && !highlightedObjects.ContainsKey(obj))
+        if (obj == null)
         {
-            ActivateHighlight(obj, data, showText);
+            Debug.LogWarning("[ScanningHighlight] HighlightObject called with null object");
+            return;
         }
+
+        var data = obj.GetComponent<ScanHighlightData>();
+        if (data == null)
+        {
+            Debug.LogWarning($"[ScanningHighlight] No ScanHighlightData on {obj.name} (instance ID: {obj.GetHashCode()})");
+            return;
+        }
+
+        // If already highlighted and allowMultiple, keep existing highlight (don't reset animation)
+        if (highlightedObjects.ContainsKey(obj))
+        {
+            if (allowMultiple)
+            {
+                // Already highlighted, just keep it going
+                return;
+            }
+            RemoveHighlight(obj);
+        }
+        ActivateHighlight(obj, data, showText, clearExisting: !allowMultiple, markAsScanned: !allowMultiple);
     }
 
     public void MarkAsScanned(GameObject obj)

@@ -602,7 +602,7 @@ public class InstructionalPauseManager : MonoBehaviour
             { "pedestrian_intro", "N_PedestrianIntro" },
             { "pedestrian_tutorial", "N_PedestrianTutorial" },
             { "pedestrian_start", "N_PedestrianStart" },
-            { "phase1_review", "N_Phase1Review" },
+            { "phase1_review", "N_PedestrianDistanceReview" }, // Issue #242: Pedestrian distance review audio
             { "phase1_intro", "N_Phase1Intro" },
             { "phase1_tutorial", "N_Phase1Tutorial" },
             { "phase1_start", "N_Phase1Start" },
