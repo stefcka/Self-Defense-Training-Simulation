@@ -1624,7 +1624,7 @@ MonoBehaviour:
   fadeDuration: 0.5
   highlightColor: {r: 0.20989254, g: 0.735849, b: 0.1527234, a: 1}
   maxEmissionIntensity: 50
-  isActive: 0
+  isActive: 1
   highlightedCount: 0
   totalScannedCount: 0
   showDebugVisualization: 0
@@ -17862,7 +17862,7 @@ BoxCollider:
   m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 1, y: 3, z: 1}
-  m_Center: {x: 0, y: 1.344, z: 0}
+  m_Center: {x: 1.7, y: 1.5, z: -7.0}
 --- !u!114 &1583056094
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -24154,7 +24154,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1695612856}
   - component: {fileID: 1695612855}
-  - component: {fileID: 1695612854}
   - component: {fileID: 1695612853}
   m_Layer: 0
   m_Name: TrailerCamera
@@ -24207,14 +24206,6 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
---- !u!81 &1695612854
-AudioListener:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1695612852}
-  m_Enabled: 1
 --- !u!20 &1695612855
 Camera:
   m_ObjectHideFlags: 0
@@ -24703,7 +24694,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 3, z: 1}
+  m_Size: {x: 3, y: 3, z: 3}
   m_Center: {x: 0, y: 1.5, z: 0}
 --- !u!1 &1730826123
 GameObject:
@@ -25861,6 +25852,8 @@ MonoBehaviour:
   promptText: {fileID: 1095281816}
   distanceFromCamera: 2
   verticalOffset: 0
+  positionSmoothTime: 0.1
+  rotationSmoothSpeed: 8
 --- !u!1 &1837385492
 GameObject:
   m_ObjectHideFlags: 0
