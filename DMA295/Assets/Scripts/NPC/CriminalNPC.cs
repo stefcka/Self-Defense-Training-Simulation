@@ -204,9 +204,16 @@ public class CriminalNPC : NPCBase
         escalationThreats = NPCAudioLoader.Instance.GetCriminalThreat();
         faceSavingExits = NPCAudioLoader.Instance.GetCriminalFaceSaving();
 
+        // Load punch success audio
+        punchSuccessAudio = Resources.Load<AudioClip>("Audio/StandGuard");
+        if (punchSuccessAudio == null)
+        {
+            Debug.LogWarning("[CriminalNPC] Could not load punch success audio from Resources/Audio/StandGuard");
+        }
+
         Debug.Log($"[CriminalNPC] Loaded audio - Probes: {boundaryProbes?.Length ?? 0}, " +
                   $"Discounting: {discountingNo?.Length ?? 0}, Threats: {escalationThreats?.Length ?? 0}, " +
-                  $"Exits: {faceSavingExits?.Length ?? 0}");
+                  $"Exits: {faceSavingExits?.Length ?? 0}, PunchSuccess: {(punchSuccessAudio != null ? "Yes" : "No")}");
     }
 
     private void OnDestroy()
@@ -913,6 +920,9 @@ public class CriminalNPC : NPCBase
     [SerializeField] private float hitDetectionRadius = 0.8f; // How close hand must be to register a hit
     [SerializeField] private AudioClip hitReactionSound; // Optional: assign a grunt/hit sound in Inspector
 
+    // Cached punch success audio (loaded from Resources)
+    private AudioClip punchSuccessAudio;
+
     private void OnPushDetected(PushDetectedEvent e)
     {
         Debug.Log($"[TRACE1][CriminalNPC] OnPushDetected received! State={criminalState}, Force={e.Force:F2}, BothHands={e.BothHands}");
@@ -1074,7 +1084,14 @@ public class CriminalNPC : NPCBase
 
     private void PlayHitReactionSound()
     {
-        // Play assigned hit sound if available
+        // Play punch success audio for player feedback
+        if (punchSuccessAudio != null)
+        {
+            AudioSource.PlayClipAtPoint(punchSuccessAudio, transform.position, 1.0f);
+            Debug.Log("[CriminalNPC] Playing punch success audio (StandGuard)");
+        }
+
+        // Play criminal's reaction sound if available
         if (hitReactionSound != null)
         {
             Speak(hitReactionSound);

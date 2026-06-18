@@ -25,6 +25,10 @@ public class FencePositionGuide : MonoBehaviour
     [SerializeField] private Color absentColor = new Color(1f, 0f, 0f, 0.4f);
     [SerializeField] private Color guideColor = new Color(0.3f, 0.6f, 1f, 0.4f); // Brighter blue, higher alpha
 
+    [Header("Smoothing")]
+    [SerializeField] private float positionSmoothTime = 0.1f; // Time to smooth position changes
+    [SerializeField] private float rotationSmoothSpeed = 10f; // Speed of rotation smoothing
+
     [Header("References")]
     private GameObject leftHandGuide;
     private GameObject rightHandGuide;
@@ -32,6 +36,15 @@ public class FencePositionGuide : MonoBehaviour
 
     private Material leftGuideMaterial;
     private Material rightGuideMaterial;
+
+    // Smoothing state
+    private Vector3 leftTargetPos;
+    private Vector3 rightTargetPos;
+    private Vector3 leftVelocity;
+    private Vector3 rightVelocity;
+    private Quaternion leftTargetRot;
+    private Quaternion rightTargetRot;
+    private bool smoothingInitialized = false;
 
     private void Awake()
     {
@@ -236,21 +249,51 @@ public class FencePositionGuide : MonoBehaviour
         float forwardOffset = 0.2f;  // 20cm forward
         float lateralOffset = 0.10f; // 10cm to each side
 
-        // Left hand guide position
-        Vector3 leftPos = headPos +
+        // Calculate target positions
+        Vector3 newLeftTarget = headPos +
                           Vector3.up * heightOffset +
                           headForward * forwardOffset -
                           headRight * lateralOffset;
-        leftHandGuide.transform.position = leftPos;
-        leftHandGuide.transform.rotation = Quaternion.LookRotation(headForward);
 
-        // Right hand guide position
-        Vector3 rightPos = headPos +
+        Vector3 newRightTarget = headPos +
                            Vector3.up * heightOffset +
                            headForward * forwardOffset +
                            headRight * lateralOffset;
-        rightHandGuide.transform.position = rightPos;
-        rightHandGuide.transform.rotation = Quaternion.LookRotation(headForward);
+
+        Quaternion newTargetRot = Quaternion.LookRotation(headForward);
+
+        // Initialize smoothing on first frame or after re-showing
+        if (!smoothingInitialized)
+        {
+            leftTargetPos = newLeftTarget;
+            rightTargetPos = newRightTarget;
+            leftTargetRot = newTargetRot;
+            rightTargetRot = newTargetRot;
+            leftHandGuide.transform.position = newLeftTarget;
+            rightHandGuide.transform.position = newRightTarget;
+            leftHandGuide.transform.rotation = newTargetRot;
+            rightHandGuide.transform.rotation = newTargetRot;
+            smoothingInitialized = true;
+            return;
+        }
+
+        // Update targets
+        leftTargetPos = newLeftTarget;
+        rightTargetPos = newRightTarget;
+        leftTargetRot = newTargetRot;
+        rightTargetRot = newTargetRot;
+
+        // Smooth position using SmoothDamp (works with unscaled time for paused state)
+        float dt = Time.unscaledDeltaTime;
+        leftHandGuide.transform.position = Vector3.SmoothDamp(
+            leftHandGuide.transform.position, leftTargetPos, ref leftVelocity, positionSmoothTime, Mathf.Infinity, dt);
+        rightHandGuide.transform.position = Vector3.SmoothDamp(
+            rightHandGuide.transform.position, rightTargetPos, ref rightVelocity, positionSmoothTime, Mathf.Infinity, dt);
+
+        // Smooth rotation using Slerp
+        float rotLerp = 1f - Mathf.Exp(-rotationSmoothSpeed * dt);
+        leftHandGuide.transform.rotation = Quaternion.Slerp(leftHandGuide.transform.rotation, leftTargetRot, rotLerp);
+        rightHandGuide.transform.rotation = Quaternion.Slerp(rightHandGuide.transform.rotation, rightTargetRot, rotLerp);
     }
 
     private float lastColorLogTime = 0f;
@@ -406,6 +449,14 @@ public class FencePositionGuide : MonoBehaviour
             }
 
             Debug.Log($"[FencePositionGuide] PlayerHead search result: {(playerHead != null ? playerHead.name : "NULL")}");
+        }
+
+        // Reset smoothing state when showing so guides snap to correct initial position
+        if (visible)
+        {
+            smoothingInitialized = false;
+            leftVelocity = Vector3.zero;
+            rightVelocity = Vector3.zero;
         }
 
         if (leftHandGuide != null)

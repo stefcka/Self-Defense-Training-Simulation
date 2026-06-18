@@ -112,6 +112,25 @@ public class ScenarioStateMachine : MonoBehaviour
             Debug.Log("[ScenarioStateMachine] Skip to Phase 1 command detected - spawning homeless");
             SkipToPhase1();
         }
+        else if (phrase.Contains("quit game") || phrase.Contains("exit game"))
+        {
+            Debug.Log("[ScenarioStateMachine] Quit game command detected - exiting application");
+            QuitGame();
+        }
+    }
+
+    /// <summary>
+    /// Quits the application. Works in builds and stops play mode in editor.
+    /// </summary>
+    public void QuitGame()
+    {
+        Debug.Log("[ScenarioStateMachine] QuitGame called");
+
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
     }
 
     /// <summary>

@@ -25,8 +25,16 @@ public class InstructionPanel : MonoBehaviour
     [SerializeField] private float distanceFromCamera = 2f;
     [SerializeField] private float verticalOffset = 0f;
 
+    [Header("Smoothing")]
+    [SerializeField] private float positionSmoothTime = 0.1f; // Time to smooth position changes
+    [SerializeField] private float rotationSmoothSpeed = 8f; // Speed of rotation smoothing
+
     private Transform cameraTransform;
     private bool isShowing = false;
+
+    // Smoothing state
+    private Vector3 currentVelocity;
+    private bool smoothingInitialized = false;
     private ScenarioState currentInstructionState;
     private Coroutine inputPollingCoroutine;
 
@@ -470,9 +478,27 @@ public class InstructionPanel : MonoBehaviour
         Vector3 targetPos = cameraTransform.position + forward * distanceFromCamera;
         targetPos.y = cameraTransform.position.y + verticalOffset;
 
-        panelCanvas.transform.position = targetPos;
-        panelCanvas.transform.LookAt(cameraTransform);
-        panelCanvas.transform.Rotate(0, 180, 0);
+        // Calculate target rotation: LookAt(camera) then Rotate(0,180,0) in local space
+        Quaternion lookRot = Quaternion.LookRotation(cameraTransform.position - panelCanvas.transform.position);
+        Quaternion targetRot = lookRot * Quaternion.Euler(0, 180, 0);
+
+        // Initialize smoothing on first frame or after re-showing
+        if (!smoothingInitialized)
+        {
+            panelCanvas.transform.position = targetPos;
+            panelCanvas.transform.rotation = targetRot;
+            smoothingInitialized = true;
+            return;
+        }
+
+        // Smooth position using SmoothDamp (works with unscaled time for paused state)
+        float dt = Time.unscaledDeltaTime;
+        panelCanvas.transform.position = Vector3.SmoothDamp(
+            panelCanvas.transform.position, targetPos, ref currentVelocity, positionSmoothTime, Mathf.Infinity, dt);
+
+        // Smooth rotation using Slerp
+        float rotLerp = 1f - Mathf.Exp(-rotationSmoothSpeed * dt);
+        panelCanvas.transform.rotation = Quaternion.Slerp(panelCanvas.transform.rotation, targetRot, rotLerp);
     }
 
     /// <summary>
@@ -490,6 +516,17 @@ public class InstructionPanel : MonoBehaviour
 
         string keyword = e.Keyword.ToLower();
         string phrase = e.FullPhrase.ToLower();
+
+        // Handle "quit game" / "exit game" - always allowed, even during fence requirement
+        if (phrase.Contains("quit game") || phrase.Contains("exit game"))
+        {
+            Debug.Log("[InstructionPanel] Quit game detected - exiting application");
+            if (ScenarioStateMachine.Instance != null)
+            {
+                ScenarioStateMachine.Instance.QuitGame();
+            }
+            return;
+        }
 
         // Check if fence requirement must be met first (blocks ALL keywords until met)
         if (requiresFencePosition && !fenceRequirementMet)
@@ -531,6 +568,13 @@ public class InstructionPanel : MonoBehaviour
             return;
         }
 
+        // Ignore "quit", "exit", "game" keywords that aren't part of "quit game" / "exit game"
+        if (keyword == "quit" || keyword == "exit" || keyword == "game")
+        {
+            Debug.Log($"[InstructionPanel] Ignoring '{keyword}' - not a valid quit command");
+            return;
+        }
+
         // Any other keyword match dismisses the panel (start, scenario, continue)
         Debug.Log($"[InstructionPanel] Dismissed via keyword '{e.Keyword}' in phrase '{e.FullPhrase}'");
         DismissPanel();
@@ -540,6 +584,10 @@ public class InstructionPanel : MonoBehaviour
     {
         isShowing = false;
         hasNextSlide = false;
+
+        // Reset smoothing so next show snaps to correct initial position
+        smoothingInitialized = false;
+        currentVelocity = Vector3.zero;
 
         // Stop input polling coroutine
         if (inputPollingCoroutine != null)
@@ -582,6 +630,10 @@ public class InstructionPanel : MonoBehaviour
 
         isShowing = false;
         hasNextSlide = false;
+
+        // Reset smoothing so next show snaps to correct initial position
+        smoothingInitialized = false;
+        currentVelocity = Vector3.zero;
 
         // Stop input polling coroutine
         if (inputPollingCoroutine != null)
@@ -658,6 +710,10 @@ public class InstructionPanel : MonoBehaviour
         CreateUIIfNeeded();
         FindCamera();
 
+        // Reset smoothing so panel snaps to correct initial position
+        smoothingInitialized = false;
+        currentVelocity = Vector3.zero;
+
         onPauseDismiss = onDismissCallback;
         onNextSlide = onNextSlideCallback;
         hasNextSlide = onNextSlideCallback != null;
@@ -724,8 +780,8 @@ public class InstructionPanel : MonoBehaviour
         if (VoiceInputManager.Instance != null)
         {
             string[] keywords = hasNextSlide
-                ? new[] { "start", "scenario", "skip", "next", "slide", "phase", "three", "restart" }
-                : new[] { "start", "scenario", "skip", "continue", "phase", "three", "restart" };
+                ? new[] { "start", "scenario", "skip", "next", "slide", "phase", "three", "restart", "quit", "exit", "game" }
+                : new[] { "start", "scenario", "skip", "continue", "phase", "three", "restart", "quit", "exit", "game" };
             Debug.Log($"[TRACE1][InstructionPanel] Entering keyword mode for '{title}' with keywords: [{string.Join(", ", keywords)}]");
             VoiceInputManager.Instance.EnterKeywordMode(keywords);
         }
@@ -792,6 +848,10 @@ public class InstructionPanel : MonoBehaviour
         }
 
         Debug.Log("[InstructionPanel] Advancing to next slide");
+
+        // Reset smoothing so next slide snaps to correct initial position
+        smoothingInitialized = false;
+        currentVelocity = Vector3.zero;
 
         // Stop input polling (will restart when next pause shows)
         if (inputPollingCoroutine != null)

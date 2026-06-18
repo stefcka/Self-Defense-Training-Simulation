@@ -13,6 +13,7 @@ public class AddScannableToTree : Editor
     {
         // Trees (actual names in scene)
         AddScannableToObject("Tree0", "Tree", "potential cover", ColliderType.Capsule, 0.5f, 4f);
+        AddScannableToObject("Tree1", "Tree", "potential cover", ColliderType.Capsule, 0.5f, 4f);
         AddScannableToObject("Tree2", "Tree", "potential cover", ColliderType.Capsule, 0.5f, 4f);
         AddScannableToObject("Tree3", "Tree", "potential cover", ColliderType.Capsule, 0.5f, 4f);
         AddScannableToObject("Tree4", "Tree", "potential cover", ColliderType.Capsule, 0.5f, 4f);

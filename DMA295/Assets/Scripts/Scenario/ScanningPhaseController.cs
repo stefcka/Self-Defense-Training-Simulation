@@ -48,6 +48,7 @@ public class ScanningPhaseController : MonoBehaviour
 
     [Header("State")]
     [SerializeField] private bool isActive = false;
+    [SerializeField] private bool waitingForInstruction = false; // Wait for player to dismiss instruction before scanning
     [SerializeField] private float phaseStartTime = 0f;
     [SerializeField] private int objectsScanned = 0;
     [SerializeField] private List<string> scannedObjectIds = new List<string>();
@@ -77,6 +78,7 @@ public class ScanningPhaseController : MonoBehaviour
     {
         Debug.Log("[ScanningPhase] Controller starting...");
         EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
+        EventBus.Subscribe<InstructionalPauseEndedEvent>(OnInstructionalPauseEnded);
 
         // Find all scannable objects in scene
         RefreshScannableObjects();
@@ -99,6 +101,7 @@ public class ScanningPhaseController : MonoBehaviour
     private void OnDestroy()
     {
         EventBus.Unsubscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
+        EventBus.Unsubscribe<InstructionalPauseEndedEvent>(OnInstructionalPauseEnded);
     }
 
     private void Update()
@@ -122,11 +125,25 @@ public class ScanningPhaseController : MonoBehaviour
 
         if (e.NewState == ScenarioState.Scanning)
         {
-            StartScanningPhase();
+            // Don't start scanning immediately - wait for player to dismiss instruction
+            waitingForInstruction = true;
+            Debug.Log("[ScanningPhase] Waiting for player to dismiss instruction before starting scan...");
         }
         else if (e.PreviousState == ScenarioState.Scanning)
         {
             EndScanningPhase();
+        }
+    }
+
+    private void OnInstructionalPauseEnded(InstructionalPauseEndedEvent e)
+    {
+        // If we're waiting for instruction in Scanning state, now start the actual scanning
+        if (waitingForInstruction && ScenarioStateMachine.Instance != null &&
+            ScenarioStateMachine.Instance.CurrentState == ScenarioState.Scanning)
+        {
+            Debug.Log("[ScanningPhase] Instruction dismissed - starting scanning phase");
+            waitingForInstruction = false;
+            StartScanningPhase();
         }
     }
 
@@ -290,11 +307,8 @@ public class ScanningPhaseController : MonoBehaviour
         scannedObjectIds.Add(objId);
         objectsScanned++;
 
-        // Trigger highlight effect
-        if (ScanningHighlightManager.Instance != null)
-        {
-            ScanningHighlightManager.Instance.MarkAsScanned(obj);
-        }
+        // Note: Don't call MarkAsScanned here - the highlight system handles its own
+        // fade-out via phase transitions (PulseUp -> PulseDown -> Fading -> Complete)
 
         // Play sound
         PlaySound(scanCompleteSound);
