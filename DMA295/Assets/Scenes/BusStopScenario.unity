@@ -2061,8 +2061,8 @@ MonoBehaviour:
   gazeRadius: 0.5
   pulseDuration: 2
   fadeDuration: 0.5
-  highlightColor: {r: 0.20989254, g: 0.735849, b: 0.1527234, a: 1}
-  maxEmissionIntensity: 50
+  highlightColor: {r: 0.6462264, g: 0.9774187, b: 1, a: 1}
+  maxEmissionIntensity: 275.9
   isActive: 1
   waitingForInstruction: 0
   highlightedCount: 0
@@ -27748,7 +27748,7 @@ MonoBehaviour:
   oldLadyPrefab: {fileID: 585288040887129488, guid: 588eecd8f07937646bcf30b775da34e1, type: 3}
   oldLadySittingPrefab: {fileID: 5542978527641517711, guid: 82ced2a9789a0a24cb57ec0e4bd08c32, type: 3}
   homelessPrefab: {fileID: 2977699359346636408, guid: 8ef43a5a4c99899438e5c6f69afff16d, type: 3}
-  criminalPrefab: {fileID: 3743436527935567092, guid: df4c1c94fc9e743489beaf26c584524d, type: 3}
+  criminalPrefab: {fileID: 4336437840434242955, guid: 48adc29b0bb15ad4ab5e0bea7f649087, type: 3}
   busDriverPrefab: {fileID: 3792794239793504467, guid: 4c9f0599ca0ab734892ce9c5dcdc5336, type: 3}
   pursePrefab: {fileID: 8517937995866996763, guid: b6d83d549d1481744abc962687384e0c, type: 3}
   pedestrianSpawn: {fileID: 1717595804}

@@ -330,7 +330,7 @@ public class ScanningHighlightManager : MonoBehaviour
                                    hit.collider.GetComponentInParent<ScanHighlightData>();
                     var renderer = debugHitSphere.GetComponent<Renderer>();
                     if (scanData != null)
-                        renderer.material.color = Color.yellow; // Scannable
+                        renderer.material.color = Color.teal; // Scannable
                     else
                         renderer.material.color = debugHitColor; // Not scannable
                 }
@@ -744,7 +744,7 @@ public class ScanningHighlightManager : MonoBehaviour
                     }
 
                     // Also pulse base color for VR visibility (emission may not work on Quest)
-                    Color pulsedColor = Color.Lerp(highlight.OriginalBaseColors[i], brightCyan, colorIntensity);
+                    Color pulsedColor = brightCyan;
                     if (mat.HasProperty("_BaseColor"))
                     {
                         mat.SetColor("_BaseColor", pulsedColor);
