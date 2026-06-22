@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1001 &4527036821857138205
+--- !u!1001 &2707648656945613609
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -10,15 +10,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 48808829c77848c4582ac9b57c0ff93b, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0.30241758
+      value: 2.7353482
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 48808829c77848c4582ac9b57c0ff93b, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.05000001
+      value: 0.07304054
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 48808829c77848c4582ac9b57c0ff93b, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -2.036
+      value: -0.9824857
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 48808829c77848c4582ac9b57c0ff93b, type: 3}
       propertyPath: m_LocalRotation.w
@@ -50,7 +50,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 48808829c77848c4582ac9b57c0ff93b, type: 3}
       propertyPath: m_Name
-      value: Homeless_Walking
+      value: Homeless_Walking 1
       objectReference: {fileID: 0}
     - target: {fileID: 5196651190633641356, guid: 48808829c77848c4582ac9b57c0ff93b, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
@@ -83,7 +83,7 @@ PrefabInstance:
     - target: {fileID: 5196651190633641356, guid: 48808829c77848c4582ac9b57c0ff93b, type: 3}
       propertyPath: 'm_Materials.Array.data[7]'
       value: 
-      objectReference: {fileID: 2100000, guid: bb5e0016774d8ca41a9bfb16f2a3131a, type: 2}
+      objectReference: {fileID: 2100000, guid: 74f76806b7b1b2249a2f195d116833f4, type: 2}
     - target: {fileID: 5196651190633641356, guid: 48808829c77848c4582ac9b57c0ff93b, type: 3}
       propertyPath: 'm_Materials.Array.data[8]'
       value: 
@@ -98,24 +98,24 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 48808829c77848c4582ac9b57c0ff93b, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 5538214018934578355}
+      addedObject: {fileID: 8101258459083726993}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 48808829c77848c4582ac9b57c0ff93b, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 6984645395913952656}
+      addedObject: {fileID: 5986277262350197521}
   m_SourcePrefab: {fileID: 100100000, guid: 48808829c77848c4582ac9b57c0ff93b, type: 3}
---- !u!1 &3607996627012635468 stripped
+--- !u!1 &2977699359346636408 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 48808829c77848c4582ac9b57c0ff93b, type: 3}
-  m_PrefabInstance: {fileID: 4527036821857138205}
+  m_PrefabInstance: {fileID: 2707648656945613609}
   m_PrefabAsset: {fileID: 0}
---- !u!95 &5538214018934578355
+--- !u!95 &8101258459083726993
 Animator:
   serializedVersion: 7
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3607996627012635468}
+  m_GameObject: {fileID: 2977699359346636408}
   m_Enabled: 1
   m_Avatar: {fileID: 0}
   m_Controller: {fileID: 9100000, guid: be7a276f8805ecd46916afa421ea9e42, type: 2}
@@ -130,13 +130,13 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
---- !u!114 &6984645395913952656
+--- !u!114 &5986277262350197521
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3607996627012635468}
+  m_GameObject: {fileID: 2977699359346636408}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c4e2788d9a65d674aa932fef8df32195, type: 3}
@@ -154,10 +154,9 @@ MonoBehaviour:
   walkSpeed: 1.8
   harassmentDuration: 30
   faceSavingExitWindow: 10
+  approachDistance: 4
   exitPoint: {fileID: 0}
   navAgent: {fileID: 0}
-  oldLady: {fileID: 0}
   homelessState: 0
-  hallucinationMuttering: []
-  harassmentLines: []
+  approachLines: []
   escalatedLines: []
