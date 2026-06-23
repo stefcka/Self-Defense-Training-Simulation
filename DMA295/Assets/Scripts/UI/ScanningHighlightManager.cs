@@ -124,11 +124,15 @@ public class ScanningHighlightManager : MonoBehaviour
         _instance = this;
     }
 
+    // Track current pause to block highlights during certain pauses
+    private string currentPauseId = null;
+
     private void Start()
     {
         FindPlayerHead();
 
         EventBus.Subscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
+        EventBus.Subscribe<InstructionalPauseStartedEvent>(OnInstructionalPauseStarted);
         EventBus.Subscribe<InstructionalPauseEndedEvent>(OnInstructionalPauseEnded);
 
         Debug.Log($"[ScanningHighlight] Started - playerHead: {(playerHead != null ? playerHead.name : "NULL")}");
@@ -139,9 +143,15 @@ public class ScanningHighlightManager : MonoBehaviour
     private void OnDestroy()
     {
         EventBus.Unsubscribe<ScenarioStateChangedEvent>(OnScenarioStateChanged);
+        EventBus.Unsubscribe<InstructionalPauseStartedEvent>(OnInstructionalPauseStarted);
         EventBus.Unsubscribe<InstructionalPauseEndedEvent>(OnInstructionalPauseEnded);
         ClearAllHighlights();
         CleanupDebugVisualization();
+    }
+
+    private void OnInstructionalPauseStarted(InstructionalPauseStartedEvent e)
+    {
+        currentPauseId = e.PauseId;
     }
 
     private void Update()
@@ -434,8 +444,23 @@ public class ScanningHighlightManager : MonoBehaviour
             }
 
             // Check if object is currently highlighted (allow re-scanning previously scanned objects)
-            if (highlightData != null && !highlightedObjects.ContainsKey(hitObject))
+            if (highlightData == null)
             {
+                // No ScanHighlightData found - not scannable
+                ClearGazeProgressIndicator();
+                currentGazeTarget = null;
+                currentGazeTime = 0f;
+            }
+            else if (highlightedObjects.ContainsKey(hitObject))
+            {
+                // Already highlighted - skip
+                ClearGazeProgressIndicator();
+                currentGazeTarget = null;
+                currentGazeTime = 0f;
+            }
+            else
+            {
+                // Valid scannable object - accumulate gaze time
                 if (currentGazeTarget == hitObject)
                 {
                     currentGazeTime += Time.unscaledDeltaTime;
@@ -445,6 +470,7 @@ public class ScanningHighlightManager : MonoBehaviour
 
                     if (currentGazeTime >= gazeActivationTime)
                     {
+                        Debug.Log($"[ScanningHighlight] Gaze complete on {hitObject.name} - activating highlight");
                         ClearGazeProgressIndicator();
                         ActivateHighlight(hitObject, highlightData);
                         currentGazeTarget = null;
@@ -454,18 +480,12 @@ public class ScanningHighlightManager : MonoBehaviour
                 }
                 else
                 {
+                    Debug.Log($"[ScanningHighlight] New gaze target: {hitObject.name} (Label: {highlightData.Label})");
                     ClearGazeProgressIndicator();
                     currentGazeTarget = hitObject;
                     currentGazeTime = 0f;
                     SetupGazeProgressIndicator(hitObject);
                 }
-            }
-            else
-            {
-                // Looking at currently-highlighted object or non-scannable - reset gaze state
-                ClearGazeProgressIndicator();
-                currentGazeTarget = null;
-                currentGazeTime = 0f;
             }
         }
         else
@@ -541,6 +561,19 @@ public class ScanningHighlightManager : MonoBehaviour
 
     private void ActivateHighlight(GameObject obj, ScanHighlightData data, bool showText = true, bool clearExisting = true, bool markAsScanned = true)
     {
+        // Block highlights entirely during arrival_intro pause
+        if (currentPauseId == "arrival_intro")
+        {
+            Debug.Log($"[ScanningHighlight] Blocking highlight during arrival_intro pause: {obj.name}");
+            return;
+        }
+
+        // During Arrival phase, don't show text (orb scan preview only)
+        if (ScenarioStateMachine.Instance != null && ScenarioStateMachine.Instance.CurrentState == ScenarioState.Arrival)
+        {
+            showText = false;
+        }
+
         Debug.Log($"[ScanningHighlight] HIGHLIGHT ACTIVATED: {obj.name} (Label: {data.Label})");
 
         // Clear any existing highlights so only one object is highlighted at a time (unless allowing multiple)
@@ -919,6 +952,8 @@ public class ScanningHighlightManager : MonoBehaviour
 
     private void OnInstructionalPauseEnded(InstructionalPauseEndedEvent e)
     {
+        currentPauseId = null;
+
         // If we're waiting for instruction in Scanning state, now activate
         if (waitingForInstruction && ScenarioStateMachine.Instance != null &&
             ScenarioStateMachine.Instance.CurrentState == ScenarioState.Scanning)
