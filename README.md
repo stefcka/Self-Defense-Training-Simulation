@@ -60,8 +60,6 @@ DMA295/
 
 ## My Role & Key Contributions
 
-Git history records commits from **Stefanie Lvovsky (`stefcka`)** that contributed to gameplay polish and the Unity scene and asset pipeline, including:
-
 - Improved the environment-scanning mechanic and scan highlighting (`36df164`, `55b48f8`).
 - Fixed scanning and instruction flow in the bus-stop scenario (`28744a7`).
 - Added and organized environment materials and building assets (`092c860`).
@@ -69,8 +67,6 @@ Git history records commits from **Stefanie Lvovsky (`stefcka`)** that contribut
 - Updated the old-lady scene setup and added audio-related assets (`fd02742`, `82b53d6`).
 
 ## Team & Credits
-
-Contributor names below are listed as recorded in the repository's Git history:
 
 - Stefanie Lvovsky (`stefcka`)
 - WendellSwyfft
